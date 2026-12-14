@@ -238,16 +238,21 @@ class MainActivity : AppCompatActivity() {
     private fun applyLayoutMode() {
         val wide = isWideScreen()
         val dual = isDualEnabled()
+        val useSharedKeypad = !wide
 
         binding.btnToggleDual.visibility = if (wide) View.VISIBLE else View.GONE
         binding.btnToggleDual.text = getString(if (dual) R.string.dual_view else R.string.single_view)
         binding.paneSecondary.root.visibility = if (dual) View.VISIBLE else View.GONE
         binding.paneSpacer.visibility = if (dual) View.VISIBLE else View.GONE
-        binding.sharedKeypad.sharedKeypadRoot.visibility = View.GONE
+        binding.sharedKeypad.sharedKeypadRoot.visibility = if (useSharedKeypad) View.VISIBLE else View.GONE
         binding.scientificBar.visibility = if (state.settings.scientificMode) View.VISIBLE else View.GONE
 
-        primaryPane.setKeypadVisible(true)
-        secondaryPane.setKeypadVisible(dual)
+        val keypadLp = binding.sharedKeypad.sharedKeypadRoot.layoutParams as LinearLayout.LayoutParams
+        keypadLp.weight = if (state.settings.largeKeypad) 1.65f else 1.35f
+        binding.sharedKeypad.sharedKeypadRoot.layoutParams = keypadLp
+
+        primaryPane.setKeypadVisible(!useSharedKeypad)
+        secondaryPane.setKeypadVisible(dual && !useSharedKeypad)
         primaryPane.setKeypadLarge(state.settings.largeKeypad)
         secondaryPane.setKeypadLarge(state.settings.largeKeypad)
 
@@ -271,8 +276,41 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupSharedKeypad() {
-        // Kept for compatibility; phones now use full-width single swipeable pane keypad
-        binding.sharedKeypad.sharedKeypadRoot.visibility = View.GONE
+        val k = binding.sharedKeypad
+        val digitAndOp = listOf(
+            k.sBtn0 to "0", k.sBtn1 to "1", k.sBtn2 to "2", k.sBtn3 to "3",
+            k.sBtn4 to "4", k.sBtn5 to "5", k.sBtn6 to "6", k.sBtn7 to "7",
+            k.sBtn8 to "8", k.sBtn9 to "9", k.sBtnDot to ".",
+            k.sBtnPlus to "+", k.sBtnMinus to "-", k.sBtnMultiply to "×",
+            k.sBtnDivide to "÷", k.sBtnPercent to "%"
+        )
+        for ((btn, token) in digitAndOp) {
+            btn.setOnClickListener {
+                performHaptic(btn)
+                activePane().appendToken(token)
+            }
+        }
+        k.sBtnParen.setOnClickListener {
+            performHaptic(it)
+            activePane().insertSmartParen()
+        }
+        k.sBtnBackspace.setOnClickListener {
+            performHaptic(it)
+            activePane().backspace()
+        }
+        k.sBtnClear.setOnClickListener {
+            performHaptic(it)
+            activePane().clearInput()
+        }
+        k.sBtnClear.setOnLongClickListener {
+            performHaptic(it)
+            activePane().clearAll()
+            true
+        }
+        k.sBtnEquals.setOnClickListener {
+            performHaptic(it)
+            activePane().evaluateAndCommit()
+        }
     }
 
     private fun setupScientificBar() {
