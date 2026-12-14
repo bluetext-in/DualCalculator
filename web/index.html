@@ -4,64 +4,137 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#005c55" />
-  <title>DualCalculator</title>
+  <meta name="description" content="DualCalculator — Free online dual calculator with multi-session receipt rows, shared variables, GST/EMI/unit tools, and Android & Windows PWA support." />
+  <title>DualCalculator — Shopkeeper Multi-Session Calculator &amp; Web Tool</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="./styles.css" />
+  <!--
+    Google AdSense: Uncomment and replace ca-pub-XXXXXXXXXXXXXXXX with your AdSense Publisher ID
+    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+  -->
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Top App Bar: Hamburger, Center Active Title, Dual & History -->
-    <header class="app-header">
-      <button type="button" class="btn btn-tonal icon-btn" id="btnMenu" title="Tools & Sessions (☰)">☰</button>
-      <div class="top-title-wrap">
-        <div class="top-title" id="topTitle">Calc 1</div>
-        <div class="top-subtitle" id="topSubtitle">Shopkeeper · Swipe ◀ ▶</div>
-      </div>
-      <div class="top-actions">
-        <button type="button" class="btn btn-outline" id="btnToggleDual" title="Toggle Dual / Single view">Single</button>
-        <button type="button" class="btn btn-tonal icon-btn" id="btnHistory" title="History & Export">⏱</button>
-        <button type="button" class="btn btn-outline hidden" id="btnInstallApp" title="Install app for Windows / Desktop">Install</button>
-      </div>
-    </header>
-
-    <!-- Browser-like Session Tabs -->
-    <div class="top-bar">
-      <div class="tabs-scroll" id="sessionTabs" role="tablist" aria-label="Calculator sessions"></div>
-      <button type="button" class="btn btn-tonal" id="btnAddSession" title="New session (Ctrl+N)">+ Session</button>
+  <!-- Site Top Navigation -->
+  <nav class="site-nav" aria-label="Main navigation">
+    <a class="site-brand" href="#top">
+      <img src="./icon.svg" alt="DualCalculator icon" width="28" height="28" />
+      <span>DualCalculator</span>
+    </a>
+    <div class="site-nav-links">
+      <a href="#calculator">Calculator</a>
+      <a href="#features">Features</a>
+      <a href="#download">Android &amp; Windows</a>
+      <a href="#privacy">Privacy</a>
     </div>
+  </nav>
 
-    <!-- Shared Variables Bar -->
-    <section class="vars-bar" aria-label="Shared variables">
-      <button type="button" class="btn btn-outline sto-btn" id="btnSto" title="Store mode (Ctrl+S)">STO</button>
-      <div class="vars-scroll" id="variablesBar"></div>
-      <button type="button" class="btn btn-text" id="btnAddVariable" title="Create custom variable">+ Var</button>
-    </section>
+  <!-- Hero Intro -->
+  <section class="hero-intro" id="top">
+    <h1>DualCalculator for Shopkeepers &amp; Fast Counters</h1>
+    <p>Run multiple calculator sessions, see every calculation in receipt-tape rows, store reusable values in shared variables, and use GST, EMI &amp; unit tools—free on Web, Windows, and Android.</p>
+  </section>
 
-    <div class="store-hint hidden" id="storeHint"></div>
+  <!-- Interactive Web Calculator Tool -->
+  <div id="calculator" style="padding: 0 12px;">
+    <div class="app-shell">
+      <!-- Top App Bar: Hamburger, Center Active Title, Dual & History -->
+      <header class="app-header">
+        <button type="button" class="btn btn-tonal icon-btn" id="btnMenu" title="Tools & Sessions (☰)">☰</button>
+        <div class="top-title-wrap">
+          <div class="top-title" id="topTitle">Calc 1</div>
+          <div class="top-subtitle" id="topSubtitle">Shopkeeper · Swipe ◀ ▶</div>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn btn-outline" id="btnToggleDual" title="Toggle Dual / Single view">Single</button>
+          <button type="button" class="btn btn-tonal icon-btn" id="btnHistory" title="History & Export">⏱</button>
+          <button type="button" class="btn btn-outline hidden" id="btnInstallApp" title="Install app for Windows / Desktop">Install</button>
+        </div>
+      </header>
 
-    <!-- Calculator Panes -->
-    <main class="panes-container" id="panesContainer">
-      <section class="calc-pane" id="panePrimary" data-pane="primary"></section>
-      <section class="calc-pane" id="paneSecondary" data-pane="secondary"></section>
-    </main>
+      <!-- Browser-like Session Tabs -->
+      <div class="top-bar">
+        <div class="tabs-scroll" id="sessionTabs" role="tablist" aria-label="Calculator sessions"></div>
+        <button type="button" class="btn btn-tonal" id="btnAddSession" title="New session (Ctrl+N)">+ Session</button>
+      </div>
 
-    <!-- Optional Scientific Quick Bar -->
-    <div class="sci-bar hidden" id="sciBar"></div>
+      <!-- Shared Variables Bar -->
+      <section class="vars-bar" aria-label="Shared variables">
+        <button type="button" class="btn btn-outline sto-btn" id="btnSto" title="Store mode (Ctrl+S)">STO</button>
+        <div class="vars-scroll" id="variablesBar"></div>
+        <button type="button" class="btn btn-text" id="btnAddVariable" title="Create custom variable">+ Var</button>
+      </section>
 
-    <!-- Shared Ergonomic Keypad (compact Dual mode) -->
-    <div class="shared-keypad hidden" id="sharedKeypad"></div>
+      <div class="store-hint hidden" id="storeHint"></div>
 
-    <!-- Bottom Ad Section (Replace with your Google AdSense unit before publishing) -->
-    <footer class="ad-slot" id="adSlot" aria-label="Advertisement">
-      <!--
-        To enable Google AdSense on dualcalculator.app.bluetext.in:
-        1. Add <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> in <head>
-        2. Replace the span below with your <ins class="adsbygoogle" ...></ins> and (adsbygoogle = window.adsbygoogle || []).push({});
-      -->
-      <span class="ad-placeholder">Ad Space — Ready for Google AdSense</span>
-    </footer>
+      <!-- Calculator Panes -->
+      <main class="panes-container" id="panesContainer">
+        <section class="calc-pane" id="panePrimary" data-pane="primary"></section>
+        <section class="calc-pane" id="paneSecondary" data-pane="secondary"></section>
+      </main>
+
+      <!-- Optional Scientific Quick Bar -->
+      <div class="sci-bar hidden" id="sciBar"></div>
+
+      <!-- Shared Ergonomic Keypad (compact Dual mode) -->
+      <div class="shared-keypad hidden" id="sharedKeypad"></div>
+
+      <!-- Bottom Ad Section inside Tool -->
+      <footer class="ad-slot" id="adSlot" aria-label="Advertisement">
+        <span class="ad-placeholder">Ad Space — Google AdSense Banner (ca-pub-XXXXXXXXXXXXXXXX)</span>
+      </footer>
+    </div>
   </div>
+
+  <!-- Features Section -->
+  <section class="page-section" id="features">
+    <h2 class="section-title">Why Shopkeepers &amp; Teams Use DualCalculator</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <h3>Multi-Session Receipt Rows</h3>
+        <p>Keep separate tabs for different customers or counters (Calc 1, Calc 2, Calc 3). Every calculation stays visible in clean rows with a live Σ total.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Shared Variables &amp; Presets</h3>
+        <p>Tap <strong>Save → Var</strong> to store any result into <code>A</code>, <code>B</code>, <code>C</code>, <code>D</code> or custom names like <code>Milk</code> and <code>GST_18</code>, then reuse them across sessions.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Built-in Business Tools</h3>
+        <p>Open the <strong>☰</strong> menu for GST &amp; Margin, Loan EMI, Mortgage, Discount, Currency, Unit Converter, Date &amp; Age, and Bill Splitter—and insert results directly.</p>
+      </div>
+      <div class="feature-card">
+        <h3>Keyboard, Mouse &amp; Gamepad</h3>
+        <p>Type naturally on a physical keyboard, navigate with a mouse, or control with a D-pad/joystick. Works offline as an installable Windows &amp; Android app.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Download / Install CTA -->
+  <section class="page-section" id="download">
+    <div class="cta-banner">
+      <div>
+        <h2 style="font-size: 20px; font-weight: 800;">Get DualCalculator on Android &amp; Windows</h2>
+        <p style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Install this web app on Windows (Edge/Chrome → Install) or download the native Android app from Google Play.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <a class="btn btn-tonal" style="display:inline-flex;align-items:center;text-decoration:none;border-radius:9999px;" href="#top" onclick="document.getElementById('btnInstallApp').click(); return false;">Install Windows / Web App</a>
+        <a class="btn btn-outline" style="display:inline-flex;align-items:center;text-decoration:none;border-radius:9999px;" href="https://play.google.com/store/apps/details?id=in.bluetext.dualcalculator" target="_blank" rel="noopener">Google Play Store</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy Policy (Required for Play Store & AdSense) -->
+  <section class="page-section" id="privacy">
+    <h2 class="section-title">Privacy Policy</h2>
+    <div class="feature-card">
+      <p>DualCalculator stores your calculator sessions, calculation rows, and saved variables locally on your device (<code>SharedPreferences</code> on Android, <code>localStorage</code> in your browser). We do not collect, sell, or upload your calculations to our servers. Advertising is served via Google AdMob (Android) and Google AdSense (Web), which may use standard device/advertising identifiers in accordance with Google's Privacy Policy.</p>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <span>© 2026 DualCalculator · <a href="https://bluetext.in" style="color: var(--brand); text-decoration: none;">bluetext.in</a></span>
+    <span><a href="https://github.com/bluetext-in/DualCalculator" target="_blank" rel="noopener" style="color: var(--text-muted); text-decoration: none;">GitHub</a></span>
+  </footer>
 
   <!-- Slide-out Navigation Drawer -->
   <div class="drawer-backdrop hidden" id="drawerBackdrop">
