@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/sharedKeypadRoot"
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1.35"
+    android:orientation="vertical"
+    android:paddingHorizontal="6dp"
+    android:paddingBottom="4dp"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnClear"
+            style="@style/CalcKey.Action"
+            android:text="C" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnParen"
+            style="@style/CalcKey.Op"
+            android:text="( )" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnPercent"
+            style="@style/CalcKey.Op"
+            android:text="%" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnDivide"
+            style="@style/CalcKey.Op"
+            android:text="÷" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn7"
+            style="@style/CalcKey"
+            android:text="7" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn8"
+            style="@style/CalcKey"
+            android:text="8" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn9"
+            style="@style/CalcKey"
+            android:text="9" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnMultiply"
+            style="@style/CalcKey.Op"
+            android:text="×" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn4"
+            style="@style/CalcKey"
+            android:text="4" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn5"
+            style="@style/CalcKey"
+            android:text="5" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn6"
+            style="@style/CalcKey"
+            android:text="6" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnMinus"
+            style="@style/CalcKey.Op"
+            android:text="-" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn1"
+            style="@style/CalcKey"
+            android:text="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn2"
+            style="@style/CalcKey"
+            android:text="2" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn3"
+            style="@style/CalcKey"
+            android:text="3" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnPlus"
+            style="@style/CalcKey.Op"
+            android:text="+" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnBackspace"
+            style="@style/CalcKey.Action"
+            android:text="⌫" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtn0"
+            style="@style/CalcKey"
+            android:text="0" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnDot"
+            style="@style/CalcKey"
+            android:text="." />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnEquals"
+            style="@style/CalcKey.Equals"
+            android:text="=" />
+    </LinearLayout>
+
+</LinearLayout>

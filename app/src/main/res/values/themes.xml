@@ -1,0 +1,58 @@
+<resources>
+    <style name="Theme.DualCalculator" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/brand_primary</item>
+        <item name="colorOnPrimary">@color/brand_on_primary</item>
+        <item name="colorPrimaryContainer">@color/var_chip_bg</item>
+        <item name="colorOnPrimaryContainer">@color/key_op_text</item>
+        <item name="colorSecondary">@color/brand_secondary</item>
+        <item name="colorOnSecondary">@color/brand_on_primary</item>
+        <item name="colorSecondaryContainer">@color/var_chip_bg</item>
+        <item name="colorOnSecondaryContainer">@color/key_op_text</item>
+        <item name="colorSurface">@color/surface_bg</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorSurfaceVariant">@color/key_digit_bg</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/pane_border_inactive</item>
+        <item name="android:windowBackground">@color/surface_bg</item>
+        <item name="android:statusBarColor">@color/surface_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+
+    <style name="CalcKey" parent="Widget.Material3.Button.UnelevatedButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:layout_margin">2dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:textSize">19sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:focusable">true</item>
+        <item name="android:focusableInTouchMode">false</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="backgroundTint">@color/key_digit_bg</item>
+        <item name="android:textColor">@color/text_primary</item>
+        <item name="strokeWidth">2dp</item>
+        <item name="strokeColor">@color/key_stroke_selector</item>
+    </style>
+
+    <style name="CalcKey.Op">
+        <item name="backgroundTint">@color/key_op_bg</item>
+        <item name="android:textColor">@color/key_op_text</item>
+    </style>
+
+    <style name="CalcKey.Action">
+        <item name="backgroundTint">@color/key_action_bg</item>
+        <item name="android:textColor">@color/key_action_text</item>
+    </style>
+
+    <style name="CalcKey.Equals">
+        <item name="cornerRadius">999dp</item>
+        <item name="backgroundTint">@color/key_equals_bg</item>
+        <item name="android:textColor">@color/key_equals_text</item>
+        <item name="strokeColor">@color/key_equals_stroke_selector</item>
+    </style>
+</resources>

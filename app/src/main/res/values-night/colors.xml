@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand_primary">#80D5CB</color>
+    <color name="brand_primary_dark">#0F766E</color>
+    <color name="brand_on_primary">#003733</color>
+    <color name="brand_secondary">#FFB77D</color>
+
+    <color name="surface_bg">#101414</color>
+    <color name="pane_bg">#0B0F0E</color>
+    <color name="pane_bg_inactive">#181C1C</color>
+    <color name="pane_border_inactive">#3E4947</color>
+    <color name="pane_border_active">#80D5CB</color>
+    <color name="display_bg">#181C1C</color>
+
+    <color name="text_primary">#E0E3E1</color>
+    <color name="text_secondary">#BDC9C6</color>
+    <color name="text_error">#FFB4AB</color>
+
+    <color name="key_digit_bg">#262B2A</color>
+    <color name="key_op_bg">#00504A</color>
+    <color name="key_op_text">#B2FFF5</color>
+    <color name="key_action_bg">#93000A</color>
+    <color name="key_action_text">#FFDAD6</color>
+    <color name="key_equals_bg">#80D5CB</color>
+    <color name="key_equals_text">#003733</color>
+
+    <color name="var_chip_bg">#00504A</color>
+    <color name="var_chip_empty_bg">#1C2020</color>
+    <color name="sto_active_bg">#6E3900</color>
+    <color name="sto_active_stroke">#FFB77D</color>
+    <color name="focus_ring">#60A5FA</color>
+</resources>

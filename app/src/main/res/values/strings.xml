@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">DualCalculator</string>
+
+    <!-- Replace these Google test AdMob IDs with your real AdMob credentials before Play Store release -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
+    <string name="admob_banner_unit_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
+
+    <string name="dual_view">Dual</string>
+    <string name="single_view">Single</string>
+    <string name="new_session">+ Session</string>
+    <string name="variables_label">Vars</string>
+    <string name="new_variable">+ Var</string>
+    <string name="store_mode">STO</string>
+    <string name="store_mode_active">Tap a variable to save %1$s</string>
+    <string name="clear_rows">Clear rows</string>
+    <string name="pane_left">Left</string>
+    <string name="pane_right">Right</string>
+</resources>

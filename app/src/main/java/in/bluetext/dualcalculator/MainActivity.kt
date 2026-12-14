@@ -1,0 +1,1061 @@
+package `in`.bluetext.dualcalculator
+
+import android.content.res.ColorStateList
+import android.content.res.Configuration
+import android.graphics.Rect
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.SystemClock
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.HapticFeedbackConstants
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.content.ContextCompat
+import androidx.core.view.GravityCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.MobileAds
+import com.google.android.material.button.MaterialButton
+import `in`.bluetext.dualcalculator.calc.ExpressionEvaluator
+import `in`.bluetext.dualcalculator.data.CalculatorStorage
+import `in`.bluetext.dualcalculator.databinding.ActivityMainBinding
+import `in`.bluetext.dualcalculator.model.AppState
+import `in`.bluetext.dualcalculator.model.CalculatorSession
+import `in`.bluetext.dualcalculator.ui.CalculatorPaneController
+import `in`.bluetext.dualcalculator.ui.ThemePalette
+import `in`.bluetext.dualcalculator.ui.ToolKind
+import `in`.bluetext.dualcalculator.ui.ToolsAndSheets
+import java.math.BigDecimal
+import java.util.UUID
+import kotlin.math.abs
+
+class MainActivity : AppCompatActivity() {
+
+    private lateinit var binding: ActivityMainBinding
+    private lateinit var storage: CalculatorStorage
+    private lateinit var state: AppState
+
+    private lateinit var primaryPane: CalculatorPaneController
+    private lateinit var secondaryPane: CalculatorPaneController
+
+    private var activePaneIsSecondary = false
+    private var isStoreMode = false
+    private var adView: AdView? = null
+    private var lastJoystickMoveMs = 0L
+
+    private var swipeStartX = 0f
+    private var swipeStartY = 0f
+    private var trackingSwipe = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        storage = CalculatorStorage(this)
+        state = storage.load()
+        applyThemeMode(state.settings.themeMode)
+
+        super.onCreate(savedInstanceState)
+        binding = ActivityMainBinding.inflate(layoutInflater)
+        setContentView(binding.root)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.mainRoot) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
+        primaryPane = CalculatorPaneController(
+            binding = binding.panePrimary,
+            variableLookup = ::numericVariables,
+            onActivated = { setActivePane(secondary = false) },
+            onStateChanged = { persistAndRefresh() },
+            onSessionHeaderClicked = { session -> showSessionOptionsDialog(session) },
+            onSaveToVarClick = { value -> showQuickSaveVariableDialog(value) }
+        )
+
+        secondaryPane = CalculatorPaneController(
+            binding = binding.paneSecondary,
+            variableLookup = ::numericVariables,
+            onActivated = { setActivePane(secondary = true) },
+            onStateChanged = { persistAndRefresh() },
+            onSessionHeaderClicked = { session -> showSessionOptionsDialog(session) },
+            onSaveToVarClick = { value -> showQuickSaveVariableDialog(value) }
+        )
+
+        binding.btnMenu.setOnClickListener {
+            renderDrawerContent(binding.navDrawer.etToolSearch.text.toString())
+            binding.drawerLayout.openDrawer(GravityCompat.START)
+        }
+        binding.btnHistory.setOnClickListener {
+            ToolsAndSheets.showHistoryDialog(this, state)
+        }
+        binding.btnAddSession.setOnClickListener { addNewSession() }
+        binding.btnToggleDual.setOnClickListener { toggleDualMode() }
+        binding.btnSto.setOnClickListener { toggleStoreMode() }
+        binding.btnAddVariable.setOnClickListener { showAddVariableDialog() }
+
+        setupSharedKeypad()
+        setupScientificBar()
+        setupDrawer()
+        bindAll()
+        setupBannerAd()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        adView?.resume()
+    }
+
+    override fun onPause() {
+        adView?.pause()
+        storage.save(state)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        adView?.destroy()
+        super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyLayoutMode()
+    }
+
+    private fun applyThemeMode(mode: String) {
+        val target = when (mode) {
+            "light" -> AppCompatDelegate.MODE_NIGHT_NO
+            "dark" -> AppCompatDelegate.MODE_NIGHT_YES
+            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+        }
+        if (AppCompatDelegate.getDefaultNightMode() != target) {
+            AppCompatDelegate.setDefaultNightMode(target)
+        }
+    }
+
+    private fun isWideScreen(): Boolean = resources.configuration.screenWidthDp >= 600
+
+    /**
+     * Phones (< 600dp) always use 1 swipeable box; tablets/desktop (>= 600dp) support Dual split view.
+     */
+    private fun isDualEnabled(): Boolean {
+        if (!isWideScreen()) return false
+        return state.isDualMode ?: true
+    }
+
+    private fun activePane(): CalculatorPaneController {
+        return if (isDualEnabled() && activePaneIsSecondary) secondaryPane else primaryPane
+    }
+
+    private fun activeSession(): CalculatorSession {
+        val id = if (isDualEnabled() && activePaneIsSecondary) {
+            state.secondarySessionId
+        } else {
+            state.primarySessionId
+        }
+        return findSession(id) ?: state.sessions.first()
+    }
+
+    private fun setActivePane(secondary: Boolean) {
+        val target = secondary && isDualEnabled()
+        if (activePaneIsSecondary == target) return
+        activePaneIsSecondary = target
+        updateActivePaneHighlight()
+        updateTopCenterTitle()
+        renderSessionTabs()
+    }
+
+    private fun updateActivePaneHighlight() {
+        val dual = isDualEnabled()
+        primaryPane.setActive(!dual || !activePaneIsSecondary)
+        secondaryPane.setActive(dual && activePaneIsSecondary)
+    }
+
+    private fun updateTopCenterTitle() {
+        val primary = findSession(state.primarySessionId) ?: state.sessions.first()
+        val secondary = findSession(state.secondarySessionId) ?: primary
+        val dual = isDualEnabled()
+        val modeLabel = if (state.settings.scientificMode) "Scientific" else "Shopkeeper"
+
+        if (dual) {
+            binding.tvTopTitle.text = "${primary.name}  |  ${secondary.name}"
+            binding.tvTopSubtitle.text = "Active: ${activeSession().name} · $modeLabel"
+        } else {
+            binding.tvTopTitle.text = primary.name
+            binding.tvTopSubtitle.text = "$modeLabel · Swipe ◀ ▶"
+        }
+    }
+
+    private fun applyAccentColors() {
+        val accent = ThemePalette.get(this, state.settings.accentTheme)
+        val softList = ColorStateList.valueOf(accent.softBg)
+
+        binding.btnMenu.backgroundTintList = softList
+        binding.btnMenu.setTextColor(accent.softText)
+        binding.btnHistory.backgroundTintList = softList
+        binding.btnHistory.setTextColor(accent.softText)
+        binding.btnAddSession.backgroundTintList = softList
+        binding.btnAddSession.setTextColor(accent.softText)
+        binding.btnAddVariable.setTextColor(accent.primary)
+        binding.btnToggleDual.setTextColor(accent.primary)
+
+        primaryPane.applyAccent(accent)
+        secondaryPane.applyAccent(accent)
+    }
+
+    private fun bindAll() {
+        val primarySession = findSession(state.primarySessionId) ?: state.sessions.first()
+        val secondarySession = findSession(state.secondarySessionId) ?: state.sessions.getOrElse(1) { primarySession }
+        state.primarySessionId = primarySession.id
+        state.secondarySessionId = secondarySession.id
+
+        primaryPane.bindSession(primarySession)
+        secondaryPane.bindSession(secondarySession)
+
+        applyLayoutMode()
+        applyAccentColors()
+        updateTopCenterTitle()
+        renderSessionTabs()
+        renderVariableChips()
+        updateStoreModeUi()
+        renderDrawerContent(binding.navDrawer.etToolSearch.text.toString())
+    }
+
+    private fun applyLayoutMode() {
+        val wide = isWideScreen()
+        val dual = isDualEnabled()
+
+        binding.btnToggleDual.visibility = if (wide) View.VISIBLE else View.GONE
+        binding.btnToggleDual.text = getString(if (dual) R.string.dual_view else R.string.single_view)
+        binding.paneSecondary.root.visibility = if (dual) View.VISIBLE else View.GONE
+        binding.paneSpacer.visibility = if (dual) View.VISIBLE else View.GONE
+        binding.sharedKeypad.sharedKeypadRoot.visibility = View.GONE
+        binding.scientificBar.visibility = if (state.settings.scientificMode) View.VISIBLE else View.GONE
+
+        primaryPane.setKeypadVisible(true)
+        secondaryPane.setKeypadVisible(dual)
+        primaryPane.setKeypadLarge(state.settings.largeKeypad)
+        secondaryPane.setKeypadLarge(state.settings.largeKeypad)
+
+        if (!dual) {
+            activePaneIsSecondary = false
+        }
+
+        binding.panesContainer.orientation = LinearLayout.HORIZONTAL
+        val primaryLp = binding.panePrimary.root.layoutParams as LinearLayout.LayoutParams
+        val secondaryLp = binding.paneSecondary.root.layoutParams as LinearLayout.LayoutParams
+        primaryLp.width = 0
+        primaryLp.height = ViewGroup.LayoutParams.MATCH_PARENT
+        secondaryLp.width = 0
+        secondaryLp.height = ViewGroup.LayoutParams.MATCH_PARENT
+        primaryLp.weight = 1f
+        secondaryLp.weight = 1f
+        binding.panePrimary.root.layoutParams = primaryLp
+        binding.paneSecondary.root.layoutParams = secondaryLp
+
+        updateActivePaneHighlight()
+    }
+
+    private fun setupSharedKeypad() {
+        // Kept for compatibility; phones now use full-width single swipeable pane keypad
+        binding.sharedKeypad.sharedKeypadRoot.visibility = View.GONE
+    }
+
+    private fun setupScientificBar() {
+        val container = binding.scientificButtons
+        container.removeAllViews()
+        val tokens = listOf("sqrt(", "sin(", "cos(", "tan(", "log(", "ln(", "^", "π")
+        val marginEnd = (6 * resources.displayMetrics.density).toInt()
+        val accent = ThemePalette.get(this, state.settings.accentTheme)
+        for (tok in tokens) {
+            val btn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = tok.removeSuffix("(")
+                textSize = 12f
+                insetTop = 0
+                insetBottom = 0
+                minWidth = 0
+                isAllCaps = false
+                setPadding(24, 0, 24, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    (34 * resources.displayMetrics.density).toInt()
+                ).apply { setMargins(0, 0, marginEnd, 0) }
+                setBackgroundColor(accent.softBg)
+                setTextColor(accent.softText)
+                setOnClickListener {
+                    performHaptic(it)
+                    activePane().appendToken(tok)
+                }
+            }
+            container.addView(btn)
+        }
+    }
+
+    private fun performHaptic(view: View) {
+        if (state.settings.hapticFeedback) {
+            view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        }
+    }
+
+    // --- Navigation Drawer & Tools Menu ---
+
+    private fun setupDrawer() {
+        val d = binding.navDrawer
+        d.btnCloseDrawer.setOnClickListener { binding.drawerLayout.closeDrawer(GravityCompat.START) }
+        d.btnDrawerNewSession.setOnClickListener {
+            addNewSession()
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+        }
+        d.btnDrawerVariables.setOnClickListener {
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+            ToolsAndSheets.showVariablesDialog(
+                ctx = this,
+                state = state,
+                currentValueForStore = { activePane().currentValueForStore() },
+                onInsertVariable = { varName -> activePane().insertVariable(varName) },
+                onAddVariableClick = { showAddVariableDialog() },
+                onStateChanged = { persistAndRefresh() }
+            )
+        }
+        d.btnDrawerHistory.setOnClickListener {
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+            ToolsAndSheets.showHistoryDialog(this, state)
+        }
+        d.btnDrawerSettings.setOnClickListener {
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+            ToolsAndSheets.showSettingsDialog(this, state) {
+                storage.save(state)
+                applyLayoutMode()
+                applyAccentColors()
+                setupScientificBar()
+                renderSessionTabs()
+                renderVariableChips()
+                updateStoreModeUi()
+            }
+        }
+        d.etToolSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) {
+                renderDrawerContent(s?.toString().orEmpty())
+            }
+        })
+    }
+
+    private fun renderDrawerContent(query: String) {
+        val d = binding.navDrawer
+        val density = resources.displayMetrics.density
+        fun dp(v: Int): Int = (v * density).toInt()
+        val q = query.trim().lowercase()
+        val accent = ThemePalette.get(this, state.settings.accentTheme)
+
+        d.btnDrawerNewSession.backgroundTintList = ColorStateList.valueOf(accent.softBg)
+        d.btnDrawerNewSession.setTextColor(accent.softText)
+
+        d.drawerSessionsList.removeAllViews()
+        val activeId = activeSession().id
+        for (session in state.sessions) {
+            var sSum = BigDecimal.ZERO
+            session.rows.forEach { it.result.toBigDecimalOrNull()?.let { v -> sSum = sSum.add(v) } }
+            val sumText = if (session.rows.isEmpty()) "Empty" else "Σ ${ExpressionEvaluator.formatDecimal(sSum)}"
+            val isCurr = session.id == activeId
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(if (isCurr) R.drawable.bg_pane_active else R.drawable.bg_pane_inactive)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(6) }
+                setOnClickListener {
+                    selectSessionForActivePane(session)
+                    binding.drawerLayout.closeDrawer(GravityCompat.START)
+                }
+            }
+            row.addView(TextView(this).apply {
+                text = session.name
+                textSize = 13f
+                setTypeface(null, Typeface.BOLD)
+                setTextColor(if (isCurr) accent.primary else ContextCompat.getColor(context, R.color.text_primary))
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            row.addView(TextView(this).apply {
+                text = sumText
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+            })
+            d.drawerSessionsList.addView(row)
+        }
+
+        fun toolItem(title: String, subtitle: String, badge: String? = null, onClick: () -> Unit): View? {
+            if (q.isNotEmpty() && !title.lowercase().contains(q) && !subtitle.lowercase().contains(q)) {
+                return null
+            }
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(if (badge != null) R.drawable.bg_pane_active else R.drawable.bg_pane_inactive)
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(6) }
+                setOnClickListener { onClick() }
+
+                val labels = LinearLayout(context).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                labels.addView(TextView(context).apply {
+                    text = title
+                    textSize = 13f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                })
+                labels.addView(TextView(context).apply {
+                    text = subtitle
+                    textSize = 11f
+                    setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+                })
+                addView(labels)
+
+                if (badge != null) {
+                    addView(TextView(context).apply {
+                        text = badge
+                        textSize = 11f
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(accent.primary)
+                    })
+                }
+            }
+        }
+
+        d.drawerCoreList.removeAllViews()
+        toolItem(
+            title = "Standard & Shopkeeper",
+            subtitle = "Receipt tape & quick variables",
+            badge = if (!state.settings.scientificMode) "Active" else null
+        ) {
+            state.settings.scientificMode = false
+            storage.save(state)
+            bindAll()
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+        }?.let { d.drawerCoreList.addView(it) }
+
+        toolItem(
+            title = "Scientific",
+            subtitle = "Trig, log, powers & roots",
+            badge = if (state.settings.scientificMode) "Active" else null
+        ) {
+            state.settings.scientificMode = true
+            storage.save(state)
+            bindAll()
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+        }?.let { d.drawerCoreList.addView(it) }
+
+        d.drawerFinanceList.removeAllViews()
+        for (kind in ToolKind.entries.filter { it.category == "FINANCE" }) {
+            toolItem(kind.title, kind.subtitle) {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+                ToolsAndSheets.showToolDialog(this, kind) { result ->
+                    activePane().appendToken(result)
+                }
+            }?.let { d.drawerFinanceList.addView(it) }
+        }
+
+        d.drawerConvertersList.removeAllViews()
+        for (kind in ToolKind.entries.filter { it.category == "CONVERTER" }) {
+            toolItem(kind.title, kind.subtitle) {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+                ToolsAndSheets.showToolDialog(this, kind) { result ->
+                    activePane().appendToken(result)
+                }
+            }?.let { d.drawerConvertersList.addView(it) }
+        }
+    }
+
+    // --- Sessions & Swipe Switching ---
+
+    private fun toggleDualMode() {
+        val next = !isDualEnabled()
+        state.isDualMode = next
+        if (next && state.sessions.size < 2) {
+            addNewSession(bindToSecondary = true)
+            return
+        }
+        if (next && state.primarySessionId == state.secondarySessionId) {
+            state.secondarySessionId = state.sessions.first { it.id != state.primarySessionId }.id
+        }
+        storage.save(state)
+        bindAll()
+    }
+
+    private fun addNewSession(bindToSecondary: Boolean = false) {
+        val nextIndex = state.sessions.size + 1
+        val newSession = CalculatorSession(id = UUID.randomUUID().toString(), name = "Calc $nextIndex")
+        state.sessions.add(newSession)
+        if (bindToSecondary || (isDualEnabled() && activePaneIsSecondary)) {
+            state.secondarySessionId = newSession.id
+        } else {
+            state.primarySessionId = newSession.id
+        }
+        storage.save(state)
+        bindAll()
+    }
+
+    private fun selectSessionForActivePane(session: CalculatorSession, swipeDirection: Int = 0) {
+        if (isDualEnabled() && activePaneIsSecondary) {
+            state.secondarySessionId = session.id
+        } else {
+            state.primarySessionId = session.id
+        }
+        storage.save(state)
+        bindAll()
+
+        if (swipeDirection != 0) {
+            val targetView = if (isDualEnabled() && activePaneIsSecondary) {
+                binding.paneSecondary.root
+            } else {
+                binding.panePrimary.root
+            }
+            val shift = swipeDirection * 64f * resources.displayMetrics.density
+            targetView.translationX = shift
+            targetView.alpha = 0.65f
+            targetView.animate().translationX(0f).alpha(1f).setDuration(180L).start()
+        }
+    }
+
+    private fun cycleActiveSession(step: Int) {
+        if (state.sessions.size <= 1) return
+        val currentId = activeSession().id
+        val idx = state.sessions.indexOfFirst { it.id == currentId }.coerceAtLeast(0)
+        val nextIdx = (idx + step + state.sessions.size) % state.sessions.size
+        selectSessionForActivePane(state.sessions[nextIdx], swipeDirection = step)
+    }
+
+    private fun renderSessionTabs() {
+        val container = binding.sessionTabsContainer
+        container.removeAllViews()
+        val dual = isDualEnabled()
+        val marginEnd = (6 * resources.displayMetrics.density).toInt()
+        val accent = ThemePalette.get(this, state.settings.accentTheme)
+
+        for (session in state.sessions) {
+            val isPrimary = session.id == state.primarySessionId
+            val isSecondary = dual && session.id == state.secondarySessionId
+            val isSelectedInActive = if (dual && activePaneIsSecondary) isSecondary else isPrimary
+
+            val chip = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = when {
+                    dual && isPrimary && isSecondary -> "${session.name} (L/R)"
+                    dual && isPrimary -> "${session.name} (L)"
+                    dual && isSecondary -> "${session.name} (R)"
+                    else -> session.name
+                }
+                textSize = 12f
+                insetTop = 0
+                insetBottom = 0
+                minWidth = 0
+                setPadding(24, 0, 24, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    (32 * resources.displayMetrics.density).toInt()
+                ).apply { setMargins(0, 0, marginEnd, 0) }
+                isFocusable = true
+                if (isSelectedInActive) {
+                    setBackgroundColor(accent.primary)
+                    setTextColor(accent.onPrimary)
+                } else if (isPrimary || isSecondary) {
+                    setBackgroundColor(accent.softBg)
+                    setTextColor(accent.softText)
+                } else {
+                    setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                }
+                setOnClickListener { selectSessionForActivePane(session) }
+                setOnLongClickListener {
+                    showSessionOptionsDialog(session)
+                    true
+                }
+            }
+            container.addView(chip)
+        }
+    }
+
+    // --- Shared Variables & 1-Tap Save ---
+
+    private fun renderVariableChips() {
+        val container = binding.variablesContainer
+        container.removeAllViews()
+        val marginEnd = (6 * resources.displayMetrics.density).toInt()
+        val accent = ThemePalette.get(this, state.settings.accentTheme)
+
+        for ((name, value) in state.variables) {
+            val hasValue = value.isNotBlank()
+            val chip = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+                text = if (hasValue) "$name = $value" else name
+                textSize = 12f
+                insetTop = 0
+                insetBottom = 0
+                minWidth = 0
+                isAllCaps = false
+                setPadding(22, 0, 22, 0)
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    (32 * resources.displayMetrics.density).toInt()
+                ).apply { setMargins(0, 0, marginEnd, 0) }
+                isFocusable = true
+                setBackgroundColor(
+                    if (hasValue) accent.softBg else ContextCompat.getColor(context, R.color.var_chip_empty_bg)
+                )
+                setTextColor(
+                    if (hasValue) accent.softText else ContextCompat.getColor(context, R.color.text_secondary)
+                )
+                setOnClickListener { onVariableClicked(name, value) }
+                setOnLongClickListener {
+                    showVariableOptionsDialog(name)
+                    true
+                }
+            }
+            container.addView(chip)
+        }
+    }
+
+    private fun showQuickSaveVariableDialog(valueToSave: String) {
+        val keys = state.variables.keys.toList()
+        val labels = keys.map { k ->
+            val existing = state.variables[k].orEmpty()
+            if (existing.isNotBlank()) "Overwrite $k (currently $existing)" else "Save into $k"
+        } + "+ Create New Variable"
+
+        AlertDialog.Builder(this)
+            .setTitle("Save $valueToSave to Variable")
+            .setItems(labels.toTypedArray()) { _, which ->
+                if (which == keys.size) {
+                    showAddVariableDialog()
+                } else {
+                    val chosen = keys[which]
+                    state.variables[chosen] = valueToSave
+                    isStoreMode = false
+                    updateStoreModeUi()
+                    persistAndRefresh()
+                    Toast.makeText(this, "Saved $chosen = $valueToSave", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun toggleStoreMode() {
+        if (!isStoreMode && activePane().currentValueForStore() == null) {
+            Toast.makeText(this, "Calculate a number first to save", Toast.LENGTH_SHORT).show()
+            return
+        }
+        isStoreMode = !isStoreMode
+        updateStoreModeUi()
+    }
+
+    private fun updateStoreModeUi() {
+        val accent = ThemePalette.get(this, state.settings.accentTheme)
+        if (isStoreMode) {
+            val valToStore = activePane().currentValueForStore()
+            if (valToStore == null) {
+                isStoreMode = false
+                binding.tvStoreHint.visibility = View.GONE
+            } else {
+                binding.tvStoreHint.visibility = View.VISIBLE
+                binding.tvStoreHint.text = getString(R.string.store_mode_active, valToStore)
+                binding.btnSto.setBackgroundColor(ContextCompat.getColor(this, R.color.sto_active_bg))
+                binding.btnSto.setTextColor(ContextCompat.getColor(this, R.color.brand_secondary))
+                return
+            }
+        }
+        binding.tvStoreHint.visibility = View.GONE
+        binding.btnSto.setBackgroundColor(ContextCompat.getColor(this, android.R.color.transparent))
+        binding.btnSto.setTextColor(accent.primary)
+    }
+
+    private fun onVariableClicked(name: String, currentValue: String) {
+        if (isStoreMode) {
+            val valToStore = activePane().currentValueForStore()
+            if (valToStore != null) {
+                state.variables[name] = valToStore
+                isStoreMode = false
+                updateStoreModeUi()
+                persistAndRefresh()
+                Toast.makeText(this, "Saved $name = $valToStore", Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
+
+        if (currentValue.isNotBlank()) {
+            activePane().insertVariable(name)
+        } else {
+            val valToStore = activePane().currentValueForStore()
+            if (valToStore != null) {
+                state.variables[name] = valToStore
+                persistAndRefresh()
+                Toast.makeText(this, "Saved $name = $valToStore", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "Calculate a value first, then tap $name or Save → Var", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun showAddVariableDialog() {
+        val input = EditText(this).apply {
+            hint = "Variable name (e.g. Milk, Tax)"
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        val currentVal = activePane().currentValueForStore()
+        val message = if (currentVal != null) {
+            "Current value ($currentVal) will be saved to this variable."
+        } else {
+            "Use letters or underscores (e.g. Milk, GST)."
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("New Variable")
+            .setMessage(message)
+            .setView(input)
+            .setPositiveButton("Save") { _, _ ->
+                val clean = input.text.toString().trim().replace(Regex("[^A-Za-z0-9_]"), "")
+                if (clean.isEmpty() || !clean.first().isLetter()) {
+                    Toast.makeText(this, "Name must start with a letter", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                state.variables[clean] = currentVal ?: ""
+                isStoreMode = false
+                updateStoreModeUi()
+                persistAndRefresh()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showVariableOptionsDialog(name: String) {
+        val options = mutableListOf("Save current result into $name", "Open Variables & Inventory", "Clear $name")
+        val isDefault = name in CalculatorStorage.DEFAULT_VAR_KEYS
+        if (!isDefault) options.add("Delete $name")
+
+        AlertDialog.Builder(this)
+            .setTitle("Variable $name")
+            .setItems(options.toTypedArray()) { _, which ->
+                when (which) {
+                    0 -> {
+                        val valToStore = activePane().currentValueForStore()
+                        if (valToStore != null) {
+                            state.variables[name] = valToStore
+                            persistAndRefresh()
+                        } else {
+                            Toast.makeText(this, "No result to save", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    1 -> ToolsAndSheets.showVariablesDialog(
+                        ctx = this,
+                        state = state,
+                        currentValueForStore = { activePane().currentValueForStore() },
+                        onInsertVariable = { varName -> activePane().insertVariable(varName) },
+                        onAddVariableClick = { showAddVariableDialog() },
+                        onStateChanged = { persistAndRefresh() }
+                    )
+                    2 -> {
+                        state.variables[name] = ""
+                        persistAndRefresh()
+                    }
+                    3 -> {
+                        state.variables.remove(name)
+                        state.variableNotes.remove(name)
+                        persistAndRefresh()
+                    }
+                }
+            }
+            .show()
+    }
+
+    private fun showSessionOptionsDialog(session: CalculatorSession) {
+        val options = mutableListOf("Rename session")
+        if (state.sessions.size > 1) options.add("Close session")
+
+        AlertDialog.Builder(this)
+            .setTitle(session.name)
+            .setItems(options.toTypedArray()) { _, which ->
+                if (which == 0) {
+                    val input = EditText(this).apply { setText(session.name) }
+                    AlertDialog.Builder(this)
+                        .setTitle("Rename Session")
+                        .setView(input)
+                        .setPositiveButton("Save") { _, _ ->
+                            val newName = input.text.toString().trim()
+                            if (newName.isNotEmpty()) {
+                                session.name = newName
+                                storage.save(state)
+                                bindAll()
+                            }
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                } else if (which == 1 && state.sessions.size > 1) {
+                    state.sessions.removeAll { it.id == session.id }
+                    if (state.primarySessionId == session.id) {
+                        state.primarySessionId = state.sessions.first().id
+                    }
+                    if (state.secondarySessionId == session.id) {
+                        state.secondarySessionId = state.sessions.getOrElse(1) { state.sessions.first() }.id
+                    }
+                    storage.save(state)
+                    bindAll()
+                }
+            }
+            .show()
+    }
+
+    private fun numericVariables(): Map<String, BigDecimal> {
+        val map = LinkedHashMap<String, BigDecimal>()
+        for ((k, v) in state.variables) {
+            val bd = v.toBigDecimalOrNull() ?: continue
+            map[k] = bd
+        }
+        return map
+    }
+
+    private fun persistAndRefresh() {
+        storage.save(state)
+        primaryPane.refreshPreview()
+        secondaryPane.refreshPreview()
+        renderVariableChips()
+        renderSessionTabs()
+        updateTopCenterTitle()
+        if (isStoreMode) updateStoreModeUi()
+    }
+
+    private fun findSession(id: String): CalculatorSession? = state.sessions.firstOrNull { it.id == id }
+
+    // --- Horizontal Swipe to Switch Sessions ---
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (!binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    val rect = Rect()
+                    binding.panesContainer.getGlobalVisibleRect(rect)
+                    if (rect.contains(ev.rawX.toInt(), ev.rawY.toInt())) {
+                        swipeStartX = ev.rawX
+                        swipeStartY = ev.rawY
+                        trackingSwipe = true
+                    } else {
+                        trackingSwipe = false
+                    }
+                }
+                MotionEvent.ACTION_UP -> {
+                    if (trackingSwipe) {
+                        trackingSwipe = false
+                        val dx = ev.rawX - swipeStartX
+                        val dy = ev.rawY - swipeStartY
+                        val thresholdPx = 48 * resources.displayMetrics.density
+                        if (abs(dx) > thresholdPx && abs(dx) > abs(dy) * 1.35f) {
+                            cycleActiveSession(if (dx < 0) 1 else -1)
+                            return true
+                        }
+                    }
+                }
+                MotionEvent.ACTION_CANCEL -> trackingSwipe = false
+            }
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    // --- Keyboard & Gamepad Support ---
+
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN && currentFocus !is EditText) {
+            val keyCode = event.keyCode
+            if (handleGamepadButton(keyCode)) return true
+            if (handleHardwareKeyboard(event)) return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun handleGamepadButton(keyCode: Int): Boolean {
+        return when (keyCode) {
+            KeyEvent.KEYCODE_BUTTON_A -> {
+                val focused = currentFocus
+                if (focused != null && focused.isClickable) {
+                    focused.performClick()
+                } else {
+                    activePane().evaluateAndCommit()
+                }
+                true
+            }
+            KeyEvent.KEYCODE_BUTTON_B -> {
+                activePane().backspace()
+                true
+            }
+            KeyEvent.KEYCODE_BUTTON_X -> {
+                activePane().evaluateAndCommit()
+                true
+            }
+            KeyEvent.KEYCODE_BUTTON_Y -> {
+                activePane().clearInput()
+                true
+            }
+            KeyEvent.KEYCODE_BUTTON_L1 -> {
+                if (isDualEnabled()) setActivePane(secondary = false) else cycleActiveSession(-1)
+                true
+            }
+            KeyEvent.KEYCODE_BUTTON_R1 -> {
+                if (isDualEnabled()) setActivePane(secondary = true) else cycleActiveSession(1)
+                true
+            }
+            else -> false
+        }
+    }
+
+    private fun handleHardwareKeyboard(event: KeyEvent): Boolean {
+        val ctrl = event.isCtrlPressed
+        val alt = event.isAltPressed
+        val keyCode = event.keyCode
+
+        if (ctrl && (keyCode == KeyEvent.KEYCODE_N || keyCode == KeyEvent.KEYCODE_T)) {
+            addNewSession()
+            return true
+        }
+        if (ctrl && keyCode == KeyEvent.KEYCODE_S) {
+            toggleStoreMode()
+            return true
+        }
+        if (ctrl && keyCode == KeyEvent.KEYCODE_L) {
+            activePane().clearRows()
+            return true
+        }
+        if ((alt || ctrl) && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+            if (isDualEnabled()) setActivePane(secondary = false) else cycleActiveSession(-1)
+            return true
+        }
+        if ((alt || ctrl) && keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+            if (isDualEnabled()) setActivePane(secondary = true) else cycleActiveSession(1)
+            return true
+        }
+
+        when (keyCode) {
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> {
+                if (currentFocus?.id == R.id.btnEquals || currentFocus == null || currentFocus !is MaterialButton) {
+                    activePane().evaluateAndCommit()
+                    return true
+                }
+                return false
+            }
+            KeyEvent.KEYCODE_NUMPAD_EQUALS, KeyEvent.KEYCODE_EQUALS -> {
+                if (!event.isShiftPressed || keyCode == KeyEvent.KEYCODE_NUMPAD_EQUALS) {
+                    activePane().evaluateAndCommit()
+                    return true
+                }
+            }
+            KeyEvent.KEYCODE_DEL -> {
+                activePane().backspace()
+                return true
+            }
+            KeyEvent.KEYCODE_FORWARD_DEL, KeyEvent.KEYCODE_ESCAPE -> {
+                activePane().clearInput()
+                return true
+            }
+        }
+
+        val ch = event.unicodeChar
+        if (ch != 0) {
+            val c = ch.toChar()
+            when {
+                c in '0'..'9' || c == '.' || c == '+' || c == '-' || c == '*' || c == '/' || c == '(' || c == ')' || c == '%' || c == '^' -> {
+                    activePane().appendToken(c.toString())
+                    return true
+                }
+                c == '=' -> {
+                    activePane().evaluateAndCommit()
+                    return true
+                }
+                c.isLetter() -> {
+                    val matchedVar = state.variables.keys.firstOrNull { it.equals(c.toString(), ignoreCase = true) }
+                    activePane().appendToken(matchedVar ?: c.toString())
+                    return true
+                }
+            }
+        }
+        return false
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        val isJoystick = (ev.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK ||
+            (ev.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+
+        if (isJoystick && ev.action == MotionEvent.ACTION_MOVE) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastJoystickMoveMs >= 180L) {
+                val x = ev.getAxisValue(MotionEvent.AXIS_X)
+                val y = ev.getAxisValue(MotionEvent.AXIS_Y)
+                val hatX = ev.getAxisValue(MotionEvent.AXIS_HAT_X)
+                val hatY = ev.getAxisValue(MotionEvent.AXIS_HAT_Y)
+
+                val dx = if (abs(hatX) > 0.5f) hatX else x
+                val dy = if (abs(hatY) > 0.5f) hatY else y
+
+                val dpadKey = when {
+                    abs(dx) >= abs(dy) && dx > 0.55f -> KeyEvent.KEYCODE_DPAD_RIGHT
+                    abs(dx) >= abs(dy) && dx < -0.55f -> KeyEvent.KEYCODE_DPAD_LEFT
+                    abs(dy) > abs(dx) && dy > 0.55f -> KeyEvent.KEYCODE_DPAD_DOWN
+                    abs(dy) > abs(dx) && dy < -0.55f -> KeyEvent.KEYCODE_DPAD_UP
+                    else -> 0
+                }
+
+                if (dpadKey != 0) {
+                    lastJoystickMoveMs = now
+                    dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, dpadKey))
+                    dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, dpadKey))
+                    return true
+                }
+            }
+        }
+        return super.dispatchGenericMotionEvent(ev)
+    }
+
+    // --- Google AdMob Adaptive Banner ---
+
+    private fun setupBannerAd() {
+        MobileAds.initialize(this) {}
+        val banner = AdView(this).apply {
+            adUnitId = getString(R.string.admob_banner_unit_id)
+            setAdSize(
+                if (resources.configuration.screenWidthDp >= 600) {
+                    AdSize.LEADERBOARD
+                } else {
+                    AdSize.BANNER
+                }
+            )
+        }
+        adView = banner
+        binding.adContainer.removeAllViews()
+        binding.adContainer.addView(
+            banner,
+            android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        )
+        banner.loadAd(AdRequest.Builder().build())
+    }
+}

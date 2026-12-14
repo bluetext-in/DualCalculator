@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#005c55" />
+  <title>DualCalculator</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top App Bar: Hamburger, Center Active Title, Dual & History -->
+    <header class="app-header">
+      <button type="button" class="btn btn-tonal icon-btn" id="btnMenu" title="Tools & Sessions (☰)">☰</button>
+      <div class="top-title-wrap">
+        <div class="top-title" id="topTitle">Calc 1</div>
+        <div class="top-subtitle" id="topSubtitle">Shopkeeper · Swipe ◀ ▶</div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-outline" id="btnToggleDual" title="Toggle Dual / Single view">Single</button>
+        <button type="button" class="btn btn-tonal icon-btn" id="btnHistory" title="History & Export">⏱</button>
+        <button type="button" class="btn btn-outline hidden" id="btnInstallApp" title="Install app for Windows / Desktop">Install</button>
+      </div>
+    </header>
+
+    <!-- Browser-like Session Tabs -->
+    <div class="top-bar">
+      <div class="tabs-scroll" id="sessionTabs" role="tablist" aria-label="Calculator sessions"></div>
+      <button type="button" class="btn btn-tonal" id="btnAddSession" title="New session (Ctrl+N)">+ Session</button>
+    </div>
+
+    <!-- Shared Variables Bar -->
+    <section class="vars-bar" aria-label="Shared variables">
+      <button type="button" class="btn btn-outline sto-btn" id="btnSto" title="Store mode (Ctrl+S)">STO</button>
+      <div class="vars-scroll" id="variablesBar"></div>
+      <button type="button" class="btn btn-text" id="btnAddVariable" title="Create custom variable">+ Var</button>
+    </section>
+
+    <div class="store-hint hidden" id="storeHint"></div>
+
+    <!-- Calculator Panes -->
+    <main class="panes-container" id="panesContainer">
+      <section class="calc-pane" id="panePrimary" data-pane="primary"></section>
+      <section class="calc-pane" id="paneSecondary" data-pane="secondary"></section>
+    </main>
+
+    <!-- Optional Scientific Quick Bar -->
+    <div class="sci-bar hidden" id="sciBar"></div>
+
+    <!-- Shared Ergonomic Keypad (compact Dual mode) -->
+    <div class="shared-keypad hidden" id="sharedKeypad"></div>
+
+    <!-- Bottom Ad Section (Replace with your Google AdSense unit before publishing) -->
+    <footer class="ad-slot" id="adSlot" aria-label="Advertisement">
+      <!--
+        To enable Google AdSense on dualcalculator.app.bluetext.in:
+        1. Add <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> in <head>
+        2. Replace the span below with your <ins class="adsbygoogle" ...></ins> and (adsbygoogle = window.adsbygoogle || []).push({});
+      -->
+      <span class="ad-placeholder">Ad Space — Ready for Google AdSense</span>
+    </footer>
+  </div>
+
+  <!-- Slide-out Navigation Drawer -->
+  <div class="drawer-backdrop hidden" id="drawerBackdrop">
+    <aside class="drawer-panel" id="drawerPanel" aria-label="Navigation and tools menu">
+      <div class="drawer-header">
+        <div>
+          <div class="drawer-title">DualCalculator</div>
+          <div class="drawer-sub">Sessions &amp; All Tools</div>
+        </div>
+        <button type="button" class="btn btn-text icon-btn" id="btnCloseDrawer">✕</button>
+      </div>
+      <input type="search" class="drawer-search" id="drawerSearch" placeholder="Search tools, EMI, GST, units..." />
+      <div class="drawer-scroll" id="drawerBody"></div>
+      <div class="drawer-footer">
+        <button type="button" class="btn btn-outline" id="btnDrawerVars">Variables</button>
+        <button type="button" class="btn btn-outline" id="btnDrawerHistory">History</button>
+        <button type="button" class="btn btn-outline" id="btnDrawerSettings">Settings</button>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Reusable Modal Sheet (Variables / History / Settings / Tools) -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal-card" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle"></h2>
+        <button type="button" class="btn btn-text icon-btn" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer hidden" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
