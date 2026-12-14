@@ -1035,27 +1035,31 @@ class MainActivity : AppCompatActivity() {
     // --- Google AdMob Adaptive Banner ---
 
     private fun setupBannerAd() {
-        MobileAds.initialize(this) {}
-        val banner = AdView(this).apply {
-            adUnitId = getString(R.string.admob_banner_unit_id)
-            setAdSize(
-                if (resources.configuration.screenWidthDp >= 600) {
-                    AdSize.LEADERBOARD
-                } else {
-                    AdSize.BANNER
-                }
+        try {
+            MobileAds.initialize(this) {}
+            val banner = AdView(this).apply {
+                adUnitId = getString(R.string.admob_banner_unit_id)
+                setAdSize(
+                    if (resources.configuration.screenWidthDp >= 600) {
+                        AdSize.LEADERBOARD
+                    } else {
+                        AdSize.BANNER
+                    }
+                )
+            }
+            adView = banner
+            binding.adContainer.removeAllViews()
+            binding.adContainer.addView(
+                banner,
+                android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    Gravity.CENTER
+                )
             )
+            banner.loadAd(AdRequest.Builder().build())
+        } catch (_: Throwable) {
+            // Keep calculator usable even if Play Services / Ads fails to initialize
         }
-        adView = banner
-        binding.adContainer.removeAllViews()
-        binding.adContainer.addView(
-            banner,
-            android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.CENTER
-            )
-        )
-        banner.loadAd(AdRequest.Builder().build())
     }
 }
