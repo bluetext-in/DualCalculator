@@ -1,9 +1,9 @@
 <resources>
     <string name="app_name">DualCalculator</string>
 
-    <!-- Replace these Google test AdMob IDs with your real AdMob credentials before Play Store release -->
-    <string name="admob_app_id" translatable="false">ca-app-pub-3940256099942544~3347511713</string>
-    <string name="admob_banner_unit_id" translatable="false">ca-app-pub-3940256099942544/6300978111</string>
+    <!-- Production AdMob IDs -->
+    <string name="admob_app_id" translatable="false">ca-app-pub-2549187779179978~1895876765</string>
+    <string name="admob_banner_unit_id" translatable="false">ca-app-pub-2549187779179978/1352630485</string>
 
     <string name="dual_view">Dual</string>
     <string name="single_view">Single</string>
