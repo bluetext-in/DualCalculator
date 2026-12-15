@@ -187,8 +187,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateActivePaneHighlight() {
         val dual = isDualEnabled()
-        primaryPane.setActive(!dual || !activePaneIsSecondary)
-        secondaryPane.setActive(dual && activePaneIsSecondary)
+        if (dual) {
+            primaryPane.setActive(!activePaneIsSecondary)
+            secondaryPane.setActive(activePaneIsSecondary)
+        } else {
+            primaryPane.setBorderless()
+        }
     }
 
     private fun updateTopCenterTitle() {

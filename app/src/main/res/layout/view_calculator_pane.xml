@@ -72,6 +72,12 @@
         android:clipToPadding="false"
         android:paddingVertical="4dp" />
 
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginHorizontal="10dp"
+        android:background="@color/pane_border_inactive" />
+
     <!-- Current Expression & Live Preview + 1-Tap Save to Variable -->
     <LinearLayout
         android:id="@+id/displayArea"

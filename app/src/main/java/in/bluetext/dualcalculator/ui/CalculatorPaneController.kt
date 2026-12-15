@@ -167,6 +167,10 @@ class CalculatorPaneController(
         refreshUi(scrollToBottom = true)
     }
 
+    fun setBorderless() {
+        binding.paneRoot.background = null
+    }
+
     fun setActive(active: Boolean) {
         isActivePane = active
         val ctx = binding.root.context
