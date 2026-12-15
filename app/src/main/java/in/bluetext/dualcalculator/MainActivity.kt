@@ -4,6 +4,8 @@ import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.graphics.Typeface
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.Editable
@@ -58,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private var activePaneIsSecondary = false
     private var isStoreMode = false
     private var adView: AdView? = null
+    private var toneGenerator: ToneGenerator? = null
     private var lastJoystickMoveMs = 0L
 
     private var swipeStartX = 0f
@@ -129,6 +132,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         adView?.destroy()
+        toneGenerator?.release()
+        toneGenerator = null
         super.onDestroy()
     }
 
@@ -355,7 +360,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun performHaptic(view: View) {
         if (state.settings.soundFeedback) {
-            view.playSoundEffect(SoundEffectConstants.CLICK)
+            try {
+                if (toneGenerator == null) {
+                    toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
+                }
+                toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 25)
+            } catch (_: Throwable) {
+                view.playSoundEffect(SoundEffectConstants.CLICK)
+            }
         }
         if (state.settings.hapticFeedback) {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
