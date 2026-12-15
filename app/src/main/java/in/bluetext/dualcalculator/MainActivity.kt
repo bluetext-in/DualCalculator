@@ -359,6 +359,16 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun performHaptic(view: View) {
+        view.animate().cancel()
+        view.scaleX = 0.92f
+        view.scaleY = 0.92f
+        view.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(120L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
+            .start()
+
         if (state.settings.soundFeedback) {
             try {
                 if (toneGenerator == null) {
