@@ -19,6 +19,7 @@ data class AppSettings(
     var largeKeypad: Boolean = false,
     var highContrastFocus: Boolean = true,
     var hapticFeedback: Boolean = true,
+    var soundFeedback: Boolean = true,
     var scientificMode: Boolean = false
 )
 

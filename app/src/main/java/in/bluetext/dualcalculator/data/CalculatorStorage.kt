@@ -65,6 +65,7 @@ class CalculatorStorage(context: Context) {
                 largeKeypad = settingsJson.optBoolean("largeKeypad", false),
                 highContrastFocus = settingsJson.optBoolean("highContrastFocus", true),
                 hapticFeedback = settingsJson.optBoolean("hapticFeedback", true),
+                soundFeedback = settingsJson.optBoolean("soundFeedback", true),
                 scientificMode = settingsJson.optBoolean("scientificMode", false)
             )
 
@@ -140,6 +141,7 @@ class CalculatorStorage(context: Context) {
             put("largeKeypad", state.settings.largeKeypad)
             put("highContrastFocus", state.settings.highContrastFocus)
             put("hapticFeedback", state.settings.hapticFeedback)
+            put("soundFeedback", state.settings.soundFeedback)
             put("scientificMode", state.settings.scientificMode)
         }
         root.put("settings", settingsObj)

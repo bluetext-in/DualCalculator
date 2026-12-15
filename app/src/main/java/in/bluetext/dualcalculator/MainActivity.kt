@@ -14,6 +14,7 @@ import android.view.HapticFeedbackConstants
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.SoundEffectConstants
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -193,10 +194,11 @@ class MainActivity : AppCompatActivity() {
 
         if (dual) {
             binding.tvTopTitle.text = "${primary.name}  |  ${secondary.name}"
+            binding.tvTopSubtitle.visibility = View.VISIBLE
             binding.tvTopSubtitle.text = "Active: ${activeSession().name} · $modeLabel"
         } else {
             binding.tvTopTitle.text = primary.name
-            binding.tvTopSubtitle.text = "$modeLabel · Swipe ◀ ▶"
+            binding.tvTopSubtitle.visibility = View.GONE
         }
     }
 
@@ -212,6 +214,14 @@ class MainActivity : AppCompatActivity() {
         binding.btnAddSession.setTextColor(accent.softText)
         binding.btnAddVariable.setTextColor(accent.primary)
         binding.btnToggleDual.setTextColor(accent.primary)
+
+        val k = binding.sharedKeypad
+        k.sBtnEquals.backgroundTintList = ColorStateList.valueOf(accent.primary)
+        k.sBtnEquals.setTextColor(accent.onPrimary)
+        for (opBtn in listOf(k.sBtnParen, k.sBtnPercent, k.sBtnDivide, k.sBtnMultiply, k.sBtnMinus, k.sBtnPlus)) {
+            opBtn.backgroundTintList = softList
+            opBtn.setTextColor(accent.softText)
+        }
 
         primaryPane.applyAccent(accent)
         secondaryPane.applyAccent(accent)
@@ -344,6 +354,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun performHaptic(view: View) {
+        if (state.settings.soundFeedback) {
+            view.playSoundEffect(SoundEffectConstants.CLICK)
+        }
         if (state.settings.hapticFeedback) {
             view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         }

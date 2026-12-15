@@ -43,7 +43,12 @@ enum class ToolKind(val title: String, val subtitle: String, val category: Strin
     CURRENCY("Currency Converter", "INR, USD, EUR, GBP, AED", "CONVERTER"),
     UNIT("Unit Converter", "Weight, length, volume & area", "CONVERTER"),
     DATE_AGE("Date & Age", "Days between dates", "CONVERTER"),
-    TIP("Tip & Bill Splitter", "Split totals per person", "CONVERTER")
+    TIP("Tip & Bill Splitter", "Split totals per person", "CONVERTER"),
+    PROFIT_MARGIN("Profit & Margin", "Cost vs selling price & markup", "FINANCE"),
+    UNIT_PRICE("Unit Price", "Compare price per kg/L/piece", "FINANCE"),
+    SALARY("Salary & Hourly Pay", "Daily/monthly pay calculator", "FINANCE"),
+    FUEL_COST("Fuel Cost", "Trip distance, mileage & cost", "CONVERTER"),
+    BMI("BMI Calculator", "Body Mass Index & category", "CONVERTER")
 }
 
 object ToolsAndSheets {
@@ -614,6 +619,10 @@ object ToolsAndSheets {
             state.settings.hapticFeedback = it
             onSettingsUpdated()
         }
+        addToggle("Key Click Sounds", "Subtle click sound on key press", state.settings.soundFeedback) {
+            state.settings.soundFeedback = it
+            onSettingsUpdated()
+        }
         body.addView(accCard)
 
         val controlsCard = cardBox(ctx)
@@ -970,6 +979,88 @@ object ToolsAndSheets {
                     insertValue = fmt(perPerson)
                     resultView.text = "Per Person: $insertValue"
                     detailView.text = "Grand Total: ${fmt(total)} (Tip ${fmt(total - bill)})"
+                }
+            }
+            ToolKind.PROFIT_MARGIN -> {
+                val etCost = numInput("Cost Price", "500")
+                val etSell = numInput("Selling Price", "650")
+                root.addView(etCost)
+                root.addView(etSell)
+                bindChange(etCost, etSell) {
+                    val c = etCost.text.toString().toDoubleOrNull() ?: 0.0
+                    val s = etSell.text.toString().toDoubleOrNull() ?: 0.0
+                    val profit = s - c
+                    val markup = if (c > 0) profit / c * 100.0 else 0.0
+                    val margin = if (s > 0) profit / s * 100.0 else 0.0
+                    insertValue = fmt(profit)
+                    resultView.text = "Profit: $insertValue"
+                    detailView.text = "Markup: ${fmt(markup)}%  |  Margin: ${fmt(margin)}%"
+                }
+            }
+            ToolKind.UNIT_PRICE -> {
+                val etPrice = numInput("Total Price", "240")
+                val etQty = numInput("Quantity / Weight", "1.5")
+                root.addView(etPrice)
+                root.addView(etQty)
+                bindChange(etPrice, etQty) {
+                    val p = etPrice.text.toString().toDoubleOrNull() ?: 0.0
+                    val q = (etQty.text.toString().toDoubleOrNull() ?: 1.0).coerceAtLeast(0.0001)
+                    val perUnit = p / q
+                    insertValue = fmt(perUnit)
+                    resultView.text = "Price per Unit: $insertValue"
+                    detailView.text = "${fmt(p)} ÷ ${fmt(q)}"
+                }
+            }
+            ToolKind.SALARY -> {
+                val etRate = numInput("Hourly / Daily Rate", "500")
+                val etCount = numInput("Hours / Days Worked", "26")
+                root.addView(etRate)
+                root.addView(etCount)
+                bindChange(etRate, etCount) {
+                    val r = etRate.text.toString().toDoubleOrNull() ?: 0.0
+                    val c = etCount.text.toString().toDoubleOrNull() ?: 0.0
+                    val tot = r * c
+                    insertValue = fmt(tot)
+                    resultView.text = "Total Pay: $insertValue"
+                    detailView.text = "${fmt(r)} × ${fmt(c)}"
+                }
+            }
+            ToolKind.FUEL_COST -> {
+                val etDist = numInput("Distance (km)", "120")
+                val etMil = numInput("Mileage (km/L)", "18")
+                val etFuel = numInput("Fuel Price / L", "105")
+                root.addView(etDist)
+                root.addView(etMil)
+                root.addView(etFuel)
+                bindChange(etDist, etMil, etFuel) {
+                    val d = etDist.text.toString().toDoubleOrNull() ?: 0.0
+                    val m = (etMil.text.toString().toDoubleOrNull() ?: 1.0).coerceAtLeast(0.1)
+                    val f = etFuel.text.toString().toDoubleOrNull() ?: 0.0
+                    val liters = d / m
+                    val cost = liters * f
+                    insertValue = fmt(cost)
+                    resultView.text = "Fuel Cost: $insertValue"
+                    detailView.text = "Fuel needed: ${fmt(liters)} L"
+                }
+            }
+            ToolKind.BMI -> {
+                val etW = numInput("Weight (kg)", "70")
+                val etH = numInput("Height (cm)", "172")
+                root.addView(etW)
+                root.addView(etH)
+                bindChange(etW, etH) {
+                    val w = etW.text.toString().toDoubleOrNull() ?: 0.0
+                    val hM = ((etH.text.toString().toDoubleOrNull() ?: 170.0) / 100.0).coerceAtLeast(0.5)
+                    val bmi = w / (hM * hM)
+                    val cat = when {
+                        bmi < 18.5 -> "Underweight"
+                        bmi < 25.0 -> "Normal"
+                        bmi < 30.0 -> "Overweight"
+                        else -> "Obese"
+                    }
+                    insertValue = fmt(bmi)
+                    resultView.text = "BMI: $insertValue ($cat)"
+                    detailView.text = "Normal range: 18.5 – 24.9"
                 }
             }
         }
