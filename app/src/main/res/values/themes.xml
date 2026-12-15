@@ -32,18 +32,20 @@
         <item name="android:textStyle">normal</item>
         <item name="android:focusable">true</item>
         <item name="android:focusableInTouchMode">false</item>
-        <item name="cornerRadius">999dp</item>
+        <item name="cornerRadius">20dp</item>
         <item name="backgroundTint">@color/key_digit_bg</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="strokeWidth">0dp</item>
     </style>
 
     <style name="CalcKey.Op">
+        <item name="cornerRadius">999dp</item>
         <item name="backgroundTint">@color/key_op_bg</item>
         <item name="android:textColor">@color/key_op_text</item>
     </style>
 
     <style name="CalcKey.Action">
+        <item name="cornerRadius">999dp</item>
         <item name="backgroundTint">@color/key_action_bg</item>
         <item name="android:textColor">@color/key_action_text</item>
     </style>

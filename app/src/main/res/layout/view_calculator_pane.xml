@@ -7,78 +7,81 @@
     android:orientation="vertical"
     android:padding="8dp">
 
-    <!-- Pane Header: Session Name, Running Sum, Clear -->
+    <!-- Receipt Card: Running Tape + Scalloped Bottom -->
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="4dp"
-        android:paddingBottom="4dp">
-
-        <TextView
-            android:id="@+id/tvSessionName"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:ellipsize="end"
-            android:focusable="true"
-            android:paddingVertical="2dp"
-            android:singleLine="true"
-            android:textColor="@color/brand_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvSessionSum"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="6dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_pane_inactive"
-            android:clickable="true"
-            android:ellipsize="end"
-            android:focusable="true"
-            android:maxWidth="135dp"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="2dp"
-            android:singleLine="true"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/btnClearRows"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
-            android:clickable="true"
-            android:focusable="true"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="2dp"
-            android:text="@string/clear_rows"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
-
-    <!-- String-like Calculation Rows -->
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvHistory"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="0.95"
-        android:clipToPadding="false"
-        android:paddingVertical="4dp" />
+        android:background="@drawable/bg_receipt_card"
+        android:orientation="vertical"
+        android:padding="10dp">
 
-    <View
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:layout_marginHorizontal="10dp"
-        android:background="@color/pane_border_inactive" />
+        <!-- Pane Header: Session Name, Running Sum Badge, Clear -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingBottom="4dp">
 
-    <!-- Current Expression & Live Preview + 1-Tap Save to Variable -->
+            <TextView
+                android:id="@+id/tvSessionName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:paddingVertical="2dp"
+                android:singleLine="true"
+                android:textColor="@color/brand_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSessionSum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_scallop_badge"
+                android:clickable="true"
+                android:ellipsize="end"
+                android:focusable="true"
+                android:maxWidth="140dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="3dp"
+                android:singleLine="true"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnClearRows"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:text="@string/clear_rows"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <!-- String-like Calculation Rows -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvHistory"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingVertical="2dp" />
+    </LinearLayout>
+
+    <!-- Current Expression (Hero Auto-Shrink) & Live Preview + 1-Tap Save to Variable -->
     <LinearLayout
         android:id="@+id/displayArea"
         android:layout_width="match_parent"
@@ -87,7 +90,7 @@
         android:layout_marginBottom="4dp"
         android:orientation="vertical"
         android:paddingHorizontal="10dp"
-        android:paddingVertical="6dp">
+        android:paddingVertical="4dp">
 
         <HorizontalScrollView
             android:id="@+id/svExpression"
@@ -98,15 +101,20 @@
 
             <TextView
                 android:id="@+id/tvExpression"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:autoSizeMaxTextSize="42sp"
+                android:autoSizeMinTextSize="20sp"
+                android:autoSizeStepGranularity="2sp"
+                android:autoSizeTextType="uniform"
                 android:fontFeatureSettings="tnum"
                 android:gravity="end"
                 android:hint="0"
+                android:letterSpacing="-0.02"
                 android:singleLine="true"
                 android:textColor="@color/text_primary"
                 android:textColorHint="@color/text_secondary"
-                android:textSize="36sp"
+                android:textSize="40sp"
                 android:textStyle="bold" />
         </HorizontalScrollView>
 

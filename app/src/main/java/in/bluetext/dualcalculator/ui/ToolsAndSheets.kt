@@ -22,6 +22,7 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.materialswitch.MaterialSwitch
 import `in`.bluetext.dualcalculator.R
@@ -386,8 +387,9 @@ object ToolsAndSheets {
         }
         fun statCard(label: String, value: String): LinearLayout = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundResource(R.drawable.bg_pane_inactive)
-            setPadding(dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 8))
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_scallop_badge)
+            setPadding(dp(ctx, 10), dp(ctx, 10), dp(ctx, 10), dp(ctx, 10))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = dp(ctx, 6)
             }
@@ -536,10 +538,59 @@ object ToolsAndSheets {
             return sb.toString()
         }
 
-        AlertDialog.Builder(ctx)
-            .setTitle("History & Export")
-            .setView(root)
-            .setPositiveButton("Share Receipt") { _, _ ->
+        val sheet = BottomSheetDialog(ctx)
+        val sheetWrap = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(ctx, 10), 0, dp(ctx, 16))
+        }
+        sheetWrap.addView(View(ctx).apply {
+            setBackgroundResource(R.drawable.bg_pane_inactive)
+            layoutParams = LinearLayout.LayoutParams(dp(ctx, 36), dp(ctx, 4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(ctx, 8)
+            }
+        })
+        sheetWrap.addView(TextView(ctx).apply {
+            text = "History & Export"
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+            setPadding(dp(ctx, 16), 0, dp(ctx, 16), dp(ctx, 6))
+        })
+        sheetWrap.addView(root)
+
+        val btnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(ctx, 16), dp(ctx, 10), dp(ctx, 16), 0)
+        }
+        btnRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "Export CSV"
+            textSize = 12f
+            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 6) }
+            setOnClickListener {
+                val csv = buildExportText(csv = true)
+                val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("DualCalculator CSV", csv))
+                Toast.makeText(ctx, "CSV copied to clipboard", Toast.LENGTH_SHORT).show()
+            }
+        })
+        btnRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "Copy All Σ"
+            textSize = 12f
+            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 6) }
+            setOnClickListener {
+                val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                clipboard.setPrimaryClip(ClipData.newPlainText("Totals", buildExportText(csv = false)))
+                Toast.makeText(ctx, "Receipt copied", Toast.LENGTH_SHORT).show()
+            }
+        })
+        btnRow.addView(MaterialButton(ctx).apply {
+            text = "Share"
+            textSize = 12f
+            setBackgroundColor(ContextCompat.getColor(ctx, R.color.brand_primary))
+            setTextColor(ContextCompat.getColor(ctx, R.color.brand_on_primary))
+            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f)
+            setOnClickListener {
                 val text = buildExportText(csv = false)
                 val sendIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -547,18 +598,10 @@ object ToolsAndSheets {
                 }
                 ctx.startActivity(Intent.createChooser(sendIntent, "Share Receipt"))
             }
-            .setNeutralButton("Export CSV") { _, _ ->
-                val csv = buildExportText(csv = true)
-                val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("DualCalculator CSV", csv))
-                Toast.makeText(ctx, "CSV copied to clipboard", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Copy All Σ") { _, _ ->
-                val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Totals", buildExportText(csv = false)))
-                Toast.makeText(ctx, "Receipt copied", Toast.LENGTH_SHORT).show()
-            }
-            .show()
+        })
+        sheetWrap.addView(btnRow)
+        sheet.setContentView(sheetWrap)
+        sheet.show()
     }
 
     // --- 3. Settings & Accessibility Dialog ---
@@ -1065,17 +1108,63 @@ object ToolsAndSheets {
             }
         }
 
-        root.addView(resultView)
-        root.addView(detailView)
+        val heroCard = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.bg_scallop_badge)
+            setPadding(dp(ctx, 14), dp(ctx, 14), dp(ctx, 14), dp(ctx, 14))
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(ctx, 12) }
+        }
+        heroCard.addView(resultView)
+        heroCard.addView(detailView)
+        root.addView(heroCard)
 
-        AlertDialog.Builder(ctx)
-            .setTitle(kind.title)
-            .setView(root)
-            .setPositiveButton("Insert to Calc") { _, _ ->
-                if (insertValue.isNotBlank()) onInsertResult(insertValue)
+        val sheet = BottomSheetDialog(ctx)
+        val sheetWrap = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(ctx, 10), 0, dp(ctx, 16))
+        }
+        sheetWrap.addView(View(ctx).apply {
+            setBackgroundResource(R.drawable.bg_pane_inactive)
+            layoutParams = LinearLayout.LayoutParams(dp(ctx, 36), dp(ctx, 4)).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = dp(ctx, 8)
             }
-            .setNegativeButton("Close", null)
-            .show()
+        })
+        sheetWrap.addView(TextView(ctx).apply {
+            text = kind.title
+            textSize = 20f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
+            setPadding(dp(ctx, 18), 0, dp(ctx, 18), dp(ctx, 4))
+        })
+        sheetWrap.addView(root)
+
+        val btnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(ctx, 18), dp(ctx, 12), dp(ctx, 18), 0)
+        }
+        btnRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "Close"
+            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 8) }
+            setOnClickListener { sheet.dismiss() }
+        })
+        btnRow.addView(MaterialButton(ctx).apply {
+            text = "Insert to Calc"
+            setBackgroundColor(ContextCompat.getColor(ctx, R.color.brand_primary))
+            setTextColor(ContextCompat.getColor(ctx, R.color.brand_on_primary))
+            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f)
+            setOnClickListener {
+                if (insertValue.isNotBlank()) onInsertResult(insertValue)
+                sheet.dismiss()
+            }
+        })
+        sheetWrap.addView(btnRow)
+        sheet.setContentView(sheetWrap)
+        sheet.show()
     }
 
     private fun fmt(v: Double): String {
