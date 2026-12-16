@@ -156,6 +156,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         binding.btnAddSession.setOnClickListener { addNewSession() }
+        binding.btnVars.setOnClickListener { openVariablesScreen() }
         binding.btnToggleDual.setOnClickListener { toggleDualMode() }
         binding.btnSto.setOnClickListener { toggleStoreMode() }
         binding.btnAddVariable.setOnClickListener { showAddVariableDialog() }

@@ -114,6 +114,15 @@ class VariablesActivity : AppCompatActivity() {
             topRow.addView(tvVal)
             inner.addView(topRow)
 
+            val note = state.variableNotes[key]
+            if (!note.isNullOrBlank()) {
+                inner.addView(TextView(this).apply {
+                    text = note
+                    textSize = 12f
+                    setPadding(0, dp(4), 0, 0)
+                })
+            }
+
             val actionsRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(
@@ -188,17 +197,30 @@ class VariablesActivity : AppCompatActivity() {
     }
 
     private fun showEditVariableDialog(key: String, current: String) {
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), 0)
+        }
         val et = EditText(this).apply {
             setText(current)
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
-            hint = "Enter numeric value"
+            inputType = InputType.TYPE_CLASS_TEXT
+            hint = "Value or expression (e.g. 100*1.18)"
         }
+        val etNote = EditText(this).apply {
+            setText(state.variableNotes[key].orEmpty())
+            inputType = InputType.TYPE_CLASS_TEXT
+            hint = "Note (optional)"
+        }
+        layout.addView(et)
+        layout.addView(etNote)
         MaterialAlertDialogBuilder(this)
             .setTitle("Edit $key")
-            .setView(et)
+            .setView(layout)
             .setPositiveButton("Save") { _, _ ->
                 val v = et.text.toString().trim()
+                val n = etNote.text.toString().trim()
                 if (v.isEmpty()) state.variables.remove(key) else state.variables[key] = v
+                if (n.isEmpty()) state.variableNotes.remove(key) else state.variableNotes[key] = n
                 saveAndRefresh()
             }
             .setNegativeButton("Cancel", null)
@@ -212,12 +234,17 @@ class VariablesActivity : AppCompatActivity() {
         }
         val etName = EditText(this).apply { hint = "Variable name (e.g. TAX, RATE)" }
         val etVal = EditText(this).apply {
-            hint = "Value (e.g. 18)"
+            hint = "Value or expression (e.g. 18 or 100*1.18)"
             setText(currentResult.orEmpty())
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+            inputType = InputType.TYPE_CLASS_TEXT
+        }
+        val etNote = EditText(this).apply {
+            hint = "Note (optional)"
+            inputType = InputType.TYPE_CLASS_TEXT
         }
         layout.addView(etName)
         layout.addView(etVal)
+        layout.addView(etNote)
 
         MaterialAlertDialogBuilder(this)
             .setTitle("New Variable")
@@ -225,6 +252,7 @@ class VariablesActivity : AppCompatActivity() {
             .setPositiveButton("Save") { _, _ ->
                 val name = etName.text.toString().trim()
                 val valStr = etVal.text.toString().trim()
+                val noteStr = etNote.text.toString().trim()
                 if (name.isEmpty() || !name[0].isLetter() || !name.all { it.isLetterOrDigit() || it == '_' }) {
                     Toast.makeText(this, "Use letters/digits starting with a letter", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
@@ -235,6 +263,7 @@ class VariablesActivity : AppCompatActivity() {
                 }
                 if (valStr.isNotEmpty()) {
                     state.variables[name] = valStr
+                    if (noteStr.isEmpty()) state.variableNotes.remove(name) else state.variableNotes[name] = noteStr
                     saveAndRefresh()
                 }
             }
