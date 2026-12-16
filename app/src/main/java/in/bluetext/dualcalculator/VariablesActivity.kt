@@ -50,9 +50,9 @@ class VariablesActivity : AppCompatActivity() {
         currentResult = intent.getStringExtra(EXTRA_CURRENT_VALUE)?.takeIf { it.isNotBlank() }
 
         binding.tvCurrentResult.text = if (currentResult != null) {
-            "Current result: $currentResult"
+            getString(R.string.current_result_value, currentResult)
         } else {
-            "Current result: — (evaluate an expression to Store)"
+            getString(R.string.current_result_empty)
         }
 
         binding.btnBack.setOnClickListener { finish() }
@@ -98,14 +98,14 @@ class VariablesActivity : AppCompatActivity() {
             }
 
             val tvKey = TextView(this).apply {
-                text = if (isDefault) "$key (Preset)" else key
+                text = if (isDefault) getString(R.string.var_preset_label, key) else key
                 textSize = 16f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
 
             val tvVal = TextView(this).apply {
-                text = value ?: "Empty"
+                text = value ?: getString(R.string.var_empty)
                 textSize = 18f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             }
@@ -132,39 +132,39 @@ class VariablesActivity : AppCompatActivity() {
             }
 
             if (currentResult != null) {
-                actionsRow.addView(makeActionButton("Store") {
+                actionsRow.addView(makeActionButton(getString(R.string.var_action_store)) {
                     state.variables[key] = currentResult!!
-                    Toast.makeText(this, "Stored $currentResult → $key", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, getString(R.string.var_stored_toast, currentResult, key), Toast.LENGTH_SHORT).show()
                     saveAndRefresh()
                 })
             }
 
-            actionsRow.addView(makeActionButton("Edit") {
+            actionsRow.addView(makeActionButton(getString(R.string.var_action_edit)) {
                 showEditVariableDialog(key, value.orEmpty())
             })
 
             if (!value.isNullOrBlank()) {
-                actionsRow.addView(makeActionButton("Copy") {
+                actionsRow.addView(makeActionButton(getString(R.string.var_action_copy)) {
                     val cb = getSystemService(CLIPBOARD_SERVICE) as ClipboardManager
-                    cb.setPrimaryClip(ClipData.newPlainText("Variable $key", value))
-                    Toast.makeText(this, "Copied $key = $value", Toast.LENGTH_SHORT).show()
+                    cb.setPrimaryClip(ClipData.newPlainText(key, value))
+                    Toast.makeText(this, getString(R.string.var_copied_toast, key, value), Toast.LENGTH_SHORT).show()
                 })
-                actionsRow.addView(makeActionButton("Insert", filled = true) {
+                actionsRow.addView(makeActionButton(getString(R.string.var_action_insert), filled = true) {
                     setResult(RESULT_OK, Intent().putExtra(EXTRA_INSERT_VALUE, key))
                     finish()
                 })
             }
 
             if (!isDefault) {
-                actionsRow.addView(makeActionButton("Delete") {
+                actionsRow.addView(makeActionButton(getString(R.string.var_action_delete)) {
                     MaterialAlertDialogBuilder(this)
-                        .setTitle("Delete variable $key?")
-                        .setPositiveButton("Delete") { _, _ ->
+                        .setTitle(getString(R.string.var_delete_title, key))
+                        .setPositiveButton(R.string.var_action_delete) { _, _ ->
                             state.variables.remove(key)
                             state.variableNotes.remove(key)
                             saveAndRefresh()
                         }
-                        .setNegativeButton("Cancel", null)
+                        .setNegativeButton(R.string.cancel, null)
                         .show()
                 })
             }

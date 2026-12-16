@@ -65,7 +65,11 @@ class ToolActivity : AppCompatActivity() {
         val template = templateFor(tool)
         binding.tvToolEmoji.text = tool.emoji
         binding.tvToolTitle.text = tool.title
-        binding.tvToolSubtitle.text = "${template.name.lowercase().replaceFirstChar { it.uppercase() }} · ${tool.subtitle}"
+        binding.tvToolSubtitle.text = getString(
+            R.string.tool_subtitle_format,
+            template.name.lowercase().replaceFirstChar { it.uppercase() },
+            tool.subtitle
+        )
 
         binding.btnBack.setOnClickListener { finish() }
 
@@ -74,7 +78,7 @@ class ToolActivity : AppCompatActivity() {
         binding.btnInsertCalc.setOnClickListener {
             val out = currentOutput
             if (out == null || out.insertValue.isBlank()) {
-                Toast.makeText(this, "Enter valid values first", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.enter_valid_values_first, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             setResult(
@@ -187,106 +191,106 @@ class ToolActivity : AppCompatActivity() {
 
         when (tool) {
             ToolKind.GST -> {
-                addInput("Base Amount", def(0, "1000"))
-                addInput("GST %", def(1, "18"))
+                addInput(getString(R.string.tool_in_base_amount), def(0, "1000"))
+                addInput(getString(R.string.tool_in_gst_pct), def(1, "18"))
             }
             ToolKind.EMI -> {
-                addInput("Loan Principal", def(0, "100000"))
-                addInput("Annual Interest %", def(1, "9.5"))
-                addInput("Tenure (Months)", def(2, "12"))
+                addInput(getString(R.string.tool_in_loan_principal), def(0, "100000"))
+                addInput(getString(R.string.tool_in_annual_interest_pct), def(1, "9.5"))
+                addInput(getString(R.string.tool_in_tenure_months), def(2, "12"))
             }
             ToolKind.MORTGAGE -> {
-                addInput("Property Price", def(0, "5000000"))
-                addInput("Down Payment", def(1, "1000000"))
-                addInput("Annual Rate %", def(2, "8.5"))
-                addInput("Tenure (Years)", def(3, "20"))
+                addInput(getString(R.string.tool_in_property_price), def(0, "5000000"))
+                addInput(getString(R.string.tool_in_down_payment), def(1, "1000000"))
+                addInput(getString(R.string.tool_in_annual_rate_pct), def(2, "8.5"))
+                addInput(getString(R.string.tool_in_tenure_years), def(3, "20"))
             }
             ToolKind.INTEREST -> {
-                addInput("Principal", def(0, "50000"))
-                addInput("Annual Rate %", def(1, "7.5"))
-                addInput("Years", def(2, "3"))
+                addInput(getString(R.string.tool_in_principal), def(0, "50000"))
+                addInput(getString(R.string.tool_in_annual_rate_pct), def(1, "7.5"))
+                addInput(getString(R.string.tool_in_years), def(2, "3"))
             }
             ToolKind.DISCOUNT -> {
-                addInput("Original Price", def(0, "1200"))
-                addInput("Discount %", def(1, "15"))
+                addInput(getString(R.string.tool_in_original_price), def(0, "1200"))
+                addInput(getString(R.string.tool_in_discount_pct), def(1, "15"))
             }
             ToolKind.CURRENCY -> {
                 val keys = ToolMath.CURRENCY_RATES.keys.toList()
-                addInput("Amount", def(0, "100"))
+                addInput(getString(R.string.tool_in_amount), def(0, "100"))
                 addSpinner(keys, savedSpinner, isSecond = false)
                 addSpinner(keys, savedSpinner2, isSecond = true)
             }
             ToolKind.UNIT -> {
-                addInput("Value", def(0, "10"))
+                addInput(getString(R.string.tool_in_value), def(0, "10"))
                 addSpinner(ToolMath.UNIT_LIST.map { it.first }, savedSpinner, isSecond = false)
             }
             ToolKind.DATE_AGE -> {
-                addInput("Start (YYYY-MM-DD)", def(0, "2026-01-01"), isDate = true)
-                addInput("End (YYYY-MM-DD)", def(1, ToolMath.todayUtc()), isDate = true)
+                addInput(getString(R.string.tool_in_start_date), def(0, "2026-01-01"), isDate = true)
+                addInput(getString(R.string.tool_in_end_date), def(1, ToolMath.todayUtc()), isDate = true)
             }
             ToolKind.TIP -> {
-                addInput("Bill Total", def(0, "850"))
-                addInput("Tip %", def(1, "10"))
-                addInput("People", def(2, "4"))
+                addInput(getString(R.string.tool_in_bill_total), def(0, "850"))
+                addInput(getString(R.string.tool_in_tip_pct), def(1, "10"))
+                addInput(getString(R.string.tool_in_people), def(2, "4"))
             }
             ToolKind.PROFIT_MARGIN -> {
-                addInput("Cost Price", def(0, "500"))
-                addInput("Selling Price", def(1, "650"))
+                addInput(getString(R.string.tool_in_cost_price), def(0, "500"))
+                addInput(getString(R.string.tool_in_selling_price), def(1, "650"))
             }
             ToolKind.UNIT_PRICE -> {
-                addInput("Total Price", def(0, "240"))
-                addInput("Quantity / Weight", def(1, "1.5"))
+                addInput(getString(R.string.tool_in_total_price), def(0, "240"))
+                addInput(getString(R.string.tool_in_qty_weight), def(1, "1.5"))
             }
             ToolKind.SALARY -> {
-                addInput("Hourly / Daily Rate", def(0, "500"))
-                addInput("Hours / Days Worked", def(1, "26"))
+                addInput(getString(R.string.tool_in_hourly_daily_rate), def(0, "500"))
+                addInput(getString(R.string.tool_in_hours_days_worked), def(1, "26"))
             }
             ToolKind.FUEL_COST -> {
-                addInput("Distance (km)", def(0, "120"))
-                addInput("Mileage (km/L)", def(1, "18"))
-                addInput("Fuel Price / L", def(2, "105"))
+                addInput(getString(R.string.tool_in_distance_km), def(0, "120"))
+                addInput(getString(R.string.tool_in_mileage_kml), def(1, "18"))
+                addInput(getString(R.string.tool_in_fuel_price_l), def(2, "105"))
             }
             ToolKind.BMI -> {
-                addInput("Weight (kg)", def(0, "70"))
-                addInput("Height (cm)", def(1, "172"))
+                addInput(getString(R.string.tool_in_weight_kg), def(0, "70"))
+                addInput(getString(R.string.tool_in_height_cm), def(1, "172"))
             }
             ToolKind.SIP -> {
-                addInput("Monthly SIP", def(0, "5000"))
-                addInput("Annual Return %", def(1, "12"))
-                addInput("Years", def(2, "10"))
+                addInput(getString(R.string.tool_in_monthly_sip), def(0, "5000"))
+                addInput(getString(R.string.tool_in_annual_return_pct), def(1, "12"))
+                addInput(getString(R.string.tool_in_years), def(2, "10"))
             }
             ToolKind.ROI -> {
-                addInput("Cost / Invested", def(0, "10000"))
-                addInput("Current Value", def(1, "13500"))
+                addInput(getString(R.string.tool_in_cost_invested), def(0, "10000"))
+                addInput(getString(R.string.tool_in_current_value), def(1, "13500"))
             }
             ToolKind.INFLATION -> {
-                addInput("Present Amount", def(0, "100000"))
-                addInput("Inflation Rate %", def(1, "6"))
-                addInput("Years", def(2, "10"))
+                addInput(getString(R.string.tool_in_present_amount), def(0, "100000"))
+                addInput(getString(R.string.tool_in_inflation_rate_pct), def(1, "6"))
+                addInput(getString(R.string.tool_in_years), def(2, "10"))
             }
             ToolKind.CREDIT_CARD -> {
-                addInput("Card Balance", def(0, "50000"))
-                addInput("Annual APR %", def(1, "36"))
-                addInput("Monthly Payment", def(2, "3000"))
+                addInput(getString(R.string.tool_in_card_balance), def(0, "50000"))
+                addInput(getString(R.string.tool_in_annual_apr_pct), def(1, "36"))
+                addInput(getString(R.string.tool_in_monthly_payment), def(2, "3000"))
             }
             ToolKind.BMR_TDEE -> {
-                addInput("Weight (kg)", def(0, "70"))
-                addInput("Height (cm)", def(1, "172"))
-                addInput("Age (years)", def(2, "28"))
+                addInput(getString(R.string.tool_in_weight_kg), def(0, "70"))
+                addInput(getString(R.string.tool_in_height_cm), def(1, "172"))
+                addInput(getString(R.string.tool_in_age_years), def(2, "28"))
             }
             ToolKind.ELECTRICITY -> {
-                addInput("Watts (W)", def(0, "1500"))
-                addInput("Hours / Day", def(1, "5"))
-                addInput("Rate / kWh", def(2, "8"))
+                addInput(getString(R.string.tool_in_watts), def(0, "1500"))
+                addInput(getString(R.string.tool_in_hours_day), def(1, "5"))
+                addInput(getString(R.string.tool_in_rate_kwh), def(2, "8"))
             }
             ToolKind.QUADRATIC -> {
-                addInput("a", def(0, "1"))
-                addInput("b", def(1, "-5"))
-                addInput("c", def(2, "6"))
+                addInput(getString(R.string.tool_in_quad_a), def(0, "1"))
+                addInput(getString(R.string.tool_in_quad_b), def(1, "-5"))
+                addInput(getString(R.string.tool_in_quad_c), def(2, "6"))
             }
             ToolKind.ASPECT_RATIO -> {
-                addInput("Width (px)", def(0, "1920"))
-                addInput("Height (px)", def(1, "1080"))
+                addInput(getString(R.string.tool_in_width_px), def(0, "1920"))
+                addInput(getString(R.string.tool_in_height_px), def(1, "1080"))
             }
         }
 
