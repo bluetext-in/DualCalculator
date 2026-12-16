@@ -29,4 +29,6 @@
     <string name="var_invalid_number">Enter a valid number</string>
     <string name="var_invalid_name">Use letters/digits starting with a letter</string>
     <string name="var_reserved_name">\"%1$s\" is a reserved function/constant</string>
+    <string name="enter_valid_values_first">Enter valid values first</string>
+    <string name="saved_to_master_history">Saved to Master History</string>
 </resources>

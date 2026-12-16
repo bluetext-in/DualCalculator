@@ -89,17 +89,20 @@ class ToolActivity : AppCompatActivity() {
         binding.btnSaveHistory.setOnClickListener {
             val out = currentOutput
             if (out == null || out.insertValue.isBlank()) {
-                Toast.makeText(this, "Enter valid values first", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.enter_valid_values_first, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            setResult(
-                RESULT_OK,
-                Intent()
-                    .putExtra(EXTRA_ACTION, ACTION_HISTORY)
-                    .putExtra(EXTRA_HISTORY_EXPR, out.historyExpr)
-                    .putExtra(EXTRA_HISTORY_RESULT, out.insertValue)
-            )
-            finish()
+            val storage = `in`.bluetext.dualcalculator.data.CalculatorStorage(this)
+            val appState = storage.load()
+            val targetSession = appState.sessions.firstOrNull { it.id == appState.primarySessionId }
+                ?: appState.sessions.firstOrNull()
+            if (targetSession != null) {
+                targetSession.rows.add(
+                    `in`.bluetext.dualcalculator.model.CalculationRow(out.historyExpr, out.insertValue)
+                )
+                storage.save(appState)
+                Toast.makeText(this, R.string.saved_to_master_history, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
