@@ -1,12 +1,14 @@
 package `in`.bluetext.dualcalculator.calc
 
-import java.text.DecimalFormat
+import java.math.BigDecimal
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.ln
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 enum class ToolTemplate {
@@ -14,8 +16,8 @@ enum class ToolTemplate {
 }
 
 data class ToolOutput(
-    val heroValue: String,
-    val heroLabel: String,
+    val heroText: String,
+    val detailText: String,
     val emoji: String,
     val breakdown: List<Pair<String, String>>,
     val insertValue: String,
@@ -25,476 +27,415 @@ data class ToolOutput(
 object ToolMath {
 
     fun fmt(v: Double): String {
-        if (v.isNaN() || v.isInfinite()) return "—"
-        val df = DecimalFormat("#,##0.##")
-        return df.format(v)
-    }
-
-    fun fmtRaw(v: Double): String {
         if (v.isNaN() || v.isInfinite()) return ""
-        val rounded = (v * 100.0).roundToInt() / 100.0
-        return if (rounded == rounded.toLong().toDouble()) rounded.toLong().toString() else rounded.toString()
+        return ExpressionEvaluator.formatDecimal(BigDecimal.valueOf(v))
     }
 
-    fun gst(amount: Double, rate: Double): ToolOutput {
-        val addTax = amount * (rate / 100.0)
-        val addTotal = amount + addTax
-        val base = if (1 + rate / 100.0 != 0.0) amount / (1 + rate / 100.0) else 0.0
-        val exclTax = amount - base
+    fun gst(amt: Double, rate: Double): ToolOutput {
+        val gst = amt * rate / 100.0
+        val total = amt + gst
+        val excl = if (rate > -100) amt / (1.0 + rate / 100.0) else 0.0
+        val iv = fmt(total)
         return ToolOutput(
-            heroValue = fmt(addTotal),
-            heroLabel = "Total (+${fmt(rate)}% GST)",
+            heroText = "Total (Incl. GST): $iv",
+            detailText = "GST: ${fmt(gst)}  |  Excl. GST from ${fmt(amt)}: ${fmt(excl)}",
             emoji = "🧾",
             breakdown = listOf(
-                "GST Added" to fmt(addTax),
-                "Pre-tax Base (excl. GST)" to fmt(base),
-                "Included GST" to fmt(exclTax)
+                "GST" to fmt(gst),
+                "Excl. GST from ${fmt(amt)}" to fmt(excl)
             ),
-            insertValue = fmtRaw(addTotal),
-            historyExpr = "GST(${fmtRaw(amount)}, ${fmtRaw(rate)}%)"
+            insertValue = iv,
+            historyExpr = "🧾 GST, Tax & Margin"
         )
     }
 
-    fun emi(principal: Double, annualRate: Double, months: Int): ToolOutput {
-        val n = months.coerceAtLeast(1)
-        val r = annualRate / 12.0 / 100.0
-        val emiVal = if (r == 0.0) {
-            principal / n
-        } else {
-            val f = (1 + r).pow(n)
-            principal * r * f / (f - 1)
-        }
-        val total = emiVal * n
-        val interest = total - principal
+    fun emi(p: Double, annualRate: Double, months: Double): ToolOutput {
+        val r = annualRate / 1200.0
+        val n = months.coerceAtLeast(1.0)
+        val emi = if (r == 0.0) p / n else p * r * (1 + r).pow(n) / ((1 + r).pow(n) - 1)
+        val total = emi * n
+        val iv = fmt(emi)
         return ToolOutput(
-            heroValue = fmt(emiVal),
-            heroLabel = "Monthly EMI ($n mo)",
+            heroText = "Monthly EMI: $iv",
+            detailText = "Total Interest: ${fmt(total - p)}  |  Total Payment: ${fmt(total)}",
             emoji = "🏦",
             breakdown = listOf(
-                "Total Interest" to fmt(interest),
-                "Total Payment" to fmt(total),
-                "Principal" to fmt(principal)
-            ),
-            insertValue = fmtRaw(emiVal),
-            historyExpr = "EMI(${fmtRaw(principal)}, ${fmtRaw(annualRate)}%, $n)"
-        )
-    }
-
-    fun mortgage(price: Double, downPayment: Double, annualRate: Double, years: Int): ToolOutput {
-        val loan = (price - downPayment).coerceAtLeast(0.0)
-        val n = (years * 12).coerceAtLeast(1)
-        val r = annualRate / 12.0 / 100.0
-        val emiVal = if (r == 0.0) loan / n else {
-            val f = (1 + r).pow(n)
-            loan * r * f / (f - 1)
-        }
-        val total = emiVal * n
-        return ToolOutput(
-            heroValue = fmt(emiVal),
-            heroLabel = "Monthly Payment (${years}y)",
-            emoji = "🏠",
-            breakdown = listOf(
-                "Loan Amount" to fmt(loan),
-                "Total Interest" to fmt(total - loan),
+                "Total Interest" to fmt(total - p),
                 "Total Payment" to fmt(total)
             ),
-            insertValue = fmtRaw(emiVal),
-            historyExpr = "Mortgage(${fmtRaw(loan)}, ${fmtRaw(annualRate)}%, ${years}y)"
+            insertValue = iv,
+            historyExpr = "🏦 Loan & EMI"
         )
     }
 
-    fun interest(principal: Double, annualRate: Double, years: Double): ToolOutput {
-        val simple = principal * annualRate * years / 100.0
-        val compound = principal * (1 + annualRate / 100.0).pow(years) - principal
-        val totalCompound = principal + compound
+    fun mortgage(price: Double, down: Double, annualRate: Double, years: Double): ToolOutput {
+        val p = (price - down).coerceAtLeast(0.0)
+        val r = annualRate / 1200.0
+        val n = (years * 12.0).coerceAtLeast(1.0)
+        val pay = if (r == 0.0) p / n else p * r * (1 + r).pow(n) / ((1 + r).pow(n) - 1)
+        val iv = fmt(pay)
         return ToolOutput(
-            heroValue = fmt(totalCompound),
-            heroLabel = "Compound Total (${fmt(years)}y)",
+            heroText = "Monthly Payment: $iv",
+            detailText = "Loan: ${fmt(p)}  |  Total Interest: ${fmt(pay * n - p)}",
+            emoji = "🏠",
+            breakdown = listOf(
+                "Loan" to fmt(p),
+                "Total Interest" to fmt(pay * n - p)
+            ),
+            insertValue = iv,
+            historyExpr = "🏠 Mortgage"
+        )
+    }
+
+    fun interest(p: Double, annualRate: Double, t: Double): ToolOutput {
+        val r = annualRate / 100.0
+        val si = p * r * t
+        val ci = p * (1 + r).pow(t) - p
+        val iv = fmt(p + ci)
+        return ToolOutput(
+            heroText = "Compound Total: $iv",
+            detailText = "Compound Int: ${fmt(ci)}  |  Simple Int: ${fmt(si)} (Total ${fmt(p + si)})",
             emoji = "📈",
             breakdown = listOf(
-                "Compound Interest" to fmt(compound),
-                "Simple Interest" to fmt(simple),
-                "Simple Total" to fmt(principal + simple)
+                "Compound Int" to fmt(ci),
+                "Simple Int" to "${fmt(si)} (Total ${fmt(p + si)})"
             ),
-            insertValue = fmtRaw(totalCompound),
-            historyExpr = "Interest(${fmtRaw(principal)}, ${fmtRaw(annualRate)}%, ${fmtRaw(years)}y)"
+            insertValue = iv,
+            historyExpr = "📈 Simple & Compound Interest"
         )
     }
 
-    fun discount(price: Double, discountPct: Double): ToolOutput {
-        val saved = price * (discountPct / 100.0)
+    fun discount(price: Double, disc: Double): ToolOutput {
+        val saved = price * disc / 100.0
         val finalPrice = price - saved
+        val iv = fmt(finalPrice)
         return ToolOutput(
-            heroValue = fmt(finalPrice),
-            heroLabel = "Final Price (${fmt(discountPct)}% off)",
+            heroText = "Final Price: $iv",
+            detailText = "You save: ${fmt(saved)}",
             emoji = "🏷️",
-            breakdown = listOf(
-                "You Save" to fmt(saved),
-                "Original Price" to fmt(price)
-            ),
-            insertValue = fmtRaw(finalPrice),
-            historyExpr = "Discount(${fmtRaw(price)}, ${fmtRaw(discountPct)}%)"
+            breakdown = listOf("You save" to fmt(saved)),
+            insertValue = iv,
+            historyExpr = "🏷️ Discount & Percentage"
         )
     }
 
-    fun profitMargin(cost: Double, selling: Double): ToolOutput {
-        val profit = selling - cost
-        val margin = if (selling != 0.0) (profit / selling) * 100.0 else 0.0
-        val markup = if (cost != 0.0) (profit / cost) * 100.0 else 0.0
-        return ToolOutput(
-            heroValue = fmt(profit),
-            heroLabel = if (profit >= 0) "Net Profit" else "Net Loss",
-            emoji = if (profit >= 0) "💰" else "📉",
-            breakdown = listOf(
-                "Profit Margin" to "${fmt(margin)}%",
-                "Markup" to "${fmt(markup)}%"
-            ),
-            insertValue = fmtRaw(profit),
-            historyExpr = "Profit(${fmtRaw(selling)} - ${fmtRaw(cost)})"
-        )
-    }
+    val CURRENCY_RATES = linkedMapOf(
+        "USD" to 84.5, "EUR" to 91.2, "GBP" to 107.0, "AED" to 23.0, "INR" to 1.0
+    )
 
-    fun unitPrice(totalPrice: Double, quantity: Double): ToolOutput {
-        val perUnit = if (quantity > 0) totalPrice / quantity else 0.0
+    fun currency(amt: Double, from: String, to: String): ToolOutput {
+        val fromRate = CURRENCY_RATES[from] ?: 1.0
+        val toRate = CURRENCY_RATES[to] ?: 1.0
+        val res = amt * fromRate / toRate
+        val iv = fmt(res)
+        val unitRate = fmt(fromRate / toRate)
         return ToolOutput(
-            heroValue = fmt(perUnit),
-            heroLabel = "Price per Unit",
-            emoji = "🛒",
-            breakdown = listOf(
-                "Total Price" to fmt(totalPrice),
-                "Quantity" to fmt(quantity)
-            ),
-            insertValue = fmtRaw(perUnit),
-            historyExpr = "UnitPrice(${fmtRaw(totalPrice)} / ${fmtRaw(quantity)})"
-        )
-    }
-
-    fun salary(monthlySalary: Double, workDays: Double): ToolOutput {
-        val d = workDays.coerceAtLeast(1.0)
-        val daily = monthlySalary / d
-        val hourly = daily / 8.0
-        val annual = monthlySalary * 12.0
-        return ToolOutput(
-            heroValue = fmt(daily),
-            heroLabel = "Daily Pay (${d.toInt()}d/mo)",
-            emoji = "💼",
-            breakdown = listOf(
-                "Hourly (8h/day)" to fmt(hourly),
-                "Annual Salary" to fmt(annual)
-            ),
-            insertValue = fmtRaw(daily),
-            historyExpr = "Salary(${fmtRaw(monthlySalary)}/mo)"
-        )
-    }
-
-    fun sip(monthlyInvestment: Double, annualReturn: Double, years: Int): ToolOutput {
-        val n = (years * 12).coerceAtLeast(1)
-        val i = annualReturn / 12.0 / 100.0
-        val fv = if (i == 0.0) {
-            monthlyInvestment * n
-        } else {
-            monthlyInvestment * (((1 + i).pow(n) - 1) / i) * (1 + i)
-        }
-        val invested = monthlyInvestment * n
-        val gains = fv - invested
-        return ToolOutput(
-            heroValue = fmt(fv),
-            heroLabel = "Future Value (${years}y)",
-            emoji = "📊",
-            breakdown = listOf(
-                "Total Invested" to fmt(invested),
-                "Est. Gains" to fmt(gains)
-            ),
-            insertValue = fmtRaw(fv),
-            historyExpr = "SIP(${fmtRaw(monthlyInvestment)}, ${fmtRaw(annualReturn)}%, ${years}y)"
-        )
-    }
-
-    fun roi(invested: Double, returned: Double): ToolOutput {
-        val profit = returned - invested
-        val roiPct = if (invested != 0.0) (profit / invested) * 100.0 else 0.0
-        return ToolOutput(
-            heroValue = "${fmt(roiPct)}%",
-            heroLabel = "Return on Investment",
-            emoji = if (roiPct >= 0) "💹" else "📉",
-            breakdown = listOf(
-                "Net Gain / Loss" to fmt(profit),
-                "Invested" to fmt(invested),
-                "Returned" to fmt(returned)
-            ),
-            insertValue = fmtRaw(roiPct),
-            historyExpr = "ROI(${fmtRaw(invested)} → ${fmtRaw(returned)})"
-        )
-    }
-
-    fun inflation(amount: Double, annualInflation: Double, years: Int): ToolOutput {
-        val futureCost = amount * (1 + annualInflation / 100.0).pow(years)
-        val purchasingPower = if ((1 + annualInflation / 100.0).pow(years) != 0.0) {
-            amount / (1 + annualInflation / 100.0).pow(years)
-        } else 0.0
-        return ToolOutput(
-            heroValue = fmt(futureCost),
-            heroLabel = "Future Cost (${years}y)",
-            emoji = "🎈",
-            breakdown = listOf(
-                "Purchasing Power" to fmt(purchasingPower),
-                "Inflation Rate" to "${fmt(annualInflation)}%"
-            ),
-            insertValue = fmtRaw(futureCost),
-            historyExpr = "Inflation(${fmtRaw(amount)}, ${fmtRaw(annualInflation)}%, ${years}y)"
-        )
-    }
-
-    fun creditCardPayoff(balance: Double, apr: Double, monthlyPayment: Double): ToolOutput {
-        val r = apr / 12.0 / 100.0
-        if (monthlyPayment <= balance * r && r > 0) {
-            return ToolOutput(
-                heroValue = "∞",
-                heroLabel = "Payment too low to cover interest",
-                emoji = "⚠️",
-                breakdown = listOf("Min Monthly Interest" to fmt(balance * r)),
-                insertValue = "",
-                historyExpr = "CCPayoff(low)"
-            )
-        }
-        val months = if (r == 0.0) {
-            if (monthlyPayment > 0) balance / monthlyPayment else 0.0
-        } else {
-            -ln(1 - (balance * r) / monthlyPayment) / ln(1 + r)
-        }
-        val totalPaid = months * monthlyPayment
-        return ToolOutput(
-            heroValue = "${fmt(months)} mo",
-            heroLabel = "Months to Pay Off",
-            emoji = "💳",
-            breakdown = listOf(
-                "Total Paid" to fmt(totalPaid),
-                "Total Interest" to fmt(totalPaid - balance)
-            ),
-            insertValue = fmtRaw(months),
-            historyExpr = "CCPayoff(${fmtRaw(balance)}, ${fmtRaw(apr)}%)"
-        )
-    }
-
-    fun currency(amount: Double, rate: Double, pairLabel: String): ToolOutput {
-        val converted = amount * rate
-        return ToolOutput(
-            heroValue = fmt(converted),
-            heroLabel = pairLabel,
+            heroText = "$iv $to",
+            detailText = "Offline reference rate: 1 $from ≈ $unitRate $to",
             emoji = "💱",
-            breakdown = listOf(
-                "Input Amount" to fmt(amount),
-                "Exchange Rate" to fmt(rate)
-            ),
-            insertValue = fmtRaw(converted),
-            historyExpr = "FX(${fmtRaw(amount)} × ${fmtRaw(rate)})"
+            breakdown = listOf("Offline reference rate" to "1 $from ≈ $unitRate $to"),
+            insertValue = iv,
+            historyExpr = "💱 Currency Converter"
         )
     }
 
-    fun unitConvert(value: Double, factor: Double, label: String): ToolOutput {
-        val converted = value * factor
+    val UNIT_LIST = listOf(
+        "kg → lb (×2.20462)" to 2.20462,
+        "lb → kg (×0.45359)" to 0.453592,
+        "m → ft (×3.28084)" to 3.28084,
+        "ft → m (×0.3048)" to 0.3048,
+        "L → mL (×1000)" to 1000.0,
+        "sqft → sqm (×0.0929)" to 0.092903
+    )
+
+    fun unitConvert(v: Double, index: Int): ToolOutput {
+        val (label, factor) = UNIT_LIST.getOrElse(index) { UNIT_LIST[0] }
+        val iv = fmt(v * factor)
         return ToolOutput(
-            heroValue = fmt(converted),
-            heroLabel = label,
+            heroText = "Result: $iv",
+            detailText = label,
             emoji = "📏",
-            breakdown = listOf(
-                "Input" to fmt(value),
-                "Factor" to fmt(factor)
-            ),
-            insertValue = fmtRaw(converted),
-            historyExpr = "Unit(${fmtRaw(value)} × ${fmtRaw(factor)})"
+            breakdown = listOf("Conversion" to label),
+            insertValue = iv,
+            historyExpr = "📏 Unit Converter"
         )
+    }
+
+    fun todayUtc(): String {
+        val fmtDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            isLenient = false
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
+        return fmtDate.format(Date())
     }
 
     fun dateDiff(startStr: String, endStr: String): ToolOutput {
-        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
+        val fmtDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            isLenient = false
+            timeZone = TimeZone.getTimeZone("UTC")
+        }
         return try {
-            val d1 = sdf.parse(startStr.trim())!!
-            val d2 = sdf.parse(endStr.trim())!!
-            val diffDays = abs((d2.time - d1.time) / 86_400_000L)
-            val years = diffDays / 365
-            val remDays = diffDays % 365
-            ToolOutput(
-                heroValue = "$diffDays days",
-                heroLabel = "Date Duration",
-                emoji = "📅",
-                breakdown = listOf(
-                    "Approx." to "${years}y ${remDays}d",
-                    "Weeks" to fmt(diffDays / 7.0)
-                ),
-                insertValue = diffDays.toString(),
-                historyExpr = "Days($startStr → $endStr)"
-            )
+            val d1 = fmtDate.parse(startStr.trim())
+            val d2 = fmtDate.parse(endStr.trim())
+            if (d1 != null && d2 != null) {
+                val days = abs((d2.time - d1.time) / (1000L * 60 * 60 * 24))
+                val iv = days.toString()
+                val detail = "${days / 7} weeks · ~${fmt(days / 30.4375)} months"
+                ToolOutput(
+                    heroText = "$days days",
+                    detailText = detail,
+                    emoji = "📅",
+                    breakdown = listOf(
+                        "Weeks" to "${days / 7}",
+                        "Approx. months" to "~${fmt(days / 30.4375)}"
+                    ),
+                    insertValue = iv,
+                    historyExpr = "📅 Date & Age"
+                )
+            } else {
+                ToolOutput("Invalid date", "", "⚠️", emptyList(), "", "")
+            }
         } catch (_: Exception) {
+            ToolOutput("Enter valid YYYY-MM-DD", "", "⚠️", emptyList(), "", "")
+        }
+    }
+
+    fun tipSplit(bill: Double, tip: Double, people: Double): ToolOutput {
+        val ppl = people.coerceAtLeast(1.0)
+        val total = bill * (1 + tip / 100.0)
+        val perPerson = total / ppl
+        val iv = fmt(perPerson)
+        return ToolOutput(
+            heroText = "Per Person: $iv",
+            detailText = "Grand Total: ${fmt(total)} (Tip ${fmt(total - bill)})",
+            emoji = "🍽️",
+            breakdown = listOf(
+                "Grand Total" to fmt(total),
+                "Tip" to fmt(total - bill)
+            ),
+            insertValue = iv,
+            historyExpr = "🍽️ Tip & Bill Splitter"
+        )
+    }
+
+    fun profitMargin(c: Double, s: Double): ToolOutput {
+        val profit = s - c
+        val markup = if (c > 0) profit / c * 100.0 else 0.0
+        val margin = if (s > 0) profit / s * 100.0 else 0.0
+        val iv = fmt(profit)
+        return ToolOutput(
+            heroText = "Profit: $iv",
+            detailText = "Markup: ${fmt(markup)}%  |  Margin: ${fmt(margin)}%",
+            emoji = "💰",
+            breakdown = listOf(
+                "Markup" to "${fmt(markup)}%",
+                "Margin" to "${fmt(margin)}%"
+            ),
+            insertValue = iv,
+            historyExpr = "💰 Profit & Margin"
+        )
+    }
+
+    fun unitPrice(p: Double, qty: Double): ToolOutput {
+        val q = qty.coerceAtLeast(0.0001)
+        val perUnit = p / q
+        val iv = fmt(perUnit)
+        return ToolOutput(
+            heroText = "Price per Unit: $iv",
+            detailText = "${fmt(p)} ÷ ${fmt(q)}",
+            emoji = "🛒",
+            breakdown = listOf("Calculation" to "${fmt(p)} ÷ ${fmt(q)}"),
+            insertValue = iv,
+            historyExpr = "🛒 Unit Price"
+        )
+    }
+
+    fun salary(r: Double, c: Double): ToolOutput {
+        val tot = r * c
+        val iv = fmt(tot)
+        return ToolOutput(
+            heroText = "Total Pay: $iv",
+            detailText = "${fmt(r)} × ${fmt(c)}",
+            emoji = "💼",
+            breakdown = listOf("Calculation" to "${fmt(r)} × ${fmt(c)}"),
+            insertValue = iv,
+            historyExpr = "💼 Salary & Hourly Pay"
+        )
+    }
+
+    fun fuelCost(d: Double, mileage: Double, f: Double): ToolOutput {
+        val m = mileage.coerceAtLeast(0.1)
+        val liters = d / m
+        val cost = liters * f
+        val iv = fmt(cost)
+        return ToolOutput(
+            heroText = "Fuel Cost: $iv",
+            detailText = "Fuel needed: ${fmt(liters)} L",
+            emoji = "⛽",
+            breakdown = listOf("Fuel needed" to "${fmt(liters)} L"),
+            insertValue = iv,
+            historyExpr = "⛽ Fuel Cost"
+        )
+    }
+
+    fun bmi(w: Double, heightCm: Double): ToolOutput {
+        val hM = (heightCm / 100.0).coerceAtLeast(0.5)
+        val bmi = w / (hM * hM)
+        val cat = when {
+            bmi < 18.5 -> "Underweight"
+            bmi < 25.0 -> "Normal"
+            bmi < 30.0 -> "Overweight"
+            else -> "Obese"
+        }
+        val iv = fmt(bmi)
+        return ToolOutput(
+            heroText = "BMI: $iv ($cat)",
+            detailText = "Normal range: 18.5 – 24.9",
+            emoji = "⚖️",
+            breakdown = listOf("Category" to cat, "Normal range" to "18.5 – 24.9"),
+            insertValue = iv,
+            historyExpr = "⚖️ BMI Calculator"
+        )
+    }
+
+    fun sip(p: Double, annualReturn: Double, years: Double): ToolOutput {
+        val i = annualReturn / 1200.0
+        val n = (years * 12.0).coerceAtLeast(1.0)
+        val fv = if (i == 0.0) p * n else p * (((1 + i).pow(n) - 1) / i) * (1 + i)
+        val invested = p * n
+        val iv = fmt(fv)
+        return ToolOutput(
+            heroText = "Future Value: $iv",
+            detailText = "Invested: ${fmt(invested)}  |  Gain: ${fmt(fv - invested)}",
+            emoji = "📊",
+            breakdown = listOf(
+                "Invested" to fmt(invested),
+                "Gain" to fmt(fv - invested)
+            ),
+            insertValue = iv,
+            historyExpr = "📊 SIP Calculator"
+        )
+    }
+
+    fun roi(c: Double, v: Double): ToolOutput {
+        val roi = if (c != 0.0) (v - c) / c * 100.0 else 0.0
+        val iv = fmt(roi)
+        return ToolOutput(
+            heroText = "ROI: $iv%",
+            detailText = "Net Profit: ${fmt(v - c)}",
+            emoji = "💹",
+            breakdown = listOf("Net Profit" to fmt(v - c)),
+            insertValue = iv,
+            historyExpr = "💹 ROI Calculator"
+        )
+    }
+
+    fun inflation(a: Double, rate: Double, y: Double): ToolOutput {
+        val r = rate / 100.0
+        val fv = a * (1 + r).pow(y)
+        val iv = fmt(fv)
+        return ToolOutput(
+            heroText = "Future Cost: $iv",
+            detailText = "Equivalent to ${fmt(a)} today",
+            emoji = "🎈",
+            breakdown = listOf("Equivalent today" to fmt(a)),
+            insertValue = iv,
+            historyExpr = "🎈 Inflation Calculator"
+        )
+    }
+
+    fun creditCardPayoff(b: Double, annualApr: Double, m: Double): ToolOutput {
+        val r = annualApr / 1200.0
+        return if (m <= b * r) {
             ToolOutput(
-                heroValue = "Invalid Date",
-                heroLabel = "Use YYYY-MM-DD",
-                emoji = "⚠️",
-                breakdown = emptyList(),
+                heroText = "Payment too low",
+                detailText = "Must exceed monthly interest (${fmt(b * r)})",
+                emoji = "💳",
+                breakdown = listOf("Monthly interest" to fmt(b * r)),
                 insertValue = "",
                 historyExpr = ""
             )
+        } else {
+            val months = if (r == 0.0) b / m else -ln(1 - (b * r) / m) / ln(1 + r)
+            val iv = fmt(ceil(months))
+            ToolOutput(
+                heroText = "$iv months",
+                detailText = "Total Paid: ${fmt(months * m)}",
+                emoji = "💳",
+                breakdown = listOf("Total Paid" to fmt(months * m)),
+                insertValue = iv,
+                historyExpr = "💳 Credit Card Payoff"
+            )
         }
     }
 
-    fun tipSplit(bill: Double, tipPct: Double, people: Int): ToolOutput {
-        val n = people.coerceAtLeast(1)
-        val tipAmt = bill * (tipPct / 100.0)
-        val total = bill + tipAmt
-        val perPerson = total / n
-        return ToolOutput(
-            heroValue = fmt(perPerson),
-            heroLabel = "Per Person ($n people)",
-            emoji = "🍽️",
-            breakdown = listOf(
-                "Tip (${fmt(tipPct)}%)" to fmt(tipAmt),
-                "Total Bill" to fmt(total)
-            ),
-            insertValue = fmtRaw(perPerson),
-            historyExpr = "Split(${fmtRaw(total)} / $n)"
-        )
-    }
-
-    fun fuelCost(distanceKm: Double, mileageKmL: Double, fuelPrice: Double): ToolOutput {
-        val m = mileageKmL.coerceAtLeast(0.1)
-        val liters = distanceKm / m
-        val cost = liters * fuelPrice
-        return ToolOutput(
-            heroValue = fmt(cost),
-            heroLabel = "Total Fuel Cost",
-            emoji = "⛽",
-            breakdown = listOf(
-                "Fuel Needed" to "${fmt(liters)} L",
-                "Distance" to "${fmt(distanceKm)} km"
-            ),
-            insertValue = fmtRaw(cost),
-            historyExpr = "Fuel(${fmtRaw(distanceKm)}km)"
-        )
-    }
-
-    fun electricity(watts: Double, hoursPerDay: Double, tariff: Double): ToolOutput {
-        val dailyKwh = (watts * hoursPerDay) / 1000.0
-        val monthlyKwh = dailyKwh * 30.0
-        val monthlyCost = monthlyKwh * tariff
-        return ToolOutput(
-            heroValue = fmt(monthlyCost),
-            heroLabel = "Est. Monthly Bill (30d)",
-            emoji = "⚡",
-            breakdown = listOf(
-                "Daily Usage" to "${fmt(dailyKwh)} kWh",
-                "Monthly Usage" to "${fmt(monthlyKwh)} kWh"
-            ),
-            insertValue = fmtRaw(monthlyCost),
-            historyExpr = "Power(${fmtRaw(watts)}W × ${fmtRaw(hoursPerDay)}h)"
-        )
-    }
-
-    fun bmi(weightKg: Double, heightCm: Double): ToolOutput {
-        val hM = (heightCm / 100.0).coerceAtLeast(0.1)
-        val bmiVal = weightKg / (hM * hM)
-        val (status, emoji) = when {
-            bmiVal < 18.5 -> "Underweight" to "🔵"
-            bmiVal < 25.0 -> "Healthy" to "🟢"
-            bmiVal < 30.0 -> "Overweight" to "🟠"
-            else -> "Obese" to "🔴"
-        }
-        return ToolOutput(
-            heroValue = fmt(bmiVal),
-            heroLabel = status,
-            emoji = emoji,
-            breakdown = listOf(
-                "Weight" to "${fmt(weightKg)} kg",
-                "Height" to "${fmt(heightCm)} cm"
-            ),
-            insertValue = fmtRaw(bmiVal),
-            historyExpr = "BMI(${fmtRaw(weightKg)}kg, ${fmtRaw(heightCm)}cm)"
-        )
-    }
-
-    fun bmrTdee(weightKg: Double, heightCm: Double, age: Int): ToolOutput {
-        val bmr = (10 * weightKg) + (6.25 * heightCm) - (5 * age) + 5
+    fun bmrTdee(w: Double, h: Double, age: Double): ToolOutput {
+        val bmr = 10 * w + 6.25 * h - 5 * age + 5
         val tdee = bmr * 1.55
+        val iv = fmt(tdee)
         return ToolOutput(
-            heroValue = "${fmt(tdee)} kcal",
-            heroLabel = "TDEE (Moderate 1.55×)",
+            heroText = "TDEE: $iv kcal",
+            detailText = "BMR (resting): ${fmt(bmr)} kcal/day",
             emoji = "🔥",
-            breakdown = listOf(
-                "BMR (Resting)" to "${fmt(bmr)} kcal",
-                "Weight Loss (-500)" to "${fmt((tdee - 500).coerceAtLeast(0.0))} kcal"
-            ),
-            insertValue = fmtRaw(tdee),
-            historyExpr = "TDEE(${fmtRaw(weightKg)}kg, ${age}y)"
+            breakdown = listOf("BMR (resting)" to "${fmt(bmr)} kcal/day"),
+            insertValue = iv,
+            historyExpr = "🔥 BMR & TDEE"
+        )
+    }
+
+    fun electricity(w: Double, h: Double, r: Double): ToolOutput {
+        val kwhMonth = (w * h / 1000.0) * 30.0
+        val cost = kwhMonth * r
+        val iv = fmt(cost)
+        return ToolOutput(
+            heroText = "Monthly Bill: $iv",
+            detailText = "${fmt(kwhMonth)} kWh / month",
+            emoji = "⚡",
+            breakdown = listOf("Usage" to "${fmt(kwhMonth)} kWh / month"),
+            insertValue = iv,
+            historyExpr = "⚡ Electricity Bill"
         )
     }
 
     fun quadratic(a: Double, b: Double, c: Double): ToolOutput {
-        if (a == 0.0) {
-            return ToolOutput(
-                heroValue = "a ≠ 0",
-                heroLabel = "Not a quadratic equation",
-                emoji = "⚠️",
-                breakdown = emptyList(),
+        val d = b * b - 4 * a * c
+        return if (a == 0.0 || d < 0) {
+            ToolOutput(
+                heroText = if (a == 0.0) "a cannot be 0" else "No real roots",
+                detailText = "Discriminant: ${fmt(d)}",
+                emoji = "📐",
+                breakdown = listOf("Discriminant" to fmt(d)),
                 insertValue = "",
                 historyExpr = ""
             )
-        }
-        val d = b * b - 4 * a * c
-        return when {
-            d > 0 -> {
-                val x1 = (-b + sqrt(d)) / (2 * a)
-                val x2 = (-b - sqrt(d)) / (2 * a)
-                ToolOutput(
-                    heroValue = "x₁=${fmt(x1)}, x₂=${fmt(x2)}",
-                    heroLabel = "Two Real Roots (Δ=${fmt(d)})",
-                    emoji = "📐",
-                    breakdown = listOf("x₁" to fmt(x1), "x₂" to fmt(x2)),
-                    insertValue = fmtRaw(x1),
-                    historyExpr = "Quad(${fmtRaw(a)},${fmtRaw(b)},${fmtRaw(c)})"
-                )
-            }
-            d == 0.0 -> {
-                val x = -b / (2 * a)
-                ToolOutput(
-                    heroValue = "x = ${fmt(x)}",
-                    heroLabel = "One Real Root (Δ=0)",
-                    emoji = "📐",
-                    breakdown = listOf("x" to fmt(x)),
-                    insertValue = fmtRaw(x),
-                    historyExpr = "Quad(${fmtRaw(a)},${fmtRaw(b)},${fmtRaw(c)})"
-                )
-            }
-            else -> {
-                val real = -b / (2 * a)
-                val imag = sqrt(-d) / (2 * a)
-                ToolOutput(
-                    heroValue = "${fmt(real)} ± ${fmt(imag)}i",
-                    heroLabel = "Complex Roots (Δ=${fmt(d)})",
-                    emoji = "📐",
-                    breakdown = listOf("Real" to fmt(real), "Imaginary" to "±${fmt(imag)}i"),
-                    insertValue = fmtRaw(real),
-                    historyExpr = "Quad(${fmtRaw(a)},${fmtRaw(b)},${fmtRaw(c)})"
-                )
-            }
+        } else {
+            val x1 = (-b + sqrt(d)) / (2 * a)
+            val x2 = (-b - sqrt(d)) / (2 * a)
+            val iv = fmt(x1)
+            ToolOutput(
+                heroText = "x₁ = ${fmt(x1)}, x₂ = ${fmt(x2)}",
+                detailText = "Discriminant: ${fmt(d)}",
+                emoji = "📐",
+                breakdown = listOf("x₁" to fmt(x1), "x₂" to fmt(x2), "Discriminant" to fmt(d)),
+                insertValue = iv,
+                historyExpr = "📐 Quadratic Solver"
+            )
         }
     }
 
     fun aspectRatio(width: Int, height: Int): ToolOutput {
         val w = width.coerceAtLeast(1)
         val h = height.coerceAtLeast(1)
-        fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+        fun gcd(x: Int, y: Int): Int = if (y == 0) x else gcd(y, x % y)
         val g = gcd(w, h)
-        val rw = w / g
-        val rh = h / g
+        val iv = "${w / g}:${h / g}"
         return ToolOutput(
-            heroValue = "$rw : $rh",
-            heroLabel = "Simplified Aspect Ratio",
+            heroText = "Ratio: $iv",
+            detailText = "${w}×${h} (GCD $g)",
             emoji = "🖥️",
-            breakdown = listOf(
-                "Original" to "${w} × ${h}",
-                "Decimal" to fmt(w.toDouble() / h.toDouble())
-            ),
-            insertValue = fmtRaw(w.toDouble() / h.toDouble()),
-            historyExpr = "Ratio(${w}×${h})"
+            breakdown = listOf("Original" to "${w}×${h}", "GCD" to "$g"),
+            insertValue = iv,
+            historyExpr = "🖥️ Aspect Ratio"
         )
     }
 }
