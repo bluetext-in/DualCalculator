@@ -392,16 +392,15 @@ class ToolActivity : AppCompatActivity() {
         binding.tvHeroFeedback.text = fbMessage
 
         if (hasRenderedOnce && !isFinishing && !isDestroyed) {
-            if (out.heroText != lastHeroText) {
+            val enteringError = fb.mood == `in`.bluetext.dualcalculator.calc.Mood.ERROR &&
+                lastMood != `in`.bluetext.dualcalculator.calc.Mood.ERROR
+            if (enteringError) {
+                `in`.bluetext.dualcalculator.ui.Motion.shake(binding.cardHero)
+            } else if (out.heroText != lastHeroText) {
                 `in`.bluetext.dualcalculator.ui.Motion.pop(binding.cardHero)
             }
             if (fb.emoji != lastEmoji) {
                 `in`.bluetext.dualcalculator.ui.Motion.emojiBounce(binding.tvHeroEmoji)
-            }
-            if (fb.mood == `in`.bluetext.dualcalculator.calc.Mood.ERROR &&
-                lastMood != `in`.bluetext.dualcalculator.calc.Mood.ERROR
-            ) {
-                `in`.bluetext.dualcalculator.ui.Motion.shake(binding.cardHero)
             }
         }
         hasRenderedOnce = true

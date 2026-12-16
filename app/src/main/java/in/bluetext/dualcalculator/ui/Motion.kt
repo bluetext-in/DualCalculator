@@ -1,11 +1,17 @@
 package `in`.bluetext.dualcalculator.ui
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
 import android.content.Context
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
+import java.util.WeakHashMap
 
 object Motion {
+
+    private val activeShakes = WeakHashMap<View, ObjectAnimator>()
 
     fun animationsEnabled(ctx: Context): Boolean {
         return try {
@@ -19,9 +25,22 @@ object Motion {
         }
     }
 
+    private fun resetTransforms(view: View) {
+        view.scaleX = 1f
+        view.scaleY = 1f
+        view.translationX = 0f
+        view.alpha = 1f
+    }
+
+    private fun cancelViewAnimations(view: View) {
+        view.animate().cancel()
+        activeShakes.remove(view)?.cancel()
+        resetTransforms(view)
+    }
+
     fun pop(view: View) {
         if (!animationsEnabled(view.context)) return
-        view.animate().cancel()
+        cancelViewAnimations(view)
         view.scaleX = 0.98f
         view.scaleY = 0.98f
         view.animate()
@@ -33,7 +52,7 @@ object Motion {
 
     fun emojiBounce(view: View) {
         if (!animationsEnabled(view.context)) return
-        view.animate().cancel()
+        cancelViewAnimations(view)
         view.alpha = 0.4f
         view.scaleX = 0.8f
         view.scaleY = 0.8f
@@ -47,27 +66,38 @@ object Motion {
 
     fun shake(view: View) {
         if (!animationsEnabled(view.context)) return
-        view.animate().cancel()
-        view.translationX = 0f
-        val d = 50L
-        view.animate().translationX(-12f).setDuration(d).withEndAction {
-            view.animate().translationX(12f).setDuration(d).withEndAction {
-                view.animate().translationX(-8f).setDuration(d).withEndAction {
-                    view.animate().translationX(8f).setDuration(d).withEndAction {
-                        view.animate().translationX(0f).setDuration(d).start()
-                    }.start()
-                }.start()
-            }.start()
-        }.start()
+        cancelViewAnimations(view)
+        val density = view.resources.displayMetrics.density
+        val anim = ObjectAnimator.ofFloat(
+            view,
+            View.TRANSLATION_X,
+            0f,
+            -12f * density,
+            12f * density,
+            -8f * density,
+            8f * density,
+            0f
+        ).apply {
+            duration = 250L
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    view.translationX = 0f
+                    activeShakes.remove(view)
+                }
+
+                override fun onAnimationEnd(animation: Animator) {
+                    view.translationX = 0f
+                    activeShakes.remove(view)
+                }
+            })
+        }
+        activeShakes[view] = anim
+        anim.start()
     }
 
     fun cancelAll(vararg views: View) {
         for (v in views) {
-            v.animate().cancel()
-            v.scaleX = 1f
-            v.scaleY = 1f
-            v.alpha = 1f
-            v.translationX = 0f
+            cancelViewAnimations(v)
         }
     }
 
