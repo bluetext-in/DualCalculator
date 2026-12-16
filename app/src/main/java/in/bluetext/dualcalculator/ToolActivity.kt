@@ -343,13 +343,31 @@ class ToolActivity : AppCompatActivity() {
                 ToolTemplate.MATH -> R.color.tool_accent_math
             }
         )
+        val fb = `in`.bluetext.dualcalculator.calc.ToolFeedback.feedbackFor(
+            tool,
+            out,
+            inputs.map { it.text?.toString()?.toDoubleOrNull() ?: 0.0 }
+        )
+        val fbMessage = feedbackMessageText(fb.messageKey)
+        val heroStrokeColor = when (fb.mood) {
+            `in`.bluetext.dualcalculator.calc.Mood.POSITIVE ->
+                androidx.core.content.ContextCompat.getColor(this, R.color.mood_positive)
+            `in`.bluetext.dualcalculator.calc.Mood.WARNING ->
+                androidx.core.content.ContextCompat.getColor(this, R.color.mood_warning)
+            `in`.bluetext.dualcalculator.calc.Mood.ERROR ->
+                androidx.core.content.ContextCompat.getColor(this, R.color.mood_error)
+            `in`.bluetext.dualcalculator.calc.Mood.NEUTRAL -> accentColor
+        }
+
         binding.tvHeroValue.setTextColor(accentColor)
-        binding.cardHero.strokeColor = accentColor
+        binding.cardHero.strokeColor = heroStrokeColor
 
         currentOutput = out
-        binding.tvHeroEmoji.text = out.emoji
+        binding.tvHeroEmoji.text = fb.emoji
+        binding.tvHeroEmoji.contentDescription = fbMessage
         binding.tvHeroValue.text = out.heroText
         binding.tvHeroLabel.text = out.detailText
+        binding.tvHeroFeedback.text = fbMessage
 
         binding.breakdownContainer.removeAllViews()
         when (template) {
@@ -518,4 +536,34 @@ class ToolActivity : AppCompatActivity() {
             }
         }
     }
+
+    private fun feedbackMessageText(key: `in`.bluetext.dualcalculator.calc.FeedbackMessage): String = getString(
+        when (key) {
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.BMI_UNDERWEIGHT -> R.string.fb_bmi_underweight
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.BMI_NORMAL -> R.string.fb_bmi_normal
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.BMI_OVERWEIGHT -> R.string.fb_bmi_overweight
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.BMI_OBESE -> R.string.fb_bmi_obese
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.BMR_DAILY -> R.string.fb_bmr_daily
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.LOAN_LOW_INTEREST -> R.string.fb_loan_low
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.LOAN_MODERATE_INTEREST -> R.string.fb_loan_moderate
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.LOAN_HIGH_INTEREST -> R.string.fb_loan_high
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.GROWTH_POSITIVE -> R.string.fb_growth_positive
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.INFLATION_INFO -> R.string.fb_inflation_info
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.DISCOUNT_NONE -> R.string.fb_discount_none
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.DISCOUNT_NICE -> R.string.fb_discount_nice
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.DISCOUNT_GREAT -> R.string.fb_discount_great
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.PROFIT_POSITIVE -> R.string.fb_profit_positive
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.PROFIT_LOSS -> R.string.fb_profit_loss
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.PROFIT_ZERO -> R.string.fb_profit_zero
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.CC_TOO_LOW -> R.string.fb_cc_too_low
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.CC_LONG_PAYOFF -> R.string.fb_cc_long
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.CC_OK -> R.string.fb_cc_ok
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.DATE_INVALID -> R.string.fb_date_invalid
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.DATE_OK -> R.string.fb_date_ok
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.QUAD_NO_REAL -> R.string.fb_quad_no_real
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.QUAD_SOLVED -> R.string.fb_quad_solved
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.INVALID_INPUT -> R.string.fb_invalid_input
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.READY -> R.string.fb_ready
+        }
+    )
 }

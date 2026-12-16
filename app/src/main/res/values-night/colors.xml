@@ -35,4 +35,7 @@
     <color name="tool_accent_health">#86EFAC</color>
     <color name="tool_health_soft">#14532D</color>
     <color name="tool_accent_math">#FFB77D</color>
+    <color name="mood_positive">#86EFAC</color>
+    <color name="mood_warning">#FBBF24</color>
+    <color name="mood_error">#FFB4AB</color>
 </resources>
