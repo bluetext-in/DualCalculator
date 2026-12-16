@@ -114,6 +114,7 @@
     <string name="fb_cc_ok">On track to pay off</string>
     <string name="fb_date_invalid">Enter valid YYYY-MM-DD dates</string>
     <string name="fb_date_ok">Duration calculated</string>
+    <string name="fb_quad_not_quadratic">Not a quadratic: a must not be 0</string>
     <string name="fb_quad_no_real">No real roots</string>
     <string name="fb_quad_solved">Real roots found</string>
     <string name="fb_invalid_input">Check input values</string>

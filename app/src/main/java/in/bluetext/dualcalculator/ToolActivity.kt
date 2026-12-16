@@ -600,6 +600,7 @@ class ToolActivity : AppCompatActivity() {
             `in`.bluetext.dualcalculator.calc.FeedbackMessage.CC_OK -> R.string.fb_cc_ok
             `in`.bluetext.dualcalculator.calc.FeedbackMessage.DATE_INVALID -> R.string.fb_date_invalid
             `in`.bluetext.dualcalculator.calc.FeedbackMessage.DATE_OK -> R.string.fb_date_ok
+            `in`.bluetext.dualcalculator.calc.FeedbackMessage.QUAD_NOT_QUADRATIC -> R.string.fb_quad_not_quadratic
             `in`.bluetext.dualcalculator.calc.FeedbackMessage.QUAD_NO_REAL -> R.string.fb_quad_no_real
             `in`.bluetext.dualcalculator.calc.FeedbackMessage.QUAD_SOLVED -> R.string.fb_quad_solved
             `in`.bluetext.dualcalculator.calc.FeedbackMessage.INVALID_INPUT -> R.string.fb_invalid_input

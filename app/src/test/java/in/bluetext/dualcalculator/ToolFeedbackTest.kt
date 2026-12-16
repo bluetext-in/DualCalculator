@@ -24,7 +24,7 @@ class ToolFeedbackTest {
         assertEquals(Mood.WARNING, ToolFeedback.feedbackFor(ToolKind.BMI, dummyOut("25.0"), emptyList()).mood)
         assertEquals("🟠", ToolFeedback.feedbackFor(ToolKind.BMI, dummyOut("25.0"), emptyList()).emoji)
 
-        assertEquals(Mood.ERROR, ToolFeedback.feedbackFor(ToolKind.BMI, dummyOut("30.0"), emptyList()).mood)
+        assertEquals(Mood.WARNING, ToolFeedback.feedbackFor(ToolKind.BMI, dummyOut("30.0"), emptyList()).mood)
         assertEquals("🔴", ToolFeedback.feedbackFor(ToolKind.BMI, dummyOut("30.0"), emptyList()).emoji)
     }
 
@@ -50,7 +50,7 @@ class ToolFeedbackTest {
         assertEquals("😐", exact60.emoji)
         assertEquals(Mood.NEUTRAL, exact60.mood)
 
-        // > 60% interest share: P=3000, total=10000 -> 70%
+        // > 60% interest share: loan = 3000, total = 12000 (1y * 12 * 1000) -> 75%
         val high = ToolFeedback.feedbackFor(ToolKind.MORTGAGE, dummyOut("1000"), listOf(4000.0, 1000.0, 20.0, 1.0))
         assertEquals("😬", high.emoji)
         assertEquals(Mood.WARNING, high.mood)
@@ -86,8 +86,15 @@ class ToolFeedbackTest {
         assertEquals(Mood.ERROR, ToolFeedback.feedbackFor(ToolKind.DATE_AGE, dummyOut(""), emptyList()).mood)
         assertEquals("📅", ToolFeedback.feedbackFor(ToolKind.DATE_AGE, dummyOut("14"), emptyList()).emoji)
 
-        assertEquals(Mood.WARNING, ToolFeedback.feedbackFor(ToolKind.QUADRATIC, dummyOut(""), emptyList()).mood)
-        assertEquals(Mood.POSITIVE, ToolFeedback.feedbackFor(ToolKind.QUADRATIC, dummyOut("3"), emptyList()).mood)
+        val aZero = ToolFeedback.feedbackFor(ToolKind.QUADRATIC, dummyOut(""), listOf(0.0, -5.0, 6.0))
+        assertEquals(Mood.WARNING, aZero.mood)
+        assertEquals(FeedbackMessage.QUAD_NOT_QUADRATIC, aZero.messageKey)
+
+        val noReal = ToolFeedback.feedbackFor(ToolKind.QUADRATIC, dummyOut(""), listOf(1.0, 2.0, 5.0))
+        assertEquals(Mood.WARNING, noReal.mood)
+        assertEquals(FeedbackMessage.QUAD_NO_REAL, noReal.messageKey)
+
+        assertEquals(Mood.POSITIVE, ToolFeedback.feedbackFor(ToolKind.QUADRATIC, dummyOut("3"), listOf(1.0, -5.0, 6.0)).mood)
     }
 
     @Test fun emptyInsertValue_neverCrashesAndReturnsError() {

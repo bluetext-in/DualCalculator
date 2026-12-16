@@ -28,6 +28,7 @@ enum class FeedbackMessage {
     CC_OK,
     DATE_INVALID,
     DATE_OK,
+    QUAD_NOT_QUADRATIC,
     QUAD_NO_REAL,
     QUAD_SOLVED,
     INVALID_INPUT,
@@ -47,7 +48,11 @@ object ToolFeedback {
             return when (kind) {
                 ToolKind.CREDIT_CARD -> Feedback("⚠️", FeedbackMessage.CC_TOO_LOW, Mood.ERROR)
                 ToolKind.DATE_AGE -> Feedback("⚠️", FeedbackMessage.DATE_INVALID, Mood.ERROR)
-                ToolKind.QUADRATIC -> Feedback("⚠️", FeedbackMessage.QUAD_NO_REAL, Mood.WARNING)
+                ToolKind.QUADRATIC -> {
+                    val a = inputs.getOrElse(0) { 0.0 }
+                    val msg = if (a == 0.0) FeedbackMessage.QUAD_NOT_QUADRATIC else FeedbackMessage.QUAD_NO_REAL
+                    Feedback("⚠️", msg, Mood.WARNING)
+                }
                 else -> Feedback("⚠️", FeedbackMessage.INVALID_INPUT, Mood.ERROR)
             }
         }
@@ -60,7 +65,7 @@ object ToolFeedback {
                     bmi < 18.5 -> Feedback("🔵", FeedbackMessage.BMI_UNDERWEIGHT, Mood.WARNING)
                     bmi < 25.0 -> Feedback("🟢", FeedbackMessage.BMI_NORMAL, Mood.POSITIVE)
                     bmi < 30.0 -> Feedback("🟠", FeedbackMessage.BMI_OVERWEIGHT, Mood.WARNING)
-                    else -> Feedback("🔴", FeedbackMessage.BMI_OBESE, Mood.ERROR)
+                    else -> Feedback("🔴", FeedbackMessage.BMI_OBESE, Mood.WARNING)
                 }
             }
             ToolKind.BMR_TDEE -> Feedback("🔥", FeedbackMessage.BMR_DAILY, Mood.NEUTRAL)
