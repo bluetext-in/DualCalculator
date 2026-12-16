@@ -172,15 +172,6 @@ class MainActivity : AppCompatActivity() {
         super.onStart()
         state = storage.load()
         persistAndRefresh()
-        `in`.bluetext.dualcalculator.calc.ToolResultBus.register { expr, res ->
-            activeSession().rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expr, res))
-            persistAndRefresh()
-        }
-    }
-
-    override fun onStop() {
-        `in`.bluetext.dualcalculator.calc.ToolResultBus.unregister()
-        super.onStop()
     }
 
     override fun onResume() {
@@ -616,6 +607,7 @@ class MainActivity : AppCompatActivity() {
                     toolLauncher.launch(
                         android.content.Intent(this, ToolActivity::class.java)
                             .putExtra(ToolActivity.EXTRA_TOOL_NAME, kind.name)
+                            .putExtra(ToolActivity.EXTRA_TARGET_SESSION_ID, activeSession().id)
                     )
                 }?.let { container.addView(it) }
             }

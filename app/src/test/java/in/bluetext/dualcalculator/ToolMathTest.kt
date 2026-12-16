@@ -142,4 +142,25 @@ class ToolMathTest {
         assertMatchesRef(OriginalToolReference.aspectRatio(0, 0), ToolMath.aspectRatio(0, 0))
         assertMatchesRef(OriginalToolReference.aspectRatio(1080, 1920), ToolMath.aspectRatio(1080, 1920))
     }
+
+    @Test fun addHistoryRow_targetsSessionByIdAndFallsBackToFirst() {
+        val s1 = `in`.bluetext.dualcalculator.model.CalculatorSession(id = "s1", name = "Calc 1")
+        val s2 = `in`.bluetext.dualcalculator.model.CalculatorSession(id = "s2", name = "Calc 2")
+        val state = `in`.bluetext.dualcalculator.model.AppState(
+            sessions = mutableListOf(s1, s2),
+            isDualMode = false,
+            primarySessionId = "s1",
+            secondarySessionId = "s2",
+            variables = linkedMapOf()
+        )
+
+        assertEquals(true, ToolMath.addHistoryRow(state, "s2", "GST", "1180"))
+        assertEquals(0, s1.rows.size)
+        assertEquals(1, s2.rows.size)
+        assertEquals("1180", s2.rows[0].result)
+
+        assertEquals(true, ToolMath.addHistoryRow(state, "missing", "EMI", "8768"))
+        assertEquals(1, s1.rows.size)
+        assertEquals("8768", s1.rows[0].result)
+    }
 }

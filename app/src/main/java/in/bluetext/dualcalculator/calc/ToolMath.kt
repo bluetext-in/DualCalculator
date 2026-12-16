@@ -26,6 +26,19 @@ data class ToolOutput(
 
 object ToolMath {
 
+    fun addHistoryRow(
+        state: `in`.bluetext.dualcalculator.model.AppState,
+        targetSessionId: String?,
+        expr: String,
+        result: String
+    ): Boolean {
+        val target = state.sessions.firstOrNull { it.id == targetSessionId }
+            ?: state.sessions.firstOrNull()
+            ?: return false
+        target.rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expr, result))
+        return true
+    }
+
     fun fmt(v: Double): String {
         if (v.isNaN() || v.isInfinite()) return ""
         return ExpressionEvaluator.formatDecimal(BigDecimal.valueOf(v))

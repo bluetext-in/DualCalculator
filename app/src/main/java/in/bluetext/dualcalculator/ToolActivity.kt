@@ -30,6 +30,7 @@ class ToolActivity : AppCompatActivity() {
 
     companion object {
         const val EXTRA_TOOL_NAME = "extra_tool_name"
+        const val EXTRA_TARGET_SESSION_ID = "extra_target_session_id"
         const val EXTRA_ACTION = "extra_action"
         const val ACTION_INSERT = "insert"
         const val ACTION_HISTORY = "history"
@@ -96,23 +97,13 @@ class ToolActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.enter_valid_values_first, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            val delivered = `in`.bluetext.dualcalculator.calc.ToolResultBus.saveToHistory(
-                out.historyExpr,
-                out.insertValue
-            )
-            if (!delivered) {
-                val storage = `in`.bluetext.dualcalculator.data.CalculatorStorage(this)
-                val appState = storage.load()
-                val targetSession = appState.sessions.firstOrNull { it.id == appState.primarySessionId }
-                    ?: appState.sessions.firstOrNull()
-                if (targetSession != null) {
-                    targetSession.rows.add(
-                        `in`.bluetext.dualcalculator.model.CalculationRow(out.historyExpr, out.insertValue)
-                    )
-                    storage.save(appState)
-                }
+            val storage = `in`.bluetext.dualcalculator.data.CalculatorStorage(this)
+            val appState = storage.load()
+            val targetId = intent.getStringExtra(EXTRA_TARGET_SESSION_ID)
+            if (ToolMath.addHistoryRow(appState, targetId, out.historyExpr, out.insertValue)) {
+                storage.save(appState)
+                Toast.makeText(this, R.string.saved_to_master_history, Toast.LENGTH_SHORT).show()
             }
-            Toast.makeText(this, R.string.saved_to_master_history, Toast.LENGTH_SHORT).show()
         }
     }
 
