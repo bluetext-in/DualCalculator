@@ -48,6 +48,16 @@ class ToolActivity : AppCompatActivity() {
     private var spinner: Spinner? = null
     private var spinner2: Spinner? = null
     private var currentOutput: ToolOutput? = null
+    private var hapticEnabled = true
+    private var hasRenderedOnce = false
+    private var lastHeroText: String? = null
+    private var lastEmoji: String? = null
+    private var lastMood: `in`.bluetext.dualcalculator.calc.Mood? = null
+    private val resetSaveBtnRunnable = Runnable {
+        if (!isFinishing && !isDestroyed) {
+            binding.btnSaveHistory.setText(R.string.save_to_history)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,6 +83,7 @@ class ToolActivity : AppCompatActivity() {
         )
 
         binding.btnBack.setOnClickListener { finish() }
+        hapticEnabled = `in`.bluetext.dualcalculator.data.CalculatorStorage(this).load().settings.hapticFeedback
 
         buildToolInputs(savedInstanceState)
 
@@ -82,6 +93,7 @@ class ToolActivity : AppCompatActivity() {
                 Toast.makeText(this, R.string.enter_valid_values_first, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
+            `in`.bluetext.dualcalculator.ui.Motion.haptic(binding.btnInsertCalc, hapticEnabled)
             setResult(
                 RESULT_OK,
                 Intent()
@@ -102,6 +114,10 @@ class ToolActivity : AppCompatActivity() {
             val targetId = intent.getStringExtra(EXTRA_TARGET_SESSION_ID)
             if (ToolMath.addHistoryRow(appState, targetId, out.historyExpr, out.insertValue)) {
                 storage.save(appState)
+                `in`.bluetext.dualcalculator.ui.Motion.haptic(binding.btnSaveHistory, hapticEnabled)
+                binding.btnSaveHistory.removeCallbacks(resetSaveBtnRunnable)
+                binding.btnSaveHistory.setText(R.string.saved_short)
+                binding.btnSaveHistory.postDelayed(resetSaveBtnRunnable, 1000L)
                 Toast.makeText(this, R.string.saved_to_master_history, Toast.LENGTH_SHORT).show()
             }
         }
@@ -112,6 +128,12 @@ class ToolActivity : AppCompatActivity() {
         outState.putStringArrayList(STATE_INPUTS, ArrayList(inputs.map { it.text.toString() }))
         spinner?.let { outState.putInt(STATE_SPINNER_POS, it.selectedItemPosition) }
         spinner2?.let { outState.putInt(STATE_SPINNER2_POS, it.selectedItemPosition) }
+    }
+
+    override fun onDestroy() {
+        binding.btnSaveHistory.removeCallbacks(resetSaveBtnRunnable)
+        `in`.bluetext.dualcalculator.ui.Motion.cancelAll(binding.cardHero, binding.tvHeroEmoji)
+        super.onDestroy()
     }
 
     private fun templateFor(kind: ToolKind): ToolTemplate = when (kind) {
@@ -368,6 +390,24 @@ class ToolActivity : AppCompatActivity() {
         binding.tvHeroValue.text = out.heroText
         binding.tvHeroLabel.text = out.detailText
         binding.tvHeroFeedback.text = fbMessage
+
+        if (hasRenderedOnce && !isFinishing && !isDestroyed) {
+            if (out.heroText != lastHeroText) {
+                `in`.bluetext.dualcalculator.ui.Motion.pop(binding.cardHero)
+            }
+            if (fb.emoji != lastEmoji) {
+                `in`.bluetext.dualcalculator.ui.Motion.emojiBounce(binding.tvHeroEmoji)
+            }
+            if (fb.mood == `in`.bluetext.dualcalculator.calc.Mood.ERROR &&
+                lastMood != `in`.bluetext.dualcalculator.calc.Mood.ERROR
+            ) {
+                `in`.bluetext.dualcalculator.ui.Motion.shake(binding.cardHero)
+            }
+        }
+        hasRenderedOnce = true
+        lastHeroText = out.heroText
+        lastEmoji = fb.emoji
+        lastMood = fb.mood
 
         binding.breakdownContainer.removeAllViews()
         when (template) {
