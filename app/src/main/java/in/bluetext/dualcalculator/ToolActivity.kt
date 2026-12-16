@@ -329,41 +329,113 @@ class ToolActivity : AppCompatActivity() {
             ToolKind.ASPECT_RATIO -> ToolMath.aspectRatio(num(0).toInt(), num(1).toInt())
         }
 
+        val template = templateFor(tool)
+        val accentColor = androidx.core.content.ContextCompat.getColor(
+            this,
+            when (template) {
+                ToolTemplate.FINANCE -> R.color.brand_primary
+                ToolTemplate.CONVERTER -> R.color.brand_secondary
+                ToolTemplate.HEALTH -> R.color.brand_primary
+                ToolTemplate.MATH -> R.color.brand_secondary
+            }
+        )
+        binding.tvHeroValue.setTextColor(accentColor)
+        binding.cardHero.strokeColor = accentColor
+
         currentOutput = out
         binding.tvHeroEmoji.text = out.emoji
         binding.tvHeroValue.text = out.heroText
         binding.tvHeroLabel.text = out.detailText
 
         binding.breakdownContainer.removeAllViews()
-        for ((k, v) in out.breakdown) {
-            val rowCard = MaterialCardView(this).apply {
-                radius = dp(16).toFloat()
-                cardElevation = 0f
-                strokeWidth = dp(1)
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(8) }
+        when (template) {
+            ToolTemplate.FINANCE -> {
+                for ((k, v) in out.breakdown) {
+                    val pill = MaterialCardView(this).apply {
+                        radius = dp(24).toFloat()
+                        cardElevation = 0f
+                        strokeWidth = dp(1)
+                        strokeColor = accentColor
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(8) }
+                    }
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(18), dp(10), dp(18), dp(10))
+                    }
+                    row.addView(TextView(this).apply {
+                        text = k
+                        textSize = 13f
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    row.addView(TextView(this).apply {
+                        text = v
+                        textSize = 14f
+                        setTextColor(accentColor)
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    })
+                    pill.addView(row)
+                    binding.breakdownContainer.addView(pill)
+                }
             }
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(dp(16), dp(12), dp(16), dp(12))
+            ToolTemplate.MATH -> {
+                val stepsCard = MaterialCardView(this).apply {
+                    radius = dp(16).toFloat()
+                    cardElevation = 0f
+                    strokeWidth = dp(1)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                val col = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(16), dp(14), dp(16), dp(14))
+                }
+                for ((k, v) in out.breakdown) {
+                    col.addView(TextView(this).apply {
+                        text = "$k: $v"
+                        textSize = 14f
+                        typeface = android.graphics.Typeface.MONOSPACE
+                        setPadding(0, dp(3), 0, dp(3))
+                    })
+                }
+                stepsCard.addView(col)
+                binding.breakdownContainer.addView(stepsCard)
             }
-            val tvK = TextView(this).apply {
-                text = k
-                textSize = 14f
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            ToolTemplate.HEALTH, ToolTemplate.CONVERTER -> {
+                for ((k, v) in out.breakdown) {
+                    val rowCard = MaterialCardView(this).apply {
+                        radius = dp(16).toFloat()
+                        cardElevation = 0f
+                        strokeWidth = dp(1)
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(8) }
+                    }
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(16), dp(12), dp(16), dp(12))
+                    }
+                    row.addView(TextView(this).apply {
+                        text = k
+                        textSize = 14f
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    row.addView(TextView(this).apply {
+                        text = v
+                        textSize = 15f
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    })
+                    rowCard.addView(row)
+                    binding.breakdownContainer.addView(rowCard)
+                }
             }
-            val tvV = TextView(this).apply {
-                text = v
-                textSize = 15f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-            }
-            row.addView(tvK)
-            row.addView(tvV)
-            rowCard.addView(row)
-            binding.breakdownContainer.addView(rowCard)
         }
     }
 }
