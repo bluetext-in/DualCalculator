@@ -346,10 +346,10 @@ class ToolActivity : AppCompatActivity() {
         val accentColor = androidx.core.content.ContextCompat.getColor(
             this,
             when (template) {
-                ToolTemplate.FINANCE -> R.color.brand_primary
-                ToolTemplate.CONVERTER -> R.color.brand_secondary
-                ToolTemplate.HEALTH -> R.color.brand_primary
-                ToolTemplate.MATH -> R.color.brand_secondary
+                ToolTemplate.FINANCE -> R.color.tool_accent_finance
+                ToolTemplate.CONVERTER -> R.color.tool_accent_converter
+                ToolTemplate.HEALTH -> R.color.tool_accent_health
+                ToolTemplate.MATH -> R.color.tool_accent_math
             }
         )
         binding.tvHeroValue.setTextColor(accentColor)
@@ -420,7 +420,7 @@ class ToolActivity : AppCompatActivity() {
                 binding.breakdownContainer.addView(stepsCard)
             }
             ToolTemplate.HEALTH -> {
-                val softBg = androidx.core.content.ContextCompat.getColor(this, R.color.var_chip_bg)
+                val softBg = androidx.core.content.ContextCompat.getColor(this, R.color.tool_health_soft)
                 for ((k, v) in out.breakdown) {
                     val statusCard = MaterialCardView(this).apply {
                         radius = dp(16).toFloat()
@@ -452,11 +452,19 @@ class ToolActivity : AppCompatActivity() {
                 }
             }
             ToolTemplate.CONVERTER -> {
-                for ((k, v) in out.breakdown) {
-                    val rowCard = MaterialCardView(this).apply {
+                if (tool == ToolKind.CURRENCY || tool == ToolKind.UNIT) {
+                    val fromLabel = if (tool == ToolKind.CURRENCY) {
+                        val keys = ToolMath.CURRENCY_RATES.keys.toList()
+                        "${ToolMath.fmt(num(0))} ${keys.getOrElse(spinner?.selectedItemPosition ?: 0) { "USD" }}"
+                    } else {
+                        ToolMath.fmt(num(0))
+                    }
+                    val toLabel = out.heroText
+                    val convCard = MaterialCardView(this).apply {
                         radius = dp(16).toFloat()
                         cardElevation = 0f
                         strokeWidth = dp(1)
+                        strokeColor = accentColor
                         layoutParams = LinearLayout.LayoutParams(
                             LinearLayout.LayoutParams.MATCH_PARENT,
                             LinearLayout.LayoutParams.WRAP_CONTENT
@@ -465,20 +473,56 @@ class ToolActivity : AppCompatActivity() {
                     val row = LinearLayout(this).apply {
                         orientation = LinearLayout.HORIZONTAL
                         gravity = Gravity.CENTER_VERTICAL
-                        setPadding(dp(16), dp(12), dp(16), dp(12))
+                        setPadding(dp(16), dp(14), dp(16), dp(14))
                     }
                     row.addView(TextView(this).apply {
-                        text = k
-                        textSize = 14f
+                        text = fromLabel
+                        textSize = 15f
                         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     })
                     row.addView(TextView(this).apply {
-                        text = v
+                        text = "→"
+                        textSize = 16f
+                        setTextColor(accentColor)
+                        setPadding(dp(12), 0, dp(12), 0)
+                    })
+                    row.addView(TextView(this).apply {
+                        text = toLabel
                         textSize = 15f
+                        setTextColor(accentColor)
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
                     })
-                    rowCard.addView(row)
-                    binding.breakdownContainer.addView(rowCard)
+                    convCard.addView(row)
+                    binding.breakdownContainer.addView(convCard)
+                } else {
+                    for ((k, v) in out.breakdown) {
+                        val rowCard = MaterialCardView(this).apply {
+                            radius = dp(16).toFloat()
+                            cardElevation = 0f
+                            strokeWidth = dp(1)
+                            layoutParams = LinearLayout.LayoutParams(
+                                LinearLayout.LayoutParams.MATCH_PARENT,
+                                LinearLayout.LayoutParams.WRAP_CONTENT
+                            ).apply { bottomMargin = dp(8) }
+                        }
+                        val row = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            setPadding(dp(16), dp(12), dp(16), dp(12))
+                        }
+                        row.addView(TextView(this).apply {
+                            text = k
+                            textSize = 14f
+                            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                        })
+                        row.addView(TextView(this).apply {
+                            text = v
+                            textSize = 15f
+                            setTypeface(typeface, android.graphics.Typeface.BOLD)
+                        })
+                        rowCard.addView(row)
+                        binding.breakdownContainer.addView(rowCard)
+                    }
                 }
             }
         }

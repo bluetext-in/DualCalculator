@@ -30,4 +30,9 @@
     <color name="sto_active_bg">#6E3900</color>
     <color name="sto_active_stroke">#FFB77D</color>
     <color name="focus_ring">#80D5CB</color>
+    <color name="tool_accent_finance">#80D5CB</color>
+    <color name="tool_accent_converter">#93C5FD</color>
+    <color name="tool_accent_health">#86EFAC</color>
+    <color name="tool_health_soft">#14532D</color>
+    <color name="tool_accent_math">#FFB77D</color>
 </resources>
