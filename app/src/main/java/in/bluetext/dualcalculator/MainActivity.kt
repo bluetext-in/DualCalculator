@@ -86,6 +86,28 @@ class MainActivity : AppCompatActivity() {
         }
         variablesLauncher.launch(intent)
     }
+
+    private val toolLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val data = result.data ?: return@registerForActivityResult
+            when (data.getStringExtra(ToolActivity.EXTRA_ACTION)) {
+                ToolActivity.ACTION_INSERT -> {
+                    val value = data.getStringExtra(ToolActivity.EXTRA_INSERT_VALUE)
+                    if (!value.isNullOrBlank()) activePane().insertValue(value)
+                }
+                ToolActivity.ACTION_HISTORY -> {
+                    val expr = data.getStringExtra(ToolActivity.EXTRA_HISTORY_EXPR).orEmpty()
+                    val res = data.getStringExtra(ToolActivity.EXTRA_HISTORY_RESULT).orEmpty()
+                    if (expr.isNotBlank() && res.isNotBlank()) {
+                        activeSession().rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expr, res))
+                        persistAndRefresh()
+                    }
+                }
+            }
+        }
+    }
     private var trackingSwipe = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -575,14 +597,9 @@ class MainActivity : AppCompatActivity() {
             for (kind in ToolKind.entries.filter { it.category == category }) {
                 toolItem("${kind.emoji}  ${kind.title}", kind.subtitle) {
                     binding.drawerLayout.closeDrawer(GravityCompat.START)
-                    ToolsAndSheets.showToolDialog(
-                        ctx = this,
-                        kind = kind,
-                        onSaveToHistory = { expr, res ->
-                            activeSession().rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expr, res))
-                            persistAndRefresh()
-                        },
-                        onInsertResult = { result -> activePane().insertValue(result) }
+                    toolLauncher.launch(
+                        android.content.Intent(this, ToolActivity::class.java)
+                            .putExtra(ToolActivity.EXTRA_TOOL_NAME, kind.name)
                     )
                 }?.let { container.addView(it) }
             }

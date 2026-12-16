@@ -31,6 +31,9 @@
         <activity
             android:name=".VariablesActivity"
             android:exported="false" />
+        <activity
+            android:name=".ToolActivity"
+            android:exported="false" />
     </application>
 
 </manifest>
