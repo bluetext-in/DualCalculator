@@ -168,6 +168,21 @@ class MainActivity : AppCompatActivity() {
         setupBannerAd()
     }
 
+    override fun onStart() {
+        super.onStart()
+        state = storage.load()
+        persistAndRefresh()
+        `in`.bluetext.dualcalculator.calc.ToolResultBus.register { expr, res ->
+            activeSession().rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expr, res))
+            persistAndRefresh()
+        }
+    }
+
+    override fun onStop() {
+        `in`.bluetext.dualcalculator.calc.ToolResultBus.unregister()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         adView?.resume()
