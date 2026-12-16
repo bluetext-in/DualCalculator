@@ -15,4 +15,8 @@
     <string name="clear_rows">Clear rows</string>
     <string name="pane_left">Left</string>
     <string name="pane_right">Right</string>
+    <string name="back">Back</string>
+    <string name="variables_store_title">Variables &amp; Store</string>
+    <string name="save_to_history">Save to History</string>
+    <string name="insert_to_calc">Insert to Calc</string>
 </resources>

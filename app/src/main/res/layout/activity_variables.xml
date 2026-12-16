@@ -19,7 +19,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:contentDescription="Back"
+            android:contentDescription="@string/back"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:padding="0dp"
@@ -37,7 +37,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Variables &amp; Store"
+                android:text="@string/variables_store_title"
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="18sp"
                 android:textStyle="bold" />
@@ -56,7 +56,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
-            android:text="+ New Var"
+            android:text="@string/new_variable"
             android:textAllCaps="false"
             app:cornerRadius="22dp" />
     </LinearLayout>

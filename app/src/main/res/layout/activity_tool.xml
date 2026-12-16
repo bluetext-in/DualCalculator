@@ -19,7 +19,7 @@
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:contentDescription="Back"
+            android:contentDescription="@string/back"
             android:insetTop="0dp"
             android:insetBottom="0dp"
             android:padding="0dp"
@@ -148,7 +148,7 @@
             android:layout_height="48dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:text="Save to History"
+            android:text="@string/save_to_history"
             android:textAllCaps="false"
             app:cornerRadius="24dp" />
 
@@ -158,7 +158,7 @@
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="Insert to Calc"
+            android:text="@string/insert_to_calc"
             android:textAllCaps="false"
             app:cornerRadius="24dp" />
     </LinearLayout>
