@@ -1,7 +1,7 @@
 /* DualCalculator service worker — offline-first app shell.
  * The cache name changes whenever index.html changes (stamped at build time), which is what
  * makes browsers install the new worker and lets the page offer a "new version" reload. */
-const CACHE = 'dualcalculator-d365547e55';
+const CACHE = 'dualcalculator-v104-22tools';
 const CACHE_PREFIX = 'dualcalculator-';
 
 // Must be fetched for the install to succeed. A missing core file means a broken deploy, so we want a retry.
