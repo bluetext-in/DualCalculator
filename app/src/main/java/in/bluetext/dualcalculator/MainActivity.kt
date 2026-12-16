@@ -170,6 +170,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Reload from storage because ToolActivity and VariablesActivity write directly to it while MainActivity is stopped.
         state = storage.load()
         persistAndRefresh()
     }
