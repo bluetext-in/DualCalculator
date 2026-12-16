@@ -638,6 +638,7 @@
         closeSpan.title = 'Close session';
         closeSpan.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (!confirm(`Close "${s.name}" and delete its rows?`)) return;
           state.sessions = state.sessions.filter((item) => item.id !== s.id);
           if (state.primarySessionId === s.id) state.primarySessionId = state.sessions[0].id;
           if (state.secondarySessionId === s.id) {
@@ -1050,8 +1051,9 @@
         label: 'Export CSV',
         cls: 'btn btn-tonal',
         onClick: () => {
+          const csvCell = (v) => `"${String(v).replace(/"/g, '""')}"`;
           const lines = ['Session,Expression,Result'];
-          for (const s of state.sessions) for (const r of s.rows) lines.push(`"${s.name}","${r.expression}","${r.result}"`);
+          for (const s of state.sessions) for (const r of s.rows) lines.push(`${csvCell(s.name)},${csvCell(r.expression)},${csvCell(r.result)}`);
           const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
           const a = document.createElement('a');
           a.href = URL.createObjectURL(blob);
@@ -1286,8 +1288,15 @@
   document.getElementById('btnCloseModal').addEventListener('click', closeModal);
   modalBackdrop.addEventListener('click', (e) => { if (e.target === modalBackdrop) closeModal(); });
 
+  function nextSessionName() {
+    const existing = new Set(state.sessions.map((s) => s.name));
+    let n = state.sessions.length + 1;
+    while (existing.has(`Calc ${n}`)) n++;
+    return `Calc ${n}`;
+  }
+
   document.getElementById('btnAddSession').addEventListener('click', () => {
-    const s = { id: uid(), name: `Calc ${state.sessions.length + 1}`, rows: [], currentInput: '', justEvaluated: false };
+    const s = { id: uid(), name: nextSessionName(), rows: [], currentInput: '', justEvaluated: false };
     state.sessions.push(s);
     if (isDualEnabled() && activePane === 'secondary') state.secondarySessionId = s.id;
     else state.primarySessionId = s.id;
@@ -1298,7 +1307,7 @@
     const next = !isDualEnabled();
     state.isDualMode = next;
     if (next && state.sessions.length < 2) {
-      const s = { id: uid(), name: `Calc ${state.sessions.length + 1}`, rows: [], currentInput: '', justEvaluated: false };
+      const s = { id: uid(), name: nextSessionName(), rows: [], currentInput: '', justEvaluated: false };
       state.sessions.push(s);
       state.secondarySessionId = s.id;
     } else if (next && state.primarySessionId === state.secondarySessionId) {
