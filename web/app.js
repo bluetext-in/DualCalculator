@@ -5,9 +5,9 @@
 
   const KEYPAD_BUTTONS = [
     { label: 'C', action: 'clear', cls: 'action' },
-    { label: '( )', action: 'paren', cls: 'op' },
     { label: '%', token: '%', cls: 'op' },
     { label: '÷', token: '÷', cls: 'op' },
+    { label: '⌫', action: 'backspace', cls: 'action' },
     { label: '7', token: '7' },
     { label: '8', token: '8' },
     { label: '9', token: '9' },
@@ -20,7 +20,7 @@
     { label: '2', token: '2' },
     { label: '3', token: '3' },
     { label: '+', token: '+', cls: 'op' },
-    { label: '⌫', action: 'backspace', cls: 'action' },
+    { label: '( )', action: 'paren', cls: 'op' },
     { label: '0', token: '0' },
     { label: '.', token: '.' },
     { label: '=', action: 'equals', cls: 'equals' }
