@@ -3871,7 +3871,20 @@ const TOOLS = [
   { id: 'currency', cat: 'CONVERTER', title: 'Currency Converter', sub: 'INR, USD, EUR, GBP, AED', icon: 'dollar' },
   { id: 'unit', cat: 'CONVERTER', title: 'Unit Converter', sub: 'Weight, length, volume, area & temperature', icon: 'ruler' },
   { id: 'date', cat: 'CONVERTER', title: 'Date & Age', sub: 'Days between dates, add days', icon: 'calendar' },
-  { id: 'tip', cat: 'CONVERTER', title: 'Tip & Bill Splitter', sub: 'Split totals per person', icon: 'users' }
+  { id: 'tip', cat: 'CONVERTER', title: 'Tip & Bill Splitter', sub: 'Split totals per person', icon: 'users' },
+  { id: 'profit', cat: 'FINANCE', title: 'Profit & Margin', sub: 'Cost vs selling price & markup', icon: 'dollar' },
+  { id: 'unit_price', cat: 'FINANCE', title: 'Unit Price', sub: 'Compare price per kg/L/piece', icon: 'tag' },
+  { id: 'salary', cat: 'FINANCE', title: 'Salary & Hourly Pay', sub: 'Daily/monthly pay calculator', icon: 'percent' },
+  { id: 'fuel', cat: 'CONVERTER', title: 'Fuel Cost', sub: 'Trip distance, mileage & cost', icon: 'trend' },
+  { id: 'bmi', cat: 'CONVERTER', title: 'BMI Calculator', sub: 'Body Mass Index & category', icon: 'users' },
+  { id: 'sip', cat: 'FINANCE', title: 'SIP Calculator', sub: 'Monthly mutual fund future value', icon: 'trend' },
+  { id: 'roi', cat: 'FINANCE', title: 'ROI Calculator', sub: 'Return on investment %', icon: 'percent' },
+  { id: 'inflation', cat: 'FINANCE', title: 'Inflation Calculator', sub: 'Future purchasing power', icon: 'trend' },
+  { id: 'credit_card', cat: 'FINANCE', title: 'Credit Card Payoff', sub: 'Months to pay off balance', icon: 'receipt' },
+  { id: 'bmr', cat: 'CONVERTER', title: 'BMR & TDEE', sub: 'Daily resting & active calories', icon: 'users' },
+  { id: 'electricity', cat: 'CONVERTER', title: 'Electricity Bill', sub: 'Watts, hours & tariff cost', icon: 'trend' },
+  { id: 'quadratic', cat: 'CONVERTER', title: 'Quadratic Solver', sub: 'Solve ax² + bx + c = 0', icon: 'percent' },
+  { id: 'aspect_ratio', cat: 'CONVERTER', title: 'Aspect Ratio', sub: 'Simplify width × height ratio', icon: 'ruler' }
 ];
 
 /* ---------- pure calculations ---------- */
@@ -3928,6 +3941,94 @@ function calcInterest(principal, ratePct, years, perYear) {
   const R = Math.min(nn(ratePct), 1000) / 100;
   const T = Math.min(nn(years), 1000);
   const n = [1, 2, 4, 12].includes(perYear) ? perYear : 1;
+
+  // --- Pure math for the 13 parity tools (matching Android ToolMath) ---
+  return { simple: P * R * T, compound: P * Math.pow(1 + R / n, n * T) - P };
+}
+
+function calcProfitMargin(cost, sell) {
+  const profit = sell - cost;
+  const markup = cost > 0 ? (profit / cost) * 100 : 0;
+  const margin = sell > 0 ? (profit / sell) * 100 : 0;
+  return { profit, markup, margin };
+}
+
+function calcUnitPrice(price, qty) {
+  const q = Math.max(qty, 0.0001);
+  return { perUnit: price / q, price, qty: q };
+}
+
+function calcSalary(rate, count) {
+  return { total: rate * count, rate, count };
+}
+
+function calcFuelCost(dist, mileage, fuelPrice) {
+  const m = Math.max(mileage, 0.1);
+  const liters = dist / m;
+  return { cost: liters * fuelPrice, liters };
+}
+
+function calcBmi(weightKg, heightCm) {
+  const hM = Math.max(heightCm / 100, 0.5);
+  const bmi = weightKg / (hM * hM);
+  const category = bmi < 18.5 ? 'Underweight' : bmi < 25 ? 'Normal' : bmi < 30 ? 'Overweight' : 'Obese';
+  return { bmi, category };
+}
+
+function calcSip(monthly, annualReturnPct, years) {
+  const i = annualReturnPct / 1200;
+  const n = Math.max(years * 12, 1);
+  const fv = i === 0 ? monthly * n : monthly * (((Math.pow(1 + i, n) - 1) / i) * (1 + i));
+  const invested = monthly * n;
+  return { fv, invested, gain: fv - invested };
+}
+
+function calcRoi(cost, value) {
+  const roi = cost !== 0 ? ((value - cost) / cost) * 100 : 0;
+  return { roi, netProfit: value - cost };
+}
+
+function calcInflation(amount, ratePct, years) {
+  const r = ratePct / 100;
+  const fv = amount * Math.pow(1 + r, years);
+  return { fv, amount };
+}
+
+function calcCreditCardPayoff(balance, aprPct, monthlyPayment) {
+  const r = aprPct / 1200;
+  if (monthlyPayment <= balance * r) {
+    return { tooLow: true, minInterest: balance * r, months: null, totalPaid: 0 };
+  }
+  const months = r === 0 ? balance / monthlyPayment : -Math.log(1 - (balance * r) / monthlyPayment) / Math.log(1 + r);
+  return { tooLow: false, minInterest: balance * r, months: Math.ceil(months), totalPaid: months * monthlyPayment };
+}
+
+function calcBmrTdee(weightKg, heightCm, age) {
+  const bmr = 10 * weightKg + 6.25 * heightCm - 5 * age + 5;
+  const tdee = bmr * 1.55;
+  return { tdee, bmr };
+}
+
+function calcElectricity(watts, hoursPerDay, ratePerKwh) {
+  const kwhMonth = ((watts * hoursPerDay) / 1000) * 30;
+  return { cost: kwhMonth * ratePerKwh, kwhMonth };
+}
+
+function calcQuadratic(a, b, c) {
+  const d = b * b - 4 * a * c;
+  if (a === 0 || d < 0) return { valid: false, aZero: a === 0, d, x1: null, x2: null };
+  const x1 = (-b + Math.sqrt(d)) / (2 * a);
+  const x2 = (-b - Math.sqrt(d)) / (2 * a);
+  return { valid: true, aZero: false, d, x1, x2 };
+}
+
+function calcAspectRatio(width, height) {
+  const w = Math.max(Math.trunc(width) || 0, 1);
+  const h = Math.max(Math.trunc(height) || 0, 1);
+  const gcd = (x, y) => (y === 0 ? x : gcd(y, x % y));
+  const g = gcd(w, h);
+  return { ratio: `${w / g}:${h / g}`, w, h, gcd: g };
+}
   const si = P * R * T;
   const amount = P === 0 ? 0 : P * Math.pow(1 + R / n, n * T);
   return { si, siTotal: P + si, ci: amount - P, ciTotal: amount };
@@ -4358,6 +4459,170 @@ const TOOL_UI = {
         outMoney(r.perPerson, `Per person (${r.people})`, { primary: true }),
         outMoney(r.tip, 'Tip'),
         outMoney(r.total, 'Grand total')
+      ]);
+    });
+  },
+  profit(ctx) {
+    const c = ctx.field('cost', 'Cost Price', '500');
+    const s = ctx.field('sell', 'Selling Price', '650');
+    ctx.onChange(() => {
+      const r = calcProfitMargin(c.num(), s.num());
+      ctx.results([
+        { label: 'Profit', value: fmtNum(r.profit), raw: String(r.profit), primary: true },
+        { label: 'Markup', value: `${fmtNum(r.markup)}%` },
+        { label: 'Margin', value: `${fmtNum(r.margin)}%` }
+      ]);
+    });
+  },
+  unit_price(ctx) {
+    const p = ctx.field('price', 'Total Price', '240');
+    const q = ctx.field('qty', 'Quantity / Weight', '1.5');
+    ctx.onChange(() => {
+      const r = calcUnitPrice(p.num(), q.num());
+      ctx.results([
+        { label: 'Price per Unit', value: fmtNum(r.perUnit), raw: String(r.perUnit), primary: true },
+        { label: 'Calculation', value: `${fmtNum(r.price)} ÷ ${fmtNum(r.qty)}` }
+      ]);
+    });
+  },
+  salary(ctx) {
+    const rate = ctx.field('rate', 'Hourly / Daily Rate', '500');
+    const cnt = ctx.field('count', 'Hours / Days Worked', '26');
+    ctx.onChange(() => {
+      const r = calcSalary(rate.num(), cnt.num());
+      ctx.results([
+        { label: 'Total Pay', value: fmtNum(r.total), raw: String(r.total), primary: true },
+        { label: 'Calculation', value: `${fmtNum(r.rate)} × ${fmtNum(r.count)}` }
+      ]);
+    });
+  },
+  fuel(ctx) {
+    const d = ctx.field('dist', 'Distance (km)', '120');
+    const m = ctx.field('mileage', 'Mileage (km/L)', '18');
+    const f = ctx.field('price', 'Fuel Price / L', '105');
+    ctx.onChange(() => {
+      const r = calcFuelCost(d.num(), m.num(), f.num());
+      ctx.results([
+        { label: 'Fuel Cost', value: fmtNum(r.cost), raw: String(r.cost), primary: true },
+        { label: 'Fuel needed', value: `${fmtNum(r.liters)} L` }
+      ]);
+    });
+  },
+  bmi(ctx) {
+    const w = ctx.field('weight', 'Weight (kg)', '70');
+    const h = ctx.field('height', 'Height (cm)', '172');
+    ctx.onChange(() => {
+      const r = calcBmi(w.num(), h.num());
+      ctx.results([
+        { label: `BMI (${r.category})`, value: fmtNum(r.bmi), raw: String(r.bmi), primary: true },
+        { label: 'Normal range', value: '18.5 – 24.9' }
+      ]);
+    });
+  },
+  sip(ctx) {
+    const p = ctx.field('monthly', 'Monthly SIP', '5000');
+    const ret = ctx.field('return', 'Annual Return %', '12');
+    const y = ctx.field('years', 'Years', '10');
+    ctx.onChange(() => {
+      const r = calcSip(p.num(), ret.num(), y.num());
+      ctx.results([
+        { label: 'Future Value', value: fmtNum(r.fv), raw: String(r.fv), primary: true },
+        { label: 'Invested', value: fmtNum(r.invested) },
+        { label: 'Gain', value: fmtNum(r.gain) }
+      ]);
+    });
+  },
+  roi(ctx) {
+    const c = ctx.field('cost', 'Cost / Invested', '10000');
+    const v = ctx.field('value', 'Current Value', '13500');
+    ctx.onChange(() => {
+      const r = calcRoi(c.num(), v.num());
+      ctx.results([
+        { label: 'ROI', value: `${fmtNum(r.roi)}%`, raw: String(r.roi), primary: true },
+        { label: 'Net Profit', value: fmtNum(r.netProfit) }
+      ]);
+    });
+  },
+  inflation(ctx) {
+    const a = ctx.field('amount', 'Present Amount', '100000');
+    const rate = ctx.field('rate', 'Inflation Rate %', '6');
+    const y = ctx.field('years', 'Years', '10');
+    ctx.onChange(() => {
+      const r = calcInflation(a.num(), rate.num(), y.num());
+      ctx.results([
+        { label: 'Future Cost', value: fmtNum(r.fv), raw: String(r.fv), primary: true },
+        { label: 'Equivalent today', value: fmtNum(r.amount) }
+      ]);
+    });
+  },
+  credit_card(ctx) {
+    const b = ctx.field('balance', 'Card Balance', '50000');
+    const apr = ctx.field('apr', 'Annual APR %', '36');
+    const m = ctx.field('monthly', 'Monthly Payment', '3000');
+    ctx.onChange(() => {
+      const r = calcCreditCardPayoff(b.num(), apr.num(), m.num());
+      if (r.tooLow) {
+        ctx.results([
+          { label: 'Payment too low', value: `Must exceed ${fmtNum(r.minInterest)}`, primary: true }
+        ]);
+      } else {
+        ctx.results([
+          { label: 'Months to pay off', value: `${r.months} months`, raw: String(r.months), primary: true },
+          { label: 'Total Paid', value: fmtNum(r.totalPaid) }
+        ]);
+      }
+    });
+  },
+  bmr(ctx) {
+    const w = ctx.field('weight', 'Weight (kg)', '70');
+    const h = ctx.field('height', 'Height (cm)', '172');
+    const a = ctx.field('age', 'Age (years)', '28');
+    ctx.onChange(() => {
+      const r = calcBmrTdee(w.num(), h.num(), a.num());
+      ctx.results([
+        { label: 'TDEE (Moderate)', value: `${fmtNum(r.tdee)} kcal`, raw: String(r.tdee), primary: true },
+        { label: 'BMR (resting)', value: `${fmtNum(r.bmr)} kcal/day` }
+      ]);
+    });
+  },
+  electricity(ctx) {
+    const w = ctx.field('watts', 'Watts (W)', '1500');
+    const h = ctx.field('hours', 'Hours / Day', '5');
+    const r = ctx.field('rate', 'Rate / kWh', '8');
+    ctx.onChange(() => {
+      const res = calcElectricity(w.num(), h.num(), r.num());
+      ctx.results([
+        { label: 'Monthly Bill', value: fmtNum(res.cost), raw: String(res.cost), primary: true },
+        { label: 'Usage', value: `${fmtNum(res.kwhMonth)} kWh / month` }
+      ]);
+    });
+  },
+  quadratic(ctx) {
+    const a = ctx.field('a', 'a', '1');
+    const b = ctx.field('b', 'b', '-5');
+    const c = ctx.field('c', 'c', '6');
+    ctx.onChange(() => {
+      const r = calcQuadratic(a.num(), b.num(), c.num());
+      if (!r.valid) {
+        ctx.results([
+          { label: r.aZero ? 'a cannot be 0' : 'No real roots', value: `Discriminant: ${fmtNum(r.d)}`, primary: true }
+        ]);
+      } else {
+        ctx.results([
+          { label: 'Roots', value: `x₁ = ${fmtNum(r.x1)}, x₂ = ${fmtNum(r.x2)}`, raw: String(r.x1), primary: true },
+          { label: 'Discriminant', value: fmtNum(r.d) }
+        ]);
+      }
+    });
+  },
+  aspect_ratio(ctx) {
+    const w = ctx.field('width', 'Width (px)', '1920');
+    const h = ctx.field('height', 'Height (px)', '1080');
+    ctx.onChange(() => {
+      const r = calcAspectRatio(w.num(), h.num());
+      ctx.results([
+        { label: 'Ratio', value: r.ratio, raw: r.ratio, primary: true },
+        { label: 'Original', value: `${r.w}×${r.h} (GCD ${r.gcd})` }
       ]);
     });
   }
