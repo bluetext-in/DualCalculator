@@ -393,7 +393,8 @@ class ToolActivity : AppCompatActivity() {
 
         if (hasRenderedOnce && !isFinishing && !isDestroyed) {
             val enteringError = fb.mood == `in`.bluetext.dualcalculator.calc.Mood.ERROR &&
-                lastMood != `in`.bluetext.dualcalculator.calc.Mood.ERROR
+                lastMood != `in`.bluetext.dualcalculator.calc.Mood.ERROR &&
+                tool != ToolKind.DATE_AGE
             if (enteringError) {
                 `in`.bluetext.dualcalculator.ui.Motion.shake(binding.cardHero)
             } else if (out.heroText != lastHeroText) {
