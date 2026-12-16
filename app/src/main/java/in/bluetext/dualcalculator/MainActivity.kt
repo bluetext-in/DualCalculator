@@ -165,8 +165,7 @@ class MainActivity : AppCompatActivity() {
      * Phones (< 600dp) always use 1 swipeable box; tablets/desktop (>= 600dp) support Dual split view.
      */
     private fun isDualEnabled(): Boolean {
-        if (!isWideScreen()) return false
-        return state.isDualMode ?: true
+        return isWideScreen() && (state.isDualMode ?: true)
     }
 
     private fun activePane(): CalculatorPaneController {

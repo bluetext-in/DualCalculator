@@ -11,7 +11,6 @@ import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import `in`.bluetext.dualcalculator.R
 import `in`.bluetext.dualcalculator.calc.ExpressionEvaluator
@@ -207,7 +206,7 @@ class CalculatorPaneController(
     fun appendToken(token: String) {
         val current = session ?: return
         val isOperator = token in setOf("+", "-", "×", "÷", "*", "/", "%", "^")
-        var newCursor = -1
+        val newCursor: Int
 
         if (current.justEvaluated) {
             current.currentInput = if (isOperator) {
@@ -369,6 +368,7 @@ class CalculatorPaneController(
         return ExpressionEvaluator.formatDecimal(total)
     }
 
+    @android.annotation.SuppressLint("SetTextI18n")
     private fun refreshUi(scrollToBottom: Boolean, targetCursor: Int = -1) {
         val current = session ?: return
         binding.tvSessionName.text = current.name
