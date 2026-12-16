@@ -42,6 +42,7 @@ import `in`.bluetext.dualcalculator.model.AppState
 import `in`.bluetext.dualcalculator.model.CalculatorSession
 import `in`.bluetext.dualcalculator.ui.CalculatorPaneController
 import `in`.bluetext.dualcalculator.ui.ThemePalette
+import `in`.bluetext.dualcalculator.ui.ToolCategory
 import `in`.bluetext.dualcalculator.ui.ToolKind
 import `in`.bluetext.dualcalculator.ui.ToolsAndSheets
 import java.math.BigDecimal
@@ -104,8 +105,13 @@ class MainActivity : AppCompatActivity() {
             renderDrawerContent(binding.navDrawer.etToolSearch.text.toString())
             binding.drawerLayout.openDrawer(GravityCompat.START)
         }
+        binding.btnReset.setOnClickListener { resetVariablesAndInput() }
         binding.btnHistory.setOnClickListener {
-            ToolsAndSheets.showHistoryDialog(this, state)
+            ToolsAndSheets.showHistoryDialog(this, state) {
+                persistAndRefresh()
+                primaryPane.bindSession(findSession(state.primarySessionId) ?: state.sessions.first())
+                secondaryPane.bindSession(findSession(state.secondarySessionId) ?: state.sessions.first())
+            }
         }
         binding.btnAddSession.setOnClickListener { addNewSession() }
         binding.btnToggleDual.setOnClickListener { toggleDualMode() }
@@ -217,6 +223,8 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnMenu.backgroundTintList = softList
         binding.btnMenu.setTextColor(accent.softText)
+        binding.btnReset.backgroundTintList = softList
+        binding.btnReset.setTextColor(accent.softText)
         binding.btnHistory.backgroundTintList = softList
         binding.btnHistory.setTextColor(accent.softText)
         binding.btnAddSession.backgroundTintList = softList
@@ -364,21 +372,21 @@ class MainActivity : AppCompatActivity() {
 
     private fun performHaptic(view: View) {
         view.animate().cancel()
-        view.scaleX = 0.92f
-        view.scaleY = 0.92f
+        view.scaleX = 0.89f
+        view.scaleY = 0.89f
         view.animate()
             .scaleX(1f)
             .scaleY(1f)
-            .setDuration(120L)
-            .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
+            .setDuration(140L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(2.0f))
             .start()
 
         if (state.settings.soundFeedback) {
             try {
                 if (toneGenerator == null) {
-                    toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
+                    toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 85)
                 }
-                toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 25)
+                toneGenerator?.startTone(ToneGenerator.TONE_PROP_BEEP, 35)
             } catch (_: Throwable) {
                 view.playSoundEffect(SoundEffectConstants.CLICK)
             }
@@ -410,7 +418,11 @@ class MainActivity : AppCompatActivity() {
         }
         d.btnDrawerHistory.setOnClickListener {
             binding.drawerLayout.closeDrawer(GravityCompat.START)
-            ToolsAndSheets.showHistoryDialog(this, state)
+            ToolsAndSheets.showHistoryDialog(this, state) {
+                persistAndRefresh()
+                primaryPane.bindSession(findSession(state.primarySessionId) ?: state.sessions.first())
+                secondaryPane.bindSession(findSession(state.secondarySessionId) ?: state.sessions.first())
+            }
         }
         d.btnDrawerSettings.setOnClickListener {
             binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -546,25 +558,25 @@ class MainActivity : AppCompatActivity() {
             binding.drawerLayout.closeDrawer(GravityCompat.START)
         }?.let { d.drawerCoreList.addView(it) }
 
-        d.drawerFinanceList.removeAllViews()
-        for (kind in ToolKind.entries.filter { it.category == "FINANCE" }) {
-            toolItem(kind.title, kind.subtitle) {
-                binding.drawerLayout.closeDrawer(GravityCompat.START)
-                ToolsAndSheets.showToolDialog(this, kind) { result ->
-                    activePane().appendToken(result)
-                }
-            }?.let { d.drawerFinanceList.addView(it) }
+        fun populateTools(container: LinearLayout, category: ToolCategory) {
+            container.removeAllViews()
+            for (kind in ToolKind.entries.filter { it.category == category }) {
+                toolItem("${kind.emoji}  ${kind.title}", kind.subtitle) {
+                    binding.drawerLayout.closeDrawer(GravityCompat.START)
+                    ToolsAndSheets.showToolDialog(
+                        ctx = this,
+                        kind = kind,
+                        onSaveToHistory = { expr, res ->
+                            activeSession().rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expr, res))
+                            persistAndRefresh()
+                        },
+                        onInsertResult = { result -> activePane().insertValue(result) }
+                    )
+                }?.let { container.addView(it) }
+            }
         }
-
-        d.drawerConvertersList.removeAllViews()
-        for (kind in ToolKind.entries.filter { it.category == "CONVERTER" }) {
-            toolItem(kind.title, kind.subtitle) {
-                binding.drawerLayout.closeDrawer(GravityCompat.START)
-                ToolsAndSheets.showToolDialog(this, kind) { result ->
-                    activePane().appendToken(result)
-                }
-            }?.let { d.drawerConvertersList.addView(it) }
-        }
+        populateTools(d.drawerFinanceList, ToolCategory.FINANCE)
+        populateTools(d.drawerConvertersList, ToolCategory.CONVERTER)
     }
 
     // --- Sessions & Swipe Switching ---
@@ -583,9 +595,15 @@ class MainActivity : AppCompatActivity() {
         bindAll()
     }
 
+    private fun nextUniqueSessionName(): String {
+        val existing = state.sessions.map { it.name }.toSet()
+        var n = 1
+        while ("Calc $n" in existing) n++
+        return "Calc $n"
+    }
+
     private fun addNewSession(bindToSecondary: Boolean = false) {
-        val nextIndex = state.sessions.size + 1
-        val newSession = CalculatorSession(id = UUID.randomUUID().toString(), name = "Calc $nextIndex")
+        val newSession = CalculatorSession(id = UUID.randomUUID().toString(), name = nextUniqueSessionName())
         state.sessions.add(newSession)
         if (bindToSecondary || (isDualEnabled() && activePaneIsSecondary)) {
             state.secondarySessionId = newSession.id
@@ -738,6 +756,27 @@ class MainActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun resetVariablesAndInput() {
+        AlertDialog.Builder(this)
+            .setTitle("Reset Variables & Input?")
+            .setMessage("This will clear all saved variables and current inputs. Your calculation history will be kept.")
+            .setPositiveButton("Reset") { _, _ ->
+                state.variables.clear()
+                state.variables.putAll(CalculatorStorage.defaultVariableSlots())
+                state.variableNotes.clear()
+                isStoreMode = false
+                for (s in state.sessions) {
+                    s.currentInput = ""
+                    s.justEvaluated = false
+                }
+                storage.save(state)
+                bindAll()
+                Toast.makeText(this, "Variables & input reset (history kept)", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
     private fun toggleStoreMode() {
         if (!isStoreMode && activePane().currentValueForStore() == null) {
             Toast.makeText(this, "Calculate a number first to save", Toast.LENGTH_SHORT).show()
@@ -812,8 +851,17 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setPositiveButton("Save") { _, _ ->
                 val clean = input.text.toString().trim().replace(Regex("[^A-Za-z0-9_]"), "")
+                val reserved = setOf("sin", "cos", "tan", "log", "ln", "sqrt", "pi", "e")
                 if (clean.isEmpty() || !clean.first().isLetter()) {
                     Toast.makeText(this, "Name must start with a letter", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (clean.lowercase() in reserved) {
+                    Toast.makeText(this, "'$clean' is a reserved math name", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                if (state.variables.keys.any { it.equals(clean, ignoreCase = true) }) {
+                    Toast.makeText(this, "Variable '$clean' already exists", Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 state.variables[clean] = currentVal ?: ""
@@ -888,15 +936,22 @@ class MainActivity : AppCompatActivity() {
                         .setNegativeButton("Cancel", null)
                         .show()
                 } else if (which == 1 && state.sessions.size > 1) {
-                    state.sessions.removeAll { it.id == session.id }
-                    if (state.primarySessionId == session.id) {
-                        state.primarySessionId = state.sessions.first().id
-                    }
-                    if (state.secondarySessionId == session.id) {
-                        state.secondarySessionId = state.sessions.getOrElse(1) { state.sessions.first() }.id
-                    }
-                    storage.save(state)
-                    bindAll()
+                    AlertDialog.Builder(this)
+                        .setTitle("Close ${session.name}?")
+                        .setMessage("This will delete all ${session.rows.size} history rows in ${session.name}.")
+                        .setPositiveButton("Close") { _, _ ->
+                            state.sessions.removeAll { it.id == session.id }
+                            if (state.primarySessionId == session.id) {
+                                state.primarySessionId = state.sessions.first().id
+                            }
+                            if (state.secondarySessionId == session.id) {
+                                state.secondarySessionId = state.sessions.getOrElse(1) { state.sessions.first() }.id
+                            }
+                            storage.save(state)
+                            bindAll()
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
                 }
             }
             .show()
@@ -946,6 +1001,9 @@ class MainActivity : AppCompatActivity() {
                         val dy = ev.rawY - swipeStartY
                         val thresholdPx = 48 * resources.displayMetrics.density
                         if (abs(dx) > thresholdPx && abs(dx) > abs(dy) * 1.35f) {
+                            val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+                            super.dispatchTouchEvent(cancel)
+                            cancel.recycle()
                             cycleActiveSession(if (dx < 0) 1 else -1)
                             return true
                         }
@@ -960,7 +1018,9 @@ class MainActivity : AppCompatActivity() {
     // --- Keyboard & Gamepad Support ---
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && currentFocus !is EditText) {
+        val focused = currentFocus
+        val allowCalcKeys = focused !is EditText || focused.id == R.id.tvExpression
+        if (event.action == KeyEvent.ACTION_DOWN && allowCalcKeys) {
             val keyCode = event.keyCode
             if (handleGamepadButton(keyCode)) return true
             if (handleHardwareKeyboard(event)) return true
@@ -1113,7 +1173,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupBannerAd() {
         try {
-            MobileAds.initialize(this) {}
+            if (!adsInitialized) {
+                adsInitialized = true
+                MobileAds.initialize(applicationContext) {}
+            }
             val banner = AdView(this).apply {
                 adUnitId = getString(R.string.admob_banner_unit_id)
                 setAdSize(
@@ -1138,5 +1201,10 @@ class MainActivity : AppCompatActivity() {
         } catch (_: Throwable) {
             // Keep calculator usable even if Play Services / Ads fails to initialize
         }
+    }
+
+    companion object {
+        @Volatile
+        private var adsInitialized = false
     }
 }

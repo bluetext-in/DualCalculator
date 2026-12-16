@@ -21,11 +21,6 @@
             android:text="C" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/sBtnParen"
-            style="@style/CalcKey.Op"
-            android:text="( )" />
-
-        <com.google.android.material.button.MaterialButton
             android:id="@+id/sBtnPercent"
             style="@style/CalcKey.Op"
             android:text="%" />
@@ -34,6 +29,11 @@
             android:id="@+id/sBtnDivide"
             style="@style/CalcKey.Op"
             android:text="÷" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/sBtnBackspace"
+            style="@style/CalcKey.Action"
+            android:text="⌫" />
     </LinearLayout>
 
     <LinearLayout
@@ -124,9 +124,9 @@
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/sBtnBackspace"
-            style="@style/CalcKey.Action"
-            android:text="⌫" />
+            android:id="@+id/sBtnParen"
+            style="@style/CalcKey.Op"
+            android:text="( )" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/sBtn0"

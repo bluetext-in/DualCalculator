@@ -50,11 +50,7 @@ class CalculatorPaneController(
     )
 
     init {
-        binding.rvHistory.layoutManager = LinearLayoutManager(binding.root.context).apply {
-            stackFromEnd = true
-        }
-        binding.rvHistory.adapter = adapter
-
+        binding.tvExpression.showSoftInputOnFocus = false
         binding.paneRoot.setOnClickListener { onActivated() }
         binding.displayArea.setOnClickListener { onActivated() }
         binding.tvSessionName.setOnClickListener {
@@ -64,7 +60,7 @@ class CalculatorPaneController(
         binding.tvSessionSum.setOnClickListener {
             onActivated()
             val sumText = computeSessionSum() ?: return@setOnClickListener
-            appendToken(sumText)
+            insertValue(sumText)
         }
         binding.btnClearRows.setOnClickListener {
             onActivated()
@@ -203,9 +199,15 @@ class CalculatorPaneController(
         updatePreviewOnly(current)
     }
 
+    private fun cursorIndex(textLength: Int): Int {
+        val sel = binding.tvExpression.selectionStart
+        return if (sel in 0..textLength) sel else textLength
+    }
+
     fun appendToken(token: String) {
         val current = session ?: return
         val isOperator = token in setOf("+", "-", "×", "÷", "*", "/", "%", "^")
+        var newCursor = -1
 
         if (current.justEvaluated) {
             current.currentInput = if (isOperator) {
@@ -214,29 +216,51 @@ class CalculatorPaneController(
                 token
             }
             current.justEvaluated = false
+            newCursor = current.currentInput.length
         } else {
             val normalized = token.replace('*', '×').replace('/', '÷')
-            current.currentInput += normalized
+            if (current.currentInput.length + normalized.length <= 200) {
+                val idx = cursorIndex(current.currentInput.length)
+                current.currentInput = current.currentInput.substring(0, idx) +
+                    normalized +
+                    current.currentInput.substring(idx)
+                newCursor = idx + normalized.length
+            } else {
+                Toast.makeText(binding.root.context, "Max 200 characters", Toast.LENGTH_SHORT).show()
+                return
+            }
         }
-        refreshUi(scrollToBottom = false)
+        refreshUi(scrollToBottom = false, targetCursor = newCursor)
         onStateChanged()
     }
 
-    fun insertVariable(varName: String) {
+    fun insertValue(value: String) {
         val current = session ?: return
-        if (current.justEvaluated) {
-            current.currentInput = varName
+        if (current.justEvaluated || current.currentInput.isEmpty()) {
+            current.currentInput = value
             current.justEvaluated = false
-        } else {
-            val prev = current.currentInput.lastOrNull()
-            if (prev != null && (prev.isLetterOrDigit() || prev == '_' || prev == ')' || prev == '%')) {
-                current.currentInput += "×$varName"
-            } else {
-                current.currentInput += varName
-            }
+            refreshUi(scrollToBottom = false, targetCursor = value.length)
+            onStateChanged()
+            return
         }
-        refreshUi(scrollToBottom = false)
-        onStateChanged()
+        val idx = cursorIndex(current.currentInput.length)
+        val prev = if (idx > 0) current.currentInput[idx - 1] else null
+        val toInsert = if (prev != null && (prev.isLetterOrDigit() || prev == '_' || prev == ')' || prev == '%')) {
+            "×$value"
+        } else {
+            value
+        }
+        if (current.currentInput.length + toInsert.length <= 200) {
+            current.currentInput = current.currentInput.substring(0, idx) +
+                toInsert +
+                current.currentInput.substring(idx)
+            refreshUi(scrollToBottom = false, targetCursor = idx + toInsert.length)
+            onStateChanged()
+        }
+    }
+
+    fun insertVariable(varName: String) {
+        insertValue(varName)
     }
 
     fun insertSmartParen() {
@@ -244,29 +268,36 @@ class CalculatorPaneController(
         if (current.justEvaluated) {
             current.currentInput = "("
             current.justEvaluated = false
-            refreshUi(scrollToBottom = false)
+            refreshUi(scrollToBottom = false, targetCursor = 1)
             onStateChanged()
             return
         }
-        val text = current.currentInput
-        val openCount = text.count { it == '(' }
-        val closeCount = text.count { it == ')' }
-        val last = text.trimEnd().lastOrNull()
+        val idx = cursorIndex(current.currentInput.length)
+        val before = current.currentInput.substring(0, idx)
+        val openCount = before.count { it == '(' }
+        val closeCount = before.count { it == ')' }
+        val last = before.trimEnd().lastOrNull()
         val canClose = openCount > closeCount &&
             last != null &&
             (last.isLetterOrDigit() || last == '_' || last == ')' || last == '%')
-        current.currentInput += if (canClose) ")" else "("
-        refreshUi(scrollToBottom = false)
-        onStateChanged()
+        val paren = if (canClose) ")" else "("
+        if (current.currentInput.length + 1 <= 200) {
+            current.currentInput = before + paren + current.currentInput.substring(idx)
+            refreshUi(scrollToBottom = false, targetCursor = idx + 1)
+            onStateChanged()
+        }
     }
 
     fun backspace() {
         val current = session ?: return
         if (current.currentInput.isNotEmpty()) {
-            current.currentInput = current.currentInput.dropLast(1)
-            current.justEvaluated = false
-            refreshUi(scrollToBottom = false)
-            onStateChanged()
+            val idx = cursorIndex(current.currentInput.length)
+            if (idx > 0) {
+                current.currentInput = current.currentInput.removeRange(idx - 1, idx)
+                current.justEvaluated = false
+                refreshUi(scrollToBottom = false, targetCursor = idx - 1)
+                onStateChanged()
+            }
         }
     }
 
@@ -338,7 +369,7 @@ class CalculatorPaneController(
         return ExpressionEvaluator.formatDecimal(total)
     }
 
-    private fun refreshUi(scrollToBottom: Boolean) {
+    private fun refreshUi(scrollToBottom: Boolean, targetCursor: Int = -1) {
         val current = session ?: return
         binding.tvSessionName.text = current.name
 
@@ -351,16 +382,42 @@ class CalculatorPaneController(
         }
 
         binding.btnClearRows.visibility = if (current.rows.isNotEmpty()) View.VISIBLE else View.GONE
-        adapter.submitList(current.rows.toList())
-        if (scrollToBottom && current.rows.isNotEmpty()) {
-            binding.rvHistory.scrollToPosition(current.rows.size - 1)
-        }
 
-        binding.tvExpression.text = current.currentInput
+        val len = current.currentInput.length
+        binding.tvExpression.textSize = when {
+            len <= 10 -> 48f
+            len <= 22 -> 36f
+            else -> 28f
+        }
+        binding.tvExpression.setText(colorizeExpression(current.currentInput))
+        val safeCursor = if (targetCursor in 0..len) targetCursor else len
+        binding.tvExpression.setSelection(safeCursor)
         binding.svExpression.post {
-            binding.svExpression.fullScroll(View.FOCUS_RIGHT)
+            binding.svExpression.fullScroll(View.FOCUS_DOWN)
         }
         updatePreviewOnly(current)
+    }
+
+    private fun colorizeExpression(expr: String): CharSequence {
+        if (expr.isEmpty()) return ""
+        val sb = android.text.SpannableStringBuilder(expr)
+        for (i in expr.indices) {
+            val color = when (expr[i]) {
+                '+' -> 0xFF0F766E.toInt()
+                '-', '−' -> 0xFFC5221F.toInt()
+                '×', '*' -> 0xFF1A73E8.toInt()
+                '÷', '/' -> 0xFFB06000.toInt()
+                '%', '(', ')' -> 0xFF7B1FA2.toInt()
+                else -> continue
+            }
+            sb.setSpan(
+                android.text.style.ForegroundColorSpan(color),
+                i,
+                i + 1,
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+        return sb
     }
 
     private fun updatePreviewOnly(current: CalculatorSession) {

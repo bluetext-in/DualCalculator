@@ -14,7 +14,7 @@ data class CalculatorSession(
 )
 
 data class AppSettings(
-    var themeMode: String = "system", // "light", "dark", "system"
+    var themeMode: String = "light", // "light", "dark", "system"
     var accentTheme: String = "teal", // "teal", "indigo", "emerald", "amber", "slate"
     var largeKeypad: Boolean = false,
     var highContrastFocus: Boolean = true,

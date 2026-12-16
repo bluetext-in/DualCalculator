@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
@@ -35,21 +36,31 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.pow
 
-enum class ToolKind(val title: String, val subtitle: String, val category: String) {
-    GST("GST, Tax & Margin", "Add/remove GST & retail markup", "FINANCE"),
-    EMI("Loan & EMI", "Monthly EMI & total interest", "FINANCE"),
-    MORTGAGE("Mortgage", "Down payment & amortization", "FINANCE"),
-    INTEREST("Simple & Compound Interest", "Principal, rate & tenure", "FINANCE"),
-    DISCOUNT("Discount & Percentage", "Final price & savings", "FINANCE"),
-    CURRENCY("Currency Converter", "INR, USD, EUR, GBP, AED", "CONVERTER"),
-    UNIT("Unit Converter", "Weight, length, volume & area", "CONVERTER"),
-    DATE_AGE("Date & Age", "Days between dates", "CONVERTER"),
-    TIP("Tip & Bill Splitter", "Split totals per person", "CONVERTER"),
-    PROFIT_MARGIN("Profit & Margin", "Cost vs selling price & markup", "FINANCE"),
-    UNIT_PRICE("Unit Price", "Compare price per kg/L/piece", "FINANCE"),
-    SALARY("Salary & Hourly Pay", "Daily/monthly pay calculator", "FINANCE"),
-    FUEL_COST("Fuel Cost", "Trip distance, mileage & cost", "CONVERTER"),
-    BMI("BMI Calculator", "Body Mass Index & category", "CONVERTER")
+enum class ToolCategory { FINANCE, CONVERTER }
+
+enum class ToolKind(val emoji: String, val title: String, val subtitle: String, val category: ToolCategory) {
+    GST("🧾", "GST, Tax & Margin", "Add/remove GST & retail markup", ToolCategory.FINANCE),
+    EMI("🏦", "Loan & EMI", "Monthly EMI & total interest", ToolCategory.FINANCE),
+    MORTGAGE("🏠", "Mortgage", "Down payment & amortization", ToolCategory.FINANCE),
+    INTEREST("📈", "Simple & Compound Interest", "Principal, rate & tenure", ToolCategory.FINANCE),
+    DISCOUNT("🏷️", "Discount & Percentage", "Final price & savings", ToolCategory.FINANCE),
+    CURRENCY("💱", "Currency Converter", "INR, USD, EUR, GBP, AED", ToolCategory.CONVERTER),
+    UNIT("📏", "Unit Converter", "Weight, length, volume & area", ToolCategory.CONVERTER),
+    DATE_AGE("📅", "Date & Age", "Days between dates", ToolCategory.CONVERTER),
+    TIP("🍽️", "Tip & Bill Splitter", "Split totals per person", ToolCategory.CONVERTER),
+    PROFIT_MARGIN("💰", "Profit & Margin", "Cost vs selling price & markup", ToolCategory.FINANCE),
+    UNIT_PRICE("🛒", "Unit Price", "Compare price per kg/L/piece", ToolCategory.FINANCE),
+    SALARY("💼", "Salary & Hourly Pay", "Daily/monthly pay calculator", ToolCategory.FINANCE),
+    FUEL_COST("⛽", "Fuel Cost", "Trip distance, mileage & cost", ToolCategory.CONVERTER),
+    BMI("⚖️", "BMI Calculator", "Body Mass Index & category", ToolCategory.CONVERTER),
+    SIP("📊", "SIP Calculator", "Monthly mutual fund future value", ToolCategory.FINANCE),
+    ROI("💹", "ROI Calculator", "Return on investment %", ToolCategory.FINANCE),
+    INFLATION("🎈", "Inflation Calculator", "Future purchasing power", ToolCategory.FINANCE),
+    CREDIT_CARD("💳", "Credit Card Payoff", "Months to pay off balance", ToolCategory.FINANCE),
+    BMR_TDEE("🔥", "BMR & TDEE", "Daily resting & active calories", ToolCategory.CONVERTER),
+    ELECTRICITY("⚡", "Electricity Bill", "Watts, hours & tariff cost", ToolCategory.CONVERTER),
+    QUADRATIC("📐", "Quadratic Solver", "Solve ax² + bx + c = 0", ToolCategory.CONVERTER),
+    ASPECT_RATIO("🖥️", "Aspect Ratio", "Simplify width × height ratio", ToolCategory.CONVERTER)
 }
 
 object ToolsAndSheets {
@@ -361,21 +372,31 @@ object ToolsAndSheets {
 
     // --- 2. History & Export Dialog ---
 
-    fun showHistoryDialog(ctx: Context, state: AppState) {
+    fun showHistoryDialog(ctx: Context, state: AppState, onHistoryChanged: () -> Unit = {}) {
         val root = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(ctx, 16), dp(ctx, 8), dp(ctx, 16), dp(ctx, 8))
         }
 
-        var totalRows = 0
-        var combinedSum = BigDecimal.ZERO
-        for (s in state.sessions) {
-            totalRows += s.rows.size
-            for (r in s.rows) {
-                r.result.toBigDecimalOrNull()?.let { combinedSum = combinedSum.add(it) }
+        val tvStatCombined = TextView(ctx)
+        val tvStatSessions = TextView(ctx)
+        val tvStatRows = TextView(ctx)
+
+        fun updateSummaryStats(): String {
+            var totalRows = 0
+            var combinedSum = BigDecimal.ZERO
+            for (s in state.sessions) {
+                totalRows += s.rows.size
+                for (r in s.rows) {
+                    r.result.toBigDecimalOrNull()?.let { combinedSum = combinedSum.add(it) }
+                }
             }
+            val combinedStr = ExpressionEvaluator.formatDecimal(combinedSum)
+            tvStatCombined.text = combinedStr
+            tvStatSessions.text = state.sessions.size.toString()
+            tvStatRows.text = totalRows.toString()
+            return combinedStr
         }
-        val combinedStr = ExpressionEvaluator.formatDecimal(combinedSum)
 
         // Summary Row
         val summaryRow = LinearLayout(ctx).apply {
@@ -385,7 +406,7 @@ object ToolsAndSheets {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(ctx, 10) }
         }
-        fun statCard(label: String, value: String): LinearLayout = LinearLayout(ctx).apply {
+        fun statCard(label: String, valueView: TextView): LinearLayout = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setBackgroundResource(R.drawable.bg_scallop_badge)
@@ -398,16 +419,16 @@ object ToolsAndSheets {
                 textSize = 11f
                 setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
             })
-            addView(TextView(ctx).apply {
-                text = value
+            valueView.apply {
                 textSize = 16f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
-            })
+            }
+            addView(valueView)
         }
-        summaryRow.addView(statCard("Combined Σ", combinedStr))
-        summaryRow.addView(statCard("Sessions", state.sessions.size.toString()))
-        summaryRow.addView(statCard("Rows", totalRows.toString()))
+        summaryRow.addView(statCard("Combined Σ", tvStatCombined))
+        summaryRow.addView(statCard("Sessions", tvStatSessions))
+        summaryRow.addView(statCard("Rows", tvStatRows))
         root.addView(summaryRow)
 
         var selectedSessionId: String? = null
@@ -426,7 +447,10 @@ object ToolsAndSheets {
         listScroll.addView(listContainer)
         root.addView(listScroll)
 
+        val selectedRows = mutableSetOf<Pair<String, Int>>()
+
         fun renderFiltered() {
+            updateSummaryStats()
             filterRow.removeAllViews()
             val items = listOf<Pair<String?, String>>(null to "All Sessions") + state.sessions.map { it.id to it.name }
             for ((sid, label) in items) {
@@ -448,6 +472,7 @@ object ToolsAndSheets {
                     }
                     setOnClickListener {
                         selectedSessionId = sid
+                        selectedRows.clear()
                         renderFiltered()
                     }
                 })
@@ -482,24 +507,89 @@ object ToolsAndSheets {
                 })
                 card.addView(hdr)
 
-                for (r in s.rows) {
+                for ((idx, r) in s.rows.withIndex()) {
+                    val key = s.id to idx
                     val line = LinearLayout(ctx).apply {
                         orientation = LinearLayout.HORIZONTAL
-                        setPadding(0, dp(ctx, 3), 0, 0)
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(0, dp(ctx, 4), 0, dp(ctx, 2))
                     }
-                    line.addView(TextView(ctx).apply {
+                    val cb = CheckBox(ctx).apply {
+                        isChecked = key in selectedRows
+                        setOnCheckedChangeListener { _, checked ->
+                            if (checked) selectedRows.add(key) else selectedRows.remove(key)
+                        }
+                    }
+                    line.addView(cb)
+
+                    val textCol = LinearLayout(ctx).apply {
+                        orientation = LinearLayout.VERTICAL
+                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    }
+                    textCol.addView(TextView(ctx).apply {
                         text = r.expression
                         textSize = 13f
                         typeface = Typeface.MONOSPACE
                         setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
-                        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                     })
-                    line.addView(TextView(ctx).apply {
+                    textCol.addView(TextView(ctx).apply {
                         text = "= ${r.result}"
-                        textSize = 13f
+                        textSize = 14f
                         setTypeface(null, Typeface.BOLD)
                         setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
                     })
+                    line.addView(textCol)
+
+                    // Edit button
+                    line.addView(TextView(ctx).apply {
+                        text = "✎"
+                        contentDescription = "Edit row"
+                        isFocusable = true
+                        isClickable = true
+                        textSize = 15f
+                        setTextColor(ContextCompat.getColor(ctx, R.color.brand_primary))
+                        setPadding(dp(ctx, 10), dp(ctx, 6), dp(ctx, 10), dp(ctx, 6))
+                        setOnClickListener {
+                            val et = EditText(ctx).apply { setText(r.expression) }
+                            AlertDialog.Builder(ctx)
+                                .setTitle("Edit Row")
+                                .setView(et)
+                                .setPositiveButton("Save") { _, _ ->
+                                    val newExpr = et.text.toString().trim()
+                                    val numVars = state.variables.mapNotNull { (k, v) ->
+                                        v.toBigDecimalOrNull()?.let { k to it }
+                                    }.toMap()
+                                    val eval = ExpressionEvaluator.evaluate(newExpr, numVars)
+                                    if (eval is ExpressionEvaluator.EvalResult.Success) {
+                                        s.rows[idx] = `in`.bluetext.dualcalculator.model.CalculationRow(newExpr, eval.formatted)
+                                        onHistoryChanged()
+                                        renderFiltered()
+                                    } else {
+                                        Toast.makeText(ctx, "Invalid expression", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                .setNegativeButton("Cancel", null)
+                                .show()
+                        }
+                    })
+
+                    // Delete single row button
+                    line.addView(TextView(ctx).apply {
+                        text = "✕"
+                        contentDescription = "Delete row"
+                        isFocusable = true
+                        isClickable = true
+                        textSize = 14f
+                        setTextColor(ContextCompat.getColor(ctx, R.color.text_error))
+                        setPadding(dp(ctx, 10), dp(ctx, 6), dp(ctx, 6), dp(ctx, 6))
+                        setOnClickListener {
+                            s.rows.removeAt(idx)
+                            selectedRows.clear()
+                            onHistoryChanged()
+                            renderFiltered()
+                        }
+                    })
+
                     card.addView(line)
                 }
                 listContainer.addView(card)
@@ -516,21 +606,28 @@ object ToolsAndSheets {
         }
         renderFiltered()
 
+        fun csvEscape(s: String): String = "\"${s.replace("\"", "\"\"")}\""
+
         fun buildExportText(csv: Boolean): String {
+            val useSelected = selectedRows.isNotEmpty()
+            val combinedStr = updateSummaryStats()
             val sb = StringBuilder()
             if (csv) {
                 sb.appendLine("Session,Expression,Result")
                 for (s in state.sessions) {
-                    for (r in s.rows) {
-                        sb.appendLine("\"${s.name}\",\"${r.expression}\",\"${r.result}\"")
+                    for ((idx, r) in s.rows.withIndex()) {
+                        if (!useSelected || (s.id to idx) in selectedRows) {
+                            sb.appendLine("${csvEscape(s.name)},${csvEscape(r.expression)},${csvEscape(r.result)}")
+                        }
                     }
                 }
             } else {
                 sb.appendLine("DualCalculator Receipt (Combined Σ = $combinedStr)")
                 for (s in state.sessions) {
-                    if (s.rows.isEmpty()) continue
+                    val matching = s.rows.withIndex().filter { (idx, _) -> !useSelected || (s.id to idx) in selectedRows }
+                    if (matching.isEmpty()) continue
                     sb.appendLine("\n[${s.name}]")
-                    for (r in s.rows) {
+                    for ((_, r) in matching) {
                         sb.appendLine("  ${r.expression} = ${r.result}")
                     }
                 }
@@ -564,6 +661,27 @@ object ToolsAndSheets {
             setPadding(dp(ctx, 16), dp(ctx, 10), dp(ctx, 16), 0)
         }
         btnRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "Delete Sel"
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_error))
+            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 6) }
+            setOnClickListener {
+                if (selectedRows.isEmpty()) {
+                    Toast.makeText(ctx, "Select rows to delete", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
+                for (s in state.sessions) {
+                    val toRemove = selectedRows.filter { it.first == s.id }.map { it.second }.sortedDescending()
+                    for (idx in toRemove) {
+                        if (idx in s.rows.indices) s.rows.removeAt(idx)
+                    }
+                }
+                selectedRows.clear()
+                onHistoryChanged()
+                renderFiltered()
+            }
+        })
+        btnRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "Export CSV"
             textSize = 12f
             layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 6) }
@@ -572,16 +690,6 @@ object ToolsAndSheets {
                 val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 clipboard.setPrimaryClip(ClipData.newPlainText("DualCalculator CSV", csv))
                 Toast.makeText(ctx, "CSV copied to clipboard", Toast.LENGTH_SHORT).show()
-            }
-        })
-        btnRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = "Copy All Σ"
-            textSize = 12f
-            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 6) }
-            setOnClickListener {
-                val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                clipboard.setPrimaryClip(ClipData.newPlainText("Totals", buildExportText(csv = false)))
-                Toast.makeText(ctx, "Receipt copied", Toast.LENGTH_SHORT).show()
             }
         })
         btnRow.addView(MaterialButton(ctx).apply {
@@ -672,9 +780,10 @@ object ToolsAndSheets {
         controlsCard.addView(sectionLabel(ctx, "KEYBOARD & JOYSTICK CONTROLS"))
         val shortcuts = listOf(
             "Swipe Pane" to "Switch Session",
-            "Switch Pane" to "L1 / R1 or Alt+◀/▶",
+            "Switch Pane" to "L1 / R1 or Alt/Ctrl+◀/▶",
             "Store Var" to "Ctrl + S",
-            "Evaluate" to "Enter / Gamepad X",
+            "Clear Rows" to "Ctrl + L",
+            "Evaluate" to "Enter / Gamepad A or X",
             "New Session" to "Ctrl + N"
         )
         for ((k, v) in shortcuts) {
@@ -707,6 +816,7 @@ object ToolsAndSheets {
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = dp(ctx, 8) }
         }
+        lateinit var settingsDialog: AlertDialog
         val activeAccent = ThemePalette.get(ctx, state.settings.accentTheme)
         for ((mode, label) in listOf("light" to "Light", "dark" to "Dark", "system" to "System")) {
             val selected = state.settings.themeMode == mode
@@ -723,6 +833,7 @@ object ToolsAndSheets {
                 setOnClickListener {
                     state.settings.themeMode = mode
                     onSettingsUpdated()
+                    settingsDialog.dismiss()
                     AppCompatDelegate.setDefaultNightMode(
                         when (mode) {
                             "light" -> AppCompatDelegate.MODE_NIGHT_NO
@@ -785,11 +896,12 @@ object ToolsAndSheets {
         body.addView(appearanceCard)
 
         root.addView(body)
-        AlertDialog.Builder(ctx)
+        settingsDialog = AlertDialog.Builder(ctx)
             .setTitle("Settings & Accessibility")
             .setView(root)
             .setPositiveButton("Done", null)
-            .show()
+            .create()
+        settingsDialog.show()
     }
 
     // --- 4. Interactive Finance & Converter Tools ---
@@ -797,6 +909,7 @@ object ToolsAndSheets {
     fun showToolDialog(
         ctx: Context,
         kind: ToolKind,
+        onSaveToHistory: (String, String) -> Unit = { _, _ -> },
         onInsertResult: (String) -> Unit
     ) {
         val root = LinearLayout(ctx).apply {
@@ -984,13 +1097,16 @@ object ToolsAndSheets {
                 bindChange(etVal) { calc() }
             }
             ToolKind.DATE_AGE -> {
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+                val fmtDate = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+                    isLenient = false
+                    timeZone = java.util.TimeZone.getTimeZone("UTC")
+                }
+                val today = fmtDate.format(Date())
                 val etFrom = EditText(ctx).apply { hint = "Start (YYYY-MM-DD)"; setText("2026-01-01") }
                 val etTo = EditText(ctx).apply { hint = "End (YYYY-MM-DD)"; setText(today) }
                 root.addView(etFrom)
                 root.addView(etTo)
                 bindChange(etFrom, etTo) {
-                    val fmtDate = SimpleDateFormat("yyyy-MM-dd", Locale.US)
                     try {
                         val d1 = fmtDate.parse(etFrom.text.toString().trim())
                         val d2 = fmtDate.parse(etTo.text.toString().trim())
@@ -999,9 +1115,14 @@ object ToolsAndSheets {
                             insertValue = days.toString()
                             resultView.text = "$days days"
                             detailView.text = "${days / 7} weeks · ~${fmt(days / 30.4375)} months"
+                        } else {
+                            insertValue = ""
+                            resultView.text = "Invalid date"
+                            detailView.text = ""
                         }
                     } catch (_: Exception) {
-                        resultView.text = "Enter YYYY-MM-DD"
+                        insertValue = ""
+                        resultView.text = "Enter valid YYYY-MM-DD"
                         detailView.text = ""
                     }
                 }
@@ -1106,6 +1227,140 @@ object ToolsAndSheets {
                     detailView.text = "Normal range: 18.5 – 24.9"
                 }
             }
+            ToolKind.SIP -> {
+                val etP = numInput("Monthly SIP", "5000")
+                val etR = numInput("Annual Return %", "12")
+                val etY = numInput("Years", "10")
+                root.addView(etP); root.addView(etR); root.addView(etY)
+                bindChange(etP, etR, etY) {
+                    val p = etP.text.toString().toDoubleOrNull() ?: 0.0
+                    val i = (etR.text.toString().toDoubleOrNull() ?: 0.0) / 1200.0
+                    val n = ((etY.text.toString().toDoubleOrNull() ?: 1.0) * 12.0).coerceAtLeast(1.0)
+                    val fv = if (i == 0.0) p * n else p * (((1 + i).pow(n) - 1) / i) * (1 + i)
+                    val invested = p * n
+                    insertValue = fmt(fv)
+                    resultView.text = "Future Value: $insertValue"
+                    detailView.text = "Invested: ${fmt(invested)}  |  Gain: ${fmt(fv - invested)}"
+                }
+            }
+            ToolKind.ROI -> {
+                val etCost = numInput("Cost / Invested", "10000")
+                val etVal = numInput("Current Value", "13500")
+                root.addView(etCost); root.addView(etVal)
+                bindChange(etCost, etVal) {
+                    val c = etCost.text.toString().toDoubleOrNull() ?: 0.0
+                    val v = etVal.text.toString().toDoubleOrNull() ?: 0.0
+                    val roi = if (c != 0.0) (v - c) / c * 100.0 else 0.0
+                    insertValue = fmt(roi)
+                    resultView.text = "ROI: $insertValue%"
+                    detailView.text = "Net Profit: ${fmt(v - c)}"
+                }
+            }
+            ToolKind.INFLATION -> {
+                val etAmt = numInput("Present Amount", "100000")
+                val etRate = numInput("Inflation Rate %", "6")
+                val etY = numInput("Years", "10")
+                root.addView(etAmt); root.addView(etRate); root.addView(etY)
+                bindChange(etAmt, etRate, etY) {
+                    val a = etAmt.text.toString().toDoubleOrNull() ?: 0.0
+                    val r = (etRate.text.toString().toDoubleOrNull() ?: 0.0) / 100.0
+                    val y = etY.text.toString().toDoubleOrNull() ?: 0.0
+                    val fv = a * (1 + r).pow(y)
+                    insertValue = fmt(fv)
+                    resultView.text = "Future Cost: $insertValue"
+                    detailView.text = "Equivalent to ${fmt(a)} today"
+                }
+            }
+            ToolKind.CREDIT_CARD -> {
+                val etB = numInput("Card Balance", "50000")
+                val etR = numInput("Annual APR %", "36")
+                val etM = numInput("Monthly Payment", "3000")
+                root.addView(etB); root.addView(etR); root.addView(etM)
+                bindChange(etB, etR, etM) {
+                    val b = etB.text.toString().toDoubleOrNull() ?: 0.0
+                    val r = (etR.text.toString().toDoubleOrNull() ?: 0.0) / 1200.0
+                    val m = etM.text.toString().toDoubleOrNull() ?: 0.0
+                    if (m <= b * r) {
+                        insertValue = ""
+                        resultView.text = "Payment too low"
+                        detailView.text = "Must exceed monthly interest (${fmt(b * r)})"
+                    } else {
+                        val months = if (r == 0.0) b / m else -kotlin.math.ln(1 - (b * r) / m) / kotlin.math.ln(1 + r)
+                        insertValue = fmt(kotlin.math.ceil(months))
+                        resultView.text = "$insertValue months"
+                        detailView.text = "Total Paid: ${fmt(months * m)}"
+                    }
+                }
+            }
+            ToolKind.BMR_TDEE -> {
+                val etW = numInput("Weight (kg)", "70")
+                val etH = numInput("Height (cm)", "172")
+                val etAge = numInput("Age (years)", "28")
+                root.addView(etW); root.addView(etH); root.addView(etAge)
+                bindChange(etW, etH, etAge) {
+                    val w = etW.text.toString().toDoubleOrNull() ?: 0.0
+                    val h = etH.text.toString().toDoubleOrNull() ?: 0.0
+                    val age = etAge.text.toString().toDoubleOrNull() ?: 0.0
+                    val bmr = 10 * w + 6.25 * h - 5 * age + 5
+                    val tdee = bmr * 1.55
+                    insertValue = fmt(tdee)
+                    resultView.text = "TDEE: $insertValue kcal"
+                    detailView.text = "BMR (resting): ${fmt(bmr)} kcal/day"
+                }
+            }
+            ToolKind.ELECTRICITY -> {
+                val etW = numInput("Watts (W)", "1500")
+                val etH = numInput("Hours / Day", "5")
+                val etRate = numInput("Rate / kWh", "8")
+                root.addView(etW); root.addView(etH); root.addView(etRate)
+                bindChange(etW, etH, etRate) {
+                    val w = etW.text.toString().toDoubleOrNull() ?: 0.0
+                    val h = etH.text.toString().toDoubleOrNull() ?: 0.0
+                    val r = etRate.text.toString().toDoubleOrNull() ?: 0.0
+                    val kwhMonth = (w * h / 1000.0) * 30.0
+                    val cost = kwhMonth * r
+                    insertValue = fmt(cost)
+                    resultView.text = "Monthly Bill: $insertValue"
+                    detailView.text = "${fmt(kwhMonth)} kWh / month"
+                }
+            }
+            ToolKind.QUADRATIC -> {
+                val etA = numInput("a", "1")
+                val etB = numInput("b", "-5")
+                val etC = numInput("c", "6")
+                root.addView(etA); root.addView(etB); root.addView(etC)
+                bindChange(etA, etB, etC) {
+                    val a = etA.text.toString().toDoubleOrNull() ?: 0.0
+                    val b = etB.text.toString().toDoubleOrNull() ?: 0.0
+                    val c = etC.text.toString().toDoubleOrNull() ?: 0.0
+                    val d = b * b - 4 * a * c
+                    if (a == 0.0 || d < 0) {
+                        insertValue = ""
+                        resultView.text = if (a == 0.0) "a cannot be 0" else "No real roots"
+                        detailView.text = "Discriminant: ${fmt(d)}"
+                    } else {
+                        val x1 = (-b + kotlin.math.sqrt(d)) / (2 * a)
+                        val x2 = (-b - kotlin.math.sqrt(d)) / (2 * a)
+                        insertValue = fmt(x1)
+                        resultView.text = "x₁ = ${fmt(x1)}, x₂ = ${fmt(x2)}"
+                        detailView.text = "Discriminant: ${fmt(d)}"
+                    }
+                }
+            }
+            ToolKind.ASPECT_RATIO -> {
+                val etW = numInput("Width (px)", "1920")
+                val etH = numInput("Height (px)", "1080")
+                root.addView(etW); root.addView(etH)
+                bindChange(etW, etH) {
+                    val w = (etW.text.toString().toIntOrNull() ?: 0).coerceAtLeast(1)
+                    val h = (etH.text.toString().toIntOrNull() ?: 0).coerceAtLeast(1)
+                    fun gcd(x: Int, y: Int): Int = if (y == 0) x else gcd(y, x % y)
+                    val g = gcd(w, h)
+                    insertValue = "${w / g}:${h / g}"
+                    resultView.text = "Ratio: $insertValue"
+                    detailView.text = "${w}×${h} (GCD $g)"
+                }
+            }
         }
 
         val heroCard = LinearLayout(ctx).apply {
@@ -1131,16 +1386,33 @@ object ToolsAndSheets {
             setBackgroundResource(R.drawable.bg_pane_inactive)
             layoutParams = LinearLayout.LayoutParams(dp(ctx, 36), dp(ctx, 4)).apply {
                 gravity = Gravity.CENTER_HORIZONTAL
-                bottomMargin = dp(ctx, 8)
+                bottomMargin = dp(ctx, 10)
             }
         })
-        sheetWrap.addView(TextView(ctx).apply {
+        val hdrRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(ctx, 18), 0, dp(ctx, 18), dp(ctx, 6))
+        }
+        hdrRow.addView(TextView(ctx).apply {
+            text = kind.emoji
+            textSize = 28f
+            setPadding(0, 0, dp(ctx, 10), 0)
+        })
+        val titleCol = LinearLayout(ctx).apply { orientation = LinearLayout.VERTICAL }
+        titleCol.addView(TextView(ctx).apply {
             text = kind.title
             textSize = 20f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(ctx, R.color.text_primary))
-            setPadding(dp(ctx, 18), 0, dp(ctx, 18), dp(ctx, 4))
         })
+        titleCol.addView(TextView(ctx).apply {
+            text = kind.subtitle
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(ctx, R.color.text_secondary))
+        })
+        hdrRow.addView(titleCol)
+        sheetWrap.addView(hdrRow)
         sheetWrap.addView(root)
 
         val btnRow = LinearLayout(ctx).apply {
@@ -1149,11 +1421,21 @@ object ToolsAndSheets {
         }
         btnRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "Close"
-            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 8) }
+            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 6) }
             setOnClickListener { sheet.dismiss() }
         })
+        btnRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "Save History"
+            layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f).apply { marginEnd = dp(ctx, 6) }
+            setOnClickListener {
+                if (insertValue.isNotBlank()) {
+                    onSaveToHistory("${kind.emoji} ${kind.title}", insertValue)
+                    Toast.makeText(ctx, "Saved to Master History", Toast.LENGTH_SHORT).show()
+                }
+            }
+        })
         btnRow.addView(MaterialButton(ctx).apply {
-            text = "Insert to Calc"
+            text = "Insert"
             setBackgroundColor(ContextCompat.getColor(ctx, R.color.brand_primary))
             setTextColor(ContextCompat.getColor(ctx, R.color.brand_on_primary))
             layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 48), 1f)
@@ -1164,11 +1446,12 @@ object ToolsAndSheets {
         })
         sheetWrap.addView(btnRow)
         sheet.setContentView(sheetWrap)
+        sheet.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
         sheet.show()
     }
 
     private fun fmt(v: Double): String {
-        if (v.isNaN() || v.isInfinite()) return "0"
+        if (v.isNaN() || v.isInfinite()) return ""
         return ExpressionEvaluator.formatDecimal(BigDecimal.valueOf(v))
     }
 }

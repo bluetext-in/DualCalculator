@@ -60,7 +60,7 @@ class CalculatorStorage(context: Context) {
 
             val settingsJson = root.optJSONObject("settings") ?: JSONObject()
             val settings = AppSettings(
-                themeMode = settingsJson.optString("themeMode", "system"),
+                themeMode = settingsJson.optString("themeMode", "light"),
                 accentTheme = settingsJson.optString("accentTheme", "teal"),
                 largeKeypad = settingsJson.optBoolean("largeKeypad", false),
                 highContrastFocus = settingsJson.optBoolean("highContrastFocus", true),
