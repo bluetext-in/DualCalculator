@@ -406,7 +406,39 @@ class ToolActivity : AppCompatActivity() {
                 stepsCard.addView(col)
                 binding.breakdownContainer.addView(stepsCard)
             }
-            ToolTemplate.HEALTH, ToolTemplate.CONVERTER -> {
+            ToolTemplate.HEALTH -> {
+                val softBg = androidx.core.content.ContextCompat.getColor(this, R.color.var_chip_bg)
+                for ((k, v) in out.breakdown) {
+                    val statusCard = MaterialCardView(this).apply {
+                        radius = dp(16).toFloat()
+                        cardElevation = 0f
+                        strokeWidth = 0
+                        setCardBackgroundColor(softBg)
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { bottomMargin = dp(8) }
+                    }
+                    val row = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        setPadding(dp(16), dp(14), dp(16), dp(14))
+                    }
+                    row.addView(TextView(this).apply {
+                        text = k
+                        textSize = 14f
+                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    })
+                    row.addView(TextView(this).apply {
+                        text = v
+                        textSize = 15f
+                        setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    })
+                    statusCard.addView(row)
+                    binding.breakdownContainer.addView(statusCard)
+                }
+            }
+            ToolTemplate.CONVERTER -> {
                 for ((k, v) in out.breakdown) {
                     val rowCard = MaterialCardView(this).apply {
                         radius = dp(16).toFloat()
