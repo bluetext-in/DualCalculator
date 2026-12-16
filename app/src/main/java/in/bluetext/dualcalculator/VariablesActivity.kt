@@ -203,28 +203,35 @@ class VariablesActivity : AppCompatActivity() {
         }
         val et = EditText(this).apply {
             setText(current)
-            inputType = InputType.TYPE_CLASS_TEXT
-            hint = "Value or expression (e.g. 100*1.18)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
+            hint = getString(R.string.var_numeric_hint)
         }
         val etNote = EditText(this).apply {
             setText(state.variableNotes[key].orEmpty())
             inputType = InputType.TYPE_CLASS_TEXT
-            hint = "Note (optional)"
+            hint = getString(R.string.var_note_hint)
         }
         layout.addView(et)
         layout.addView(etNote)
-        MaterialAlertDialogBuilder(this)
-            .setTitle("Edit $key")
+        val dlg = MaterialAlertDialogBuilder(this)
+            .setTitle(getString(R.string.edit_var_title, key))
             .setView(layout)
-            .setPositiveButton("Save") { _, _ ->
-                val v = et.text.toString().trim()
-                val n = etNote.text.toString().trim()
-                if (v.isEmpty()) state.variables.remove(key) else state.variables[key] = v
-                if (n.isEmpty()) state.variableNotes.remove(key) else state.variableNotes[key] = n
-                saveAndRefresh()
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dlg.show()
+        dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val v = et.text.toString().trim()
+            if (v.isNotEmpty() && v.toDoubleOrNull() == null) {
+                Toast.makeText(this, R.string.var_invalid_number, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            val n = etNote.text.toString().trim()
+            if (v.isEmpty()) state.variables.remove(key) else state.variables[key] = v
+            if (n.isEmpty()) state.variableNotes.remove(key) else state.variableNotes[key] = n
+            saveAndRefresh()
+            dlg.dismiss()
+        }
     }
 
     private fun showAddVariableDialog() {
@@ -232,42 +239,47 @@ class VariablesActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(12), dp(20), 0)
         }
-        val etName = EditText(this).apply { hint = "Variable name (e.g. TAX, RATE)" }
+        val etName = EditText(this).apply { hint = getString(R.string.var_name_hint) }
         val etVal = EditText(this).apply {
-            hint = "Value or expression (e.g. 18 or 100*1.18)"
+            hint = getString(R.string.var_numeric_hint)
             setText(currentResult.orEmpty())
-            inputType = InputType.TYPE_CLASS_TEXT
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL or InputType.TYPE_NUMBER_FLAG_SIGNED
         }
         val etNote = EditText(this).apply {
-            hint = "Note (optional)"
+            hint = getString(R.string.var_note_hint)
             inputType = InputType.TYPE_CLASS_TEXT
         }
         layout.addView(etName)
         layout.addView(etVal)
         layout.addView(etNote)
 
-        MaterialAlertDialogBuilder(this)
-            .setTitle("New Variable")
+        val dlg = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.new_var_title)
             .setView(layout)
-            .setPositiveButton("Save") { _, _ ->
-                val name = etName.text.toString().trim()
-                val valStr = etVal.text.toString().trim()
-                val noteStr = etNote.text.toString().trim()
-                if (name.isEmpty() || !name[0].isLetter() || !name.all { it.isLetterOrDigit() || it == '_' }) {
-                    Toast.makeText(this, "Use letters/digits starting with a letter", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (name.lowercase() in RESERVED_NAMES) {
-                    Toast.makeText(this, "\"$name\" is a reserved function/constant", Toast.LENGTH_SHORT).show()
-                    return@setPositiveButton
-                }
-                if (valStr.isNotEmpty()) {
-                    state.variables[name] = valStr
-                    if (noteStr.isEmpty()) state.variableNotes.remove(name) else state.variableNotes[name] = noteStr
-                    saveAndRefresh()
-                }
+            .setPositiveButton(R.string.save, null)
+            .setNegativeButton(R.string.cancel, null)
+            .create()
+        dlg.show()
+        dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val name = etName.text.toString().trim()
+            val valStr = etVal.text.toString().trim()
+            val noteStr = etNote.text.toString().trim()
+            if (name.isEmpty() || !name[0].isLetter() || !name.all { it.isLetterOrDigit() || it == '_' }) {
+                Toast.makeText(this, R.string.var_invalid_name, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            if (name.lowercase() in RESERVED_NAMES) {
+                Toast.makeText(this, getString(R.string.var_reserved_name, name), Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (valStr.isEmpty() || valStr.toDoubleOrNull() == null) {
+                Toast.makeText(this, R.string.var_invalid_number, Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            state.variables[name] = valStr
+            if (noteStr.isEmpty()) state.variableNotes.remove(name) else state.variableNotes[name] = noteStr
+            saveAndRefresh()
+            dlg.dismiss()
+        }
     }
 }
