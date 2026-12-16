@@ -66,6 +66,26 @@ class MainActivity : AppCompatActivity() {
 
     private var swipeStartX = 0f
     private var swipeStartY = 0f
+
+    private val variablesLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        state = storage.load()
+        persistAndRefresh()
+        if (result.resultCode == RESULT_OK) {
+            val varName = result.data?.getStringExtra(VariablesActivity.EXTRA_INSERT_VALUE)
+            if (!varName.isNullOrBlank()) {
+                activePane().insertVariable(varName)
+            }
+        }
+    }
+
+    private fun openVariablesScreen() {
+        val intent = android.content.Intent(this, VariablesActivity::class.java).apply {
+            putExtra(VariablesActivity.EXTRA_CURRENT_VALUE, activePane().currentValueForStore())
+        }
+        variablesLauncher.launch(intent)
+    }
     private var trackingSwipe = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -406,14 +426,7 @@ class MainActivity : AppCompatActivity() {
         }
         d.btnDrawerVariables.setOnClickListener {
             binding.drawerLayout.closeDrawer(GravityCompat.START)
-            ToolsAndSheets.showVariablesDialog(
-                ctx = this,
-                state = state,
-                currentValueForStore = { activePane().currentValueForStore() },
-                onInsertVariable = { varName -> activePane().insertVariable(varName) },
-                onAddVariableClick = { showAddVariableDialog() },
-                onStateChanged = { persistAndRefresh() }
-            )
+            openVariablesScreen()
         }
         d.btnDrawerHistory.setOnClickListener {
             binding.drawerLayout.closeDrawer(GravityCompat.START)
@@ -890,14 +903,7 @@ class MainActivity : AppCompatActivity() {
                             Toast.makeText(this, "No result to save", Toast.LENGTH_SHORT).show()
                         }
                     }
-                    1 -> ToolsAndSheets.showVariablesDialog(
-                        ctx = this,
-                        state = state,
-                        currentValueForStore = { activePane().currentValueForStore() },
-                        onInsertVariable = { varName -> activePane().insertVariable(varName) },
-                        onAddVariableClick = { showAddVariableDialog() },
-                        onStateChanged = { persistAndRefresh() }
-                    )
+                    1 -> openVariablesScreen()
                     2 -> {
                         state.variables[name] = ""
                         persistAndRefresh()
