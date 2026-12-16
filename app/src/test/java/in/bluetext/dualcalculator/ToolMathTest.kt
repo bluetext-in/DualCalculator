@@ -7,8 +7,8 @@ import org.junit.Test
 
 class ToolMathTest {
 
-    private fun assertMatchesRef(ref: Pair<String, String>, out: ToolOutput) {
-        assertEquals(ref, out.insertValue to out.detailText)
+    private fun assertMatchesRef(ref: Triple<String, String, String>, out: ToolOutput) {
+        assertEquals(ref, Triple(out.insertValue, out.heroText, out.detailText))
     }
 
     @Test fun gst_matchesOriginal() {
