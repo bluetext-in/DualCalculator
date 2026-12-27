@@ -120,8 +120,24 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainRoot) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            insets
+        }
+
+        val drawerBasePad = (12f * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(binding.navDrawer.root) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(
+                drawerBasePad + bars.left,
+                drawerBasePad + bars.top,
+                drawerBasePad,
+                drawerBasePad + bars.bottom
+            )
             insets
         }
 
@@ -200,9 +216,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun applyThemeMode(mode: String) {
         val target = when (mode) {
-            "light" -> AppCompatDelegate.MODE_NIGHT_NO
             "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+            else -> AppCompatDelegate.MODE_NIGHT_NO
         }
         if (AppCompatDelegate.getDefaultNightMode() != target) {
             AppCompatDelegate.setDefaultNightMode(target)
@@ -271,7 +286,7 @@ class MainActivity : AppCompatActivity() {
         val softList = ColorStateList.valueOf(accent.softBg)
 
         binding.btnMenu.backgroundTintList = softList
-        binding.btnMenu.setTextColor(accent.softText)
+        binding.btnMenu.iconTint = ColorStateList.valueOf(accent.softText)
         binding.btnReset.backgroundTintList = softList
         binding.btnReset.setTextColor(accent.softText)
         binding.btnHistory.backgroundTintList = softList
@@ -385,6 +400,12 @@ class MainActivity : AppCompatActivity() {
         }
         k.sBtnEquals.setOnClickListener {
             performHaptic(it)
+            val expr = activeSession().currentInput
+            if (`in`.bluetext.dualcalculator.data.VaultStorage(this).matchesSecretCode(expr)) {
+                activePane().clearInput()
+                openHiddenLocker()
+                return@setOnClickListener
+            }
             activePane().evaluateAndCommit()
         }
     }
@@ -497,19 +518,34 @@ class MainActivity : AppCompatActivity() {
         d.btnDrawerNewSession.backgroundTintList = ColorStateList.valueOf(accent.softBg)
         d.btnDrawerNewSession.setTextColor(accent.softText)
 
+        fun applyRowStyle(view: View, selected: Boolean) {
+            view.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = 10f * density
+                if (selected) {
+                    setColor(accent.softBg)
+                    setStroke((1.5f * density).toInt(), accent.primary)
+                } else {
+                    setColor(ContextCompat.getColor(this@MainActivity, R.color.pane_bg_inactive))
+                    setStroke((1f * density).toInt(), ContextCompat.getColor(this@MainActivity, R.color.pane_border_inactive))
+                }
+            }
+        }
+
         d.drawerSessionsList.removeAllViews()
         val activeId = activeSession().id
         for (session in state.sessions) {
             var sSum = BigDecimal.ZERO
             session.rows.forEach { it.result.toBigDecimalOrNull()?.let { v -> sSum = sSum.add(v) } }
-            val sumText = if (session.rows.isEmpty()) "Empty" else "Σ ${ExpressionEvaluator.formatDecimal(sSum)}"
+            val sumText = if (session.rows.isEmpty()) "" else "Σ ${ExpressionEvaluator.formatDecimal(sSum)}"
             val isCurr = session.id == activeId
 
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(if (isCurr) R.drawable.bg_pane_active else R.drawable.bg_pane_inactive)
+                minimumHeight = dp(46)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
+                applyRowStyle(this, isCurr)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -521,16 +557,19 @@ class MainActivity : AppCompatActivity() {
             }
             row.addView(TextView(this).apply {
                 text = session.name
-                textSize = 13f
+                textSize = 15f
                 setTypeface(null, Typeface.BOLD)
-                setTextColor(if (isCurr) accent.primary else ContextCompat.getColor(context, R.color.text_primary))
+                setTextColor(if (isCurr) accent.softText else ContextCompat.getColor(context, R.color.text_primary))
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             })
-            row.addView(TextView(this).apply {
-                text = sumText
-                textSize = 12f
-                setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
-            })
+            if (sumText.isNotEmpty()) {
+                row.addView(TextView(this).apply {
+                    text = sumText
+                    textSize = 13f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(if (isCurr) accent.softText else ContextCompat.getColor(context, R.color.text_secondary))
+                })
+            }
             d.drawerSessionsList.addView(row)
         }
 
@@ -538,39 +577,31 @@ class MainActivity : AppCompatActivity() {
             if (q.isNotEmpty() && !title.lowercase().contains(q) && !subtitle.lowercase().contains(q)) {
                 return null
             }
+            val isActive = badge != null
             return LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(if (badge != null) R.drawable.bg_pane_active else R.drawable.bg_pane_inactive)
+                minimumHeight = dp(46)
                 setPadding(dp(12), dp(8), dp(12), dp(8))
+                applyRowStyle(this, isActive)
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
                 ).apply { bottomMargin = dp(6) }
                 setOnClickListener { onClick() }
 
-                val labels = LinearLayout(context).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                labels.addView(TextView(context).apply {
+                addView(TextView(context).apply {
                     text = title
-                    textSize = 13f
+                    textSize = 15f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(ContextCompat.getColor(context, R.color.text_primary))
+                    setTextColor(if (isActive) accent.softText else ContextCompat.getColor(context, R.color.text_primary))
+                    layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 })
-                labels.addView(TextView(context).apply {
-                    text = subtitle
-                    textSize = 11f
-                    setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
-                })
-                addView(labels)
 
                 if (badge != null) {
                     addView(TextView(context).apply {
-                        text = badge
+                        text = "●"
                         textSize = 11f
-                        setTypeface(null, Typeface.BOLD)
                         setTextColor(accent.primary)
                     })
                 }
@@ -598,6 +629,26 @@ class MainActivity : AppCompatActivity() {
             storage.save(state)
             bindAll()
             binding.drawerLayout.closeDrawer(GravityCompat.START)
+        }?.let { d.drawerCoreList.addView(it) }
+
+        for ((label, mode) in listOf(
+            "Gallery" to MediaToolsActivity.Mode.GALLERY,
+            "Video Player" to MediaToolsActivity.Mode.VIDEO,
+            "Music Player" to MediaToolsActivity.Mode.MUSIC,
+            "Browser" to MediaToolsActivity.Mode.BROWSER
+        )) {
+            toolItem(label, "Media tool") {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+                startActivity(
+                    android.content.Intent(this, MediaToolsActivity::class.java)
+                        .putExtra(MediaToolsActivity.EXTRA_MODE, mode.name)
+                )
+            }?.let { d.drawerCoreList.addView(it) }
+        }
+
+        toolItem("Game Center", "Landscape console & mini-games") {
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+            startActivity(android.content.Intent(this, GamesActivity::class.java))
         }?.let { d.drawerCoreList.addView(it) }
 
         fun populateTools(container: LinearLayout, category: ToolCategory) {
@@ -653,6 +704,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun selectSessionForActivePane(session: CalculatorSession, swipeDirection: Int = 0) {
+        android.util.Log.d("SwipeTrack", "selectSession: target='${session.name}'('${session.currentInput}') dir=$swipeDirection dual=${isDualEnabled()}")
         if (isDualEnabled() && activePaneIsSecondary) {
             state.secondarySessionId = session.id
         } else {
@@ -1031,6 +1083,14 @@ class MainActivity : AppCompatActivity() {
                         val dx = ev.rawX - swipeStartX
                         val dy = ev.rawY - swipeStartY
                         val thresholdPx = 48 * resources.displayMetrics.density
+                        val pullDownThresholdPx = 110 * resources.displayMetrics.density
+                        if (dy > pullDownThresholdPx && dy > abs(dx) * 1.5f) {
+                            val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
+                            super.dispatchTouchEvent(cancel)
+                            cancel.recycle()
+                            openHiddenLocker()
+                            return true
+                        }
                         if (abs(dx) > thresholdPx && abs(dx) > abs(dy) * 1.35f) {
                             val cancel = MotionEvent.obtain(ev).apply { action = MotionEvent.ACTION_CANCEL }
                             super.dispatchTouchEvent(cancel)
@@ -1044,6 +1104,10 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return super.dispatchTouchEvent(ev)
+    }
+
+    private fun openHiddenLocker() {
+        startActivity(android.content.Intent(this, VaultActivity::class.java))
     }
 
     // --- Keyboard & Gamepad Support ---

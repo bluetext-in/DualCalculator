@@ -33,6 +33,7 @@ class CalculatorPaneController(
     private var session: CalculatorSession? = null
     private var currentAccent: AccentColors = ThemePalette.get(binding.root.context, "teal")
     private var isActivePane = true
+    private var isUpdatingExpression = false
 
     private val adapter = HistoryAdapter(
         onRowClick = { row ->
@@ -50,6 +51,22 @@ class CalculatorPaneController(
 
     init {
         binding.tvExpression.showSoftInputOnFocus = false
+        binding.tvExpression.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: android.text.Editable?) {
+                if (isUpdatingExpression) return
+                val current = session ?: return
+                val text = s?.toString() ?: ""
+                if (current.currentInput != text) {
+                    android.util.Log.d("SwipeTrack", "TextWatcher [${current.name}]: '${current.currentInput}' -> '$text'")
+                    current.currentInput = text
+                    current.justEvaluated = false
+                    updatePreviewOnly(current)
+                    onStateChanged()
+                }
+            }
+        })
         binding.paneRoot.setOnClickListener { onActivated() }
         binding.displayArea.setOnClickListener { onActivated() }
         binding.tvSessionName.setOnClickListener {
@@ -158,6 +175,7 @@ class CalculatorPaneController(
     }
 
     fun bindSession(newSession: CalculatorSession) {
+        android.util.Log.d("SwipeTrack", "bindSession: '${session?.name}'('${session?.currentInput}') -> '${newSession.name}'('${newSession.currentInput}')")
         session = newSession
         refreshUi(scrollToBottom = true)
     }
@@ -389,9 +407,11 @@ class CalculatorPaneController(
             len <= 22 -> 36f
             else -> 28f
         }
+        isUpdatingExpression = true
         binding.tvExpression.setText(colorizeExpression(current.currentInput))
         val safeCursor = if (targetCursor in 0..len) targetCursor else len
         binding.tvExpression.setSelection(safeCursor)
+        isUpdatingExpression = false
         binding.svExpression.post {
             binding.svExpression.fullScroll(View.FOCUS_DOWN)
         }

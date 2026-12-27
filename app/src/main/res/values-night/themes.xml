@@ -15,6 +15,7 @@
         <item name="colorOutline">@color/pane_border_inactive</item>
         <item name="android:windowBackground">@color/surface_bg</item>
         <item name="android:statusBarColor">@color/surface_bg</item>
+        <item name="android:navigationBarColor">@color/surface_bg</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

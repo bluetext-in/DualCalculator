@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="310dp"
     android:layout_height="match_parent"
     android:layout_gravity="start"
@@ -164,7 +165,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- Bottom Drawer Footer: Variables, History, Settings -->
+    <!-- Bottom Drawer Footer: Variables, History, Settings (icon buttons) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -175,39 +176,49 @@
             android:id="@+id/btnDrawerVariables"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="6dp"
             android:layout_weight="1"
+            android:contentDescription="Variables"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:paddingHorizontal="4dp"
-            android:text="Variables"
-            android:textSize="11sp" />
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="𝑥="
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:cornerRadius="10dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDrawerHistory"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginHorizontal="2dp"
+            android:layout_height="48dp"
+            android:layout_marginHorizontal="3dp"
             android:layout_weight="1"
+            android:contentDescription="History"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:paddingHorizontal="4dp"
-            android:text="History"
-            android:textSize="11sp" />
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="⏱"
+            android:textSize="20sp"
+            app:cornerRadius="10dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnDrawerSettings"
             style="@style/Widget.Material3.Button.OutlinedButton"
             android:layout_width="0dp"
-            android:layout_height="44dp"
-            android:layout_marginStart="4dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
             android:layout_weight="1"
+            android:contentDescription="Settings"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:paddingHorizontal="4dp"
-            android:text="Settings"
-            android:textSize="11sp" />
+            android:minWidth="0dp"
+            android:padding="0dp"
+            android:text="⚙"
+            android:textSize="20sp"
+            app:cornerRadius="10dp" />
     </LinearLayout>
 </LinearLayout>

@@ -524,7 +524,7 @@ object ToolsAndSheets {
         body.addView(controlsCard)
 
         val appearanceCard = cardBox(ctx)
-        appearanceCard.addView(sectionLabel(ctx, "APPEARANCE & THEME COLOR"))
+        appearanceCard.addView(sectionLabel(ctx, "APPEARANCE"))
         val themeRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -534,14 +534,17 @@ object ToolsAndSheets {
         }
         lateinit var settingsDialog: AlertDialog
         val activeAccent = ThemePalette.get(ctx, state.settings.accentTheme)
-        for ((mode, label) in listOf("light" to "Light", "dark" to "Dark", "system" to "System")) {
-            val selected = state.settings.themeMode == mode
+        val isDarkSelected = state.settings.themeMode == "dark"
+        for ((mode, label) in listOf("light" to "Light", "dark" to "Dark")) {
+            val selected = if (mode == "dark") isDarkSelected else !isDarkSelected
             themeRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                 text = label
-                textSize = 12f
+                textSize = 13f
                 insetTop = 0
                 insetBottom = 0
-                layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 36), 1f).apply { marginEnd = dp(ctx, 4) }
+                layoutParams = LinearLayout.LayoutParams(0, dp(ctx, 40), 1f).apply {
+                    marginEnd = if (mode == "light") dp(ctx, 6) else 0
+                }
                 if (selected) {
                     setBackgroundColor(activeAccent.primary)
                     setTextColor(activeAccent.onPrimary)
@@ -551,58 +554,12 @@ object ToolsAndSheets {
                     onSettingsUpdated()
                     settingsDialog.dismiss()
                     AppCompatDelegate.setDefaultNightMode(
-                        when (mode) {
-                            "light" -> AppCompatDelegate.MODE_NIGHT_NO
-                            "dark" -> AppCompatDelegate.MODE_NIGHT_YES
-                            else -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                        }
+                        if (mode == "dark") AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
                     )
                 }
             })
         }
         appearanceCard.addView(themeRow)
-
-        val accentScroll = HorizontalScrollView(ctx).apply {
-            isHorizontalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(ctx, 8) }
-        }
-        val accentRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
-        fun renderAccents() {
-            accentRow.removeAllViews()
-            for (opt in ThemePalette.options(ctx)) {
-                val selected = state.settings.accentTheme == opt.id
-                accentRow.addView(MaterialButton(ctx, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                    text = opt.label
-                    textSize = 12f
-                    insetTop = 0
-                    insetBottom = 0
-                    minWidth = 0
-                    setPadding(dp(ctx, 12), 0, dp(ctx, 12), 0)
-                    layoutParams = LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        dp(ctx, 34)
-                    ).apply { marginEnd = dp(ctx, 6) }
-                    if (selected) {
-                        setBackgroundColor(opt.primary)
-                        setTextColor(opt.onPrimary)
-                    } else {
-                        setBackgroundColor(opt.softBg)
-                        setTextColor(opt.softText)
-                    }
-                    setOnClickListener {
-                        state.settings.accentTheme = opt.id
-                        onSettingsUpdated()
-                        renderAccents()
-                    }
-                })
-            }
-        }
-        renderAccents()
-        accentScroll.addView(accentRow)
-        appearanceCard.addView(accentScroll)
 
         appearanceCard.addView(TextView(ctx).apply {
             text = "Web PWA Domain: dualcalculator.app.bluetext.in"

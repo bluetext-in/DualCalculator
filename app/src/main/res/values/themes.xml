@@ -15,6 +15,7 @@
         <item name="colorOutline">@color/pane_border_inactive</item>
         <item name="android:windowBackground">@color/surface_bg</item>
         <item name="android:statusBarColor">@color/surface_bg</item>
+        <item name="android:navigationBarColor">@color/surface_bg</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 
@@ -22,17 +23,17 @@
         <item name="android:layout_width">0dp</item>
         <item name="android:layout_height">match_parent</item>
         <item name="android:layout_weight">1</item>
-        <item name="android:layout_margin">5dp</item>
+        <item name="android:layout_margin">4dp</item>
         <item name="android:insetTop">0dp</item>
         <item name="android:insetBottom">0dp</item>
         <item name="android:minWidth">0dp</item>
         <item name="android:minHeight">0dp</item>
         <item name="android:padding">0dp</item>
-        <item name="android:textSize">24sp</item>
-        <item name="android:textStyle">normal</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:textStyle">bold</item>
         <item name="android:focusable">true</item>
         <item name="android:focusableInTouchMode">false</item>
-        <item name="cornerRadius">24dp</item>
+        <item name="cornerRadius">10dp</item>
         <item name="backgroundTint">@color/key_digit_bg</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="rippleColor">#33005C55</item>
@@ -40,19 +41,19 @@
     </style>
 
     <style name="CalcKey.Op">
-        <item name="cornerRadius">999dp</item>
+        <item name="cornerRadius">10dp</item>
         <item name="backgroundTint">@color/key_op_bg</item>
         <item name="android:textColor">@color/key_op_text</item>
     </style>
 
     <style name="CalcKey.Action">
-        <item name="cornerRadius">999dp</item>
+        <item name="cornerRadius">10dp</item>
         <item name="backgroundTint">@color/key_action_bg</item>
         <item name="android:textColor">@color/key_action_text</item>
     </style>
 
     <style name="CalcKey.Equals">
-        <item name="cornerRadius">999dp</item>
+        <item name="cornerRadius">10dp</item>
         <item name="backgroundTint">@color/key_equals_bg</item>
         <item name="android:textColor">@color/key_equals_text</item>
         <item name="strokeColor">@color/key_equals_stroke_selector</item>
