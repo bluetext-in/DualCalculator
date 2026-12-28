@@ -166,10 +166,10 @@ class CalculatorStorage(context: Context) {
         private const val PREFS_NAME = "dual_calculator_prefs"
         private const val KEY_STATE = "app_state_v1"
 
-        val DEFAULT_VAR_KEYS = listOf("A", "B", "C", "D")
+        val DEFAULT_VAR_KEYS = listOf("A", "B", "C")
 
         fun defaultVariableSlots(): LinkedHashMap<String, String> {
-            return linkedMapOf("A" to "", "B" to "", "C" to "", "D" to "")
+            return linkedMapOf("A" to "", "B" to "", "C" to "")
         }
     }
 }

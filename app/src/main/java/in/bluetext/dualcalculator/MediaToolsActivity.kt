@@ -324,6 +324,17 @@ class MediaToolsActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
             setOnClickListener { showBrowserHistory() }
         }
+        binding.mediaBottomBar.visibility = View.VISIBLE
+        binding.btnMoveToLocker.text = "⬇ Download Current Page / Video"
+        binding.btnMoveToLocker.setOnClickListener {
+            val u = webView?.url ?: etUrl?.text?.toString().orEmpty()
+            if (u.startsWith("http")) {
+                startDownload(u, webView?.settings?.userAgentString.orEmpty(), null, null)
+            } else {
+                Toast.makeText(this, "Open a video or file URL first", Toast.LENGTH_SHORT).show()
+            }
+        }
+
         val btnReload = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
             text = "↻"
             textSize = 16f
@@ -362,6 +373,11 @@ class MediaToolsActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val u = request?.url?.toString().orEmpty()
+                    val lower = u.lowercase()
+                    if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mp3") || lower.endsWith(".pdf") || lower.endsWith(".zip")) {
+                        startDownload(u, view?.settings?.userAgentString.orEmpty(), null, null)
+                        return true
+                    }
                     return !(u.startsWith("http://") || u.startsWith("https://"))
                 }
 
@@ -397,22 +413,7 @@ class MediaToolsActivity : AppCompatActivity() {
                 }
             }
             setDownloadListener { url, userAgent, contentDisposition, mimetype, _ ->
-                try {
-                    val req = DownloadManager.Request(Uri.parse(url)).apply {
-                        setMimeType(mimetype)
-                        addRequestHeader("User-Agent", userAgent)
-                        val filename = URLUtil.guessFileName(url, contentDisposition, mimetype)
-                        setTitle(filename)
-                        setDescription("Downloading...")
-                        setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                        setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
-                    }
-                    val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
-                    dm.enqueue(req)
-                    Toast.makeText(this@MediaToolsActivity, "Download started", Toast.LENGTH_SHORT).show()
-                } catch (_: Exception) {
-                    Toast.makeText(this@MediaToolsActivity, "Could not start download", Toast.LENGTH_SHORT).show()
-                }
+                startDownload(url, userAgent, contentDisposition, mimetype)
             }
             loadUrl("https://www.google.com")
         }
@@ -422,6 +423,25 @@ class MediaToolsActivity : AppCompatActivity() {
         container.addView(progress)
         container.addView(wv)
         binding.mediaContent.addView(container)
+    }
+
+    private fun startDownload(url: String, userAgent: String, contentDisposition: String?, mimetype: String?) {
+        try {
+            val req = DownloadManager.Request(Uri.parse(url)).apply {
+                if (!mimetype.isNullOrBlank()) setMimeType(mimetype)
+                if (userAgent.isNotBlank()) addRequestHeader("User-Agent", userAgent)
+                val filename = URLUtil.guessFileName(url, contentDisposition, mimetype)
+                setTitle(filename)
+                setDescription("Downloading...")
+                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
+            }
+            val dm = getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            dm.enqueue(req)
+            Toast.makeText(this, "Download started", Toast.LENGTH_SHORT).show()
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not start download", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun browserPrefs() = getSharedPreferences("dc_browser_prefs", Context.MODE_PRIVATE)

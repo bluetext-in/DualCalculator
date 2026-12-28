@@ -40,7 +40,7 @@ import kotlin.random.Random
  */
 class GamesActivity : AppCompatActivity() {
 
-    private enum class Engine { RUNNER, BREAKER, SKYHOP, SWAT, SNAKE, MERGE2048, TTT, MEMORY, SHOOTER, REFLEX, GOMOKU, PIANO }
+    private enum class Engine { RUNNER, BREAKER, SKYHOP, SWAT, SNAKE, MERGE2048, TTT, MEMORY, SHOOTER, REFLEX, GOMOKU, PIANO, WATERSORT, BUBBLE, CAT, CONNECT4, MINESWEEPER, FALLING, WOODBLOCK, SUDOKU, LIGHTSOUT, REVERSI, HANGMAN, SCRAMBLE, BLACKJACK, CHECKERS, DOTSBOXES, WHACKMOLE, WORDGUESS, PONG, TOWER, FLAPPY, TRIVIA }
 
     private data class GameDef(
         val id: String,
@@ -59,69 +59,103 @@ class GamesActivity : AppCompatActivity() {
     private var inGame = false
     private var bootShown = false
     private var selectedCategory = "All"
+    private var currentTab = 0 // 0=Home, 1=Library, 2=Favorites, 3=Profile
     private var searchQuery = ""
 
-    private val categories = listOf("All", "Board", "Puzzle", "Match", "Sort", "Word", "Card", "Arcade")
+    private fun getFavorites(): Set<String> =
+        prefs().getStringSet("fav_games", emptySet())?.toSet() ?: emptySet()
+
+    private fun toggleFavorite(id: String) {
+        val next = getFavorites().toMutableSet()
+        if (!next.add(id)) next.remove(id)
+        prefs().edit().putStringSet("fav_games", next).apply()
+    }
+
+    private val categories = listOf("All", "Board", "Puzzle", "Sort", "Word", "Card", "Arcade")
 
     private val games: List<GameDef> by lazy { loadCatalogGames() }
 
-    private fun loadCatalogGames(): List<GameDef> {
-        val list = mutableListOf<GameDef>()
-        try {
-            val raw = assets.open("game_catalog.json").bufferedReader().use { it.readText() }
-            val arr = org.json.JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                val o = arr.getJSONObject(i)
-                val id = o.getString("id")
-                val fullName = o.getString("name")
-                val shortTitle = fullName.substringBefore(" (").substringBefore(" /")
-                    .split(" ").take(2).joinToString(" ")
-                val genre = o.optString("genre", "Arcade")
-                val cat = when {
-                    genre.contains("Board", true) -> "Board"
-                    genre.contains("Sort", true) -> "Sort"
-                    genre.contains("Match", true) || genre.contains("Triple", true) || genre.contains("Pair", true) -> "Match"
-                    genre.contains("Word", true) -> "Word"
-                    genre.contains("Card", true) -> "Card"
-                    genre.contains("Arcade", true) || genre.contains("Rhythm", true) || genre.contains("Hyper", true) || genre.contains("Physics sports", true) || genre.contains("Aim", true) -> "Arcade"
-                    else -> "Puzzle"
-                }
-                val (eng, icon, pCol, sCol) = when (id) {
-                    "tictac" -> Quad(Engine.TTT, "❌", 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt())
-                    "gomoku" -> Quad(Engine.GOMOKU, "⚫", 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt())
-                    "n2048", "woodblock", "blocks", "blockjam", "parking", "nonogram" -> Quad(Engine.MERGE2048, if (id == "n2048") "🔢" else "🧱", 0xFF0F766E.toInt(), 0xFF064E3B.toInt())
-                    "plane", "bubble" -> Quad(Engine.SHOOTER, if (id == "plane") "✈️" else "🫧", 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt())
-                    "rollball", "busjam" -> Quad(Engine.RUNNER, "⚽", 0xFF0284C7.toInt(), 0xFF0C4A6E.toInt())
-                    "pianotiles" -> Quad(Engine.PIANO, "🎹", 0xFF334155.toInt(), 0xFF0F172A.toInt())
-                    "rope" -> Quad(Engine.SNAKE, "🐍", 0xFF15803D.toInt(), 0xFF14532D.toInt())
-                    "watersort", "hexasort", "donut", "ringstack", "screw" -> Quad(Engine.SWAT, "🧪", 0xFF0891B2.toInt(), 0xFF164E63.toInt())
-                    "pool", "watermelon" -> Quad(Engine.BREAKER, if (id == "pool") "🎱" else "🍉", 0xFFB45309.toInt(), 0xFF78350F.toInt())
-                    "solitaire", "spider", "mahjong", "tilematch", "goose", "sheep", "farm", "jewel", "houseblast", "girlstory" -> Quad(Engine.MEMORY, "🃏", 0xFF7E22CE.toInt(), 0xFF4C1D95.toInt())
-                    "wordconnect", "wordcross", "mots" -> Quad(Engine.MEMORY, "🔤", 0xFF15803D.toInt(), 0xFF14532D.toInt())
-                    else -> Quad(Engine.SKYHOP, "🎮", 0xFF4338CA.toInt(), 0xFF1E1B4B.toInt())
-                }
-                list.add(GameDef(id, shortTitle, cat, icon, eng, pCol, sCol, 1.0f))
-            }
-        } catch (_: Exception) {
-            list.add(GameDef("lane_runner", "Lane Runner", "Arcade", "🏃", Engine.RUNNER, 0xFF0F766E.toInt(), 0xFF064E3B.toInt(), 1.0f))
-        }
-        return list
-    }
-
-    private data class Quad<A, B, C, D>(val a: A, val b: B, val c: C, val d: D)
+    private fun loadCatalogGames(): List<GameDef> = listOf(
+        GameDef("gomoku", "Gomoku", "Board", "⚫", Engine.GOMOKU, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f),
+        GameDef("woodblock", "Wood Block", "Puzzle", "🪵", Engine.WOODBLOCK, 0xFF92400E.toInt(), 0xFF451A03.toInt(), 1.0f),
+        GameDef("checkers", "Checkers", "Board", "♟️", Engine.CHECKERS, 0xFF92400E.toInt(), 0xFF451A03.toInt(), 1.0f),
+        GameDef("dotsboxes", "Dots & Boxes", "Board", "🟦", Engine.DOTSBOXES, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f),
+        GameDef("pianotiles", "Piano Tiles", "Arcade", "🎹", Engine.PIANO, 0xFF334155.toInt(), 0xFF0F172A.toInt(), 1.0f),
+        GameDef("pong", "Pong", "Arcade", "🏓", Engine.PONG, 0xFF0F766E.toInt(), 0xFF064E3B.toInt(), 1.0f),
+        GameDef("chattycat", "Chatty Cat", "Arcade", "🐱", Engine.CAT, 0xFFEA580C.toInt(), 0xFF7C2D12.toInt(), 1.0f),
+        GameDef("blocks", "Falling Blocks", "Puzzle", "🧱", Engine.FALLING, 0xFF0F766E.toInt(), 0xFF064E3B.toInt(), 1.0f),
+        GameDef("trivia", "Trivia Quiz", "Word", "❓", Engine.TRIVIA, 0xFF7E22CE.toInt(), 0xFF4C1D95.toInt(), 1.0f),
+        GameDef("bubble", "Bubble Shooter", "Arcade", "🫧", Engine.BUBBLE, 0xFF5B3BFF.toInt(), 0xFF1E1B4B.toInt(), 1.0f),
+        GameDef("scramble", "Word Scramble", "Word", "🔤", Engine.SCRAMBLE, 0xFF15803D.toInt(), 0xFF14532D.toInt(), 1.0f),
+        GameDef("hangman", "Hangman", "Word", "📝", Engine.HANGMAN, 0xFF0F766E.toInt(), 0xFF115E59.toInt(), 1.0f),
+        GameDef("sudoku", "Sudoku", "Puzzle", "🔢", Engine.SUDOKU, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f),
+        GameDef("tower", "Tower Stacker", "Arcade", "🏗️", Engine.TOWER, 0xFFB45309.toInt(), 0xFF78350F.toInt(), 1.0f),
+        GameDef("blackjack", "Blackjack", "Card", "🂡", Engine.BLACKJACK, 0xFF0F5132.toInt(), 0xFF064E3B.toInt(), 1.0f),
+        GameDef("watersort", "Water Sort", "Sort", "🧪", Engine.WATERSORT, 0xFF0891B2.toInt(), 0xFF164E63.toInt(), 1.0f),
+        GameDef("flappy", "Flappy Sky", "Arcade", "🕊️", Engine.FLAPPY, 0xFF38BDF8.toInt(), 0xFF0284C7.toInt(), 1.0f),
+        GameDef("whackmole", "Whack-A-Mole", "Arcade", "🔨", Engine.WHACKMOLE, 0xFF14532D.toInt(), 0xFF052E16.toInt(), 1.0f),
+        GameDef("alienwave", "Alien Wave", "Arcade", "👾", Engine.SHOOTER, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f),
+        GameDef("ballrun", "Ball Run", "Arcade", "⚽", Engine.RUNNER, 0xFF0284C7.toInt(), 0xFF0C4A6E.toInt(), 1.0f),
+        GameDef("connect4", "Connect Four", "Board", "🔴", Engine.CONNECT4, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f),
+        GameDef("wordguess", "Word Guess", "Word", "🟩", Engine.WORDGUESS, 0xFF15803D.toInt(), 0xFF14532D.toInt(), 1.0f),
+        GameDef("lightsout", "Lights Out", "Puzzle", "💡", Engine.LIGHTSOUT, 0xFF0891B2.toInt(), 0xFF164E63.toInt(), 1.0f),
+        GameDef("n2048", "2048", "Puzzle", "2️⃣", Engine.MERGE2048, 0xFF0F766E.toInt(), 0xFF064E3B.toInt(), 1.0f),
+        GameDef("minesweeper", "Minesweeper", "Puzzle", "💣", Engine.MINESWEEPER, 0xFF334155.toInt(), 0xFF0F172A.toInt(), 1.0f),
+        GameDef("tictac", "Tic Tac Toe", "Board", "❌", Engine.TTT, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f),
+        GameDef("reversi", "Reversi", "Board", "🟢", Engine.REVERSI, 0xFF166534.toInt(), 0xFF14532D.toInt(), 1.0f)
+    )
 
     private fun prefs() = getSharedPreferences("dc_native_games", Context.MODE_PRIVATE)
     private fun getBest(key: String) = prefs().getInt("best_$key", 0)
     private fun getXp() = prefs().getInt("xp", 0)
+    private fun getCoins() = prefs().getInt("coins", 0)
     private fun getLevel() = (getXp() / 100) + 1
+    private fun getGamesPlayed() = prefs().getInt("played", 0)
+    private fun isSoundOn() = prefs().getBoolean("sound_on", true)
+    private fun setSoundOn(on: Boolean) = prefs().edit().putBoolean("sound_on", on).apply()
+    private fun isMusicOn() = prefs().getBoolean("music_on", true)
+    private fun setMusicOn(on: Boolean) = prefs().edit().putBoolean("music_on", on).apply()
+
+    private val audioEngine by lazy {
+        `in`.bluetext.dualcalculator.games.GameAudioEngine(::isSoundOn, ::isMusicOn)
+    }
+
+    private fun playSfx(tone: Int, durationMs: Int = 120) {
+        if (!isSoundOn()) return
+        try {
+            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
+            tg.startTone(tone, durationMs)
+            root.postDelayed({ tg.release() }, durationMs + 100L)
+        } catch (_: Exception) {}
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isMusicOn()) audioEngine.startMusic()
+    }
+
+    override fun onPause() {
+        audioEngine.stopMusic()
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        audioEngine.stopMusic()
+        super.onDestroy()
+    }
 
     private fun recordScore(key: String, score: Int) {
         val prev = getBest(key)
+        val earnedXp = (score / 2).coerceAtLeast(5)
+        val earnedCoins = (score / 5).coerceAtLeast(2)
         prefs().edit().apply {
             if (score > prev) putInt("best_$key", score)
-            putInt("xp", getXp() + (score / 2).coerceAtLeast(5))
+            putInt("xp", getXp() + earnedXp)
+            putInt("coins", getCoins() + earnedCoins)
+            putInt("played", getGamesPlayed() + 1)
             apply()
         }
+        audioEngine.playSfx(if (score > prev) "win" else "coin")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -172,6 +206,55 @@ class GamesActivity : AppCompatActivity() {
         }
         topBar.addView(tvTitle)
 
+        // Sound Mute/Unmute toggle (BlueTEXT cabinet bar pattern)
+        topBar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = if (isSoundOn()) "🔊" else "🔇"
+            textSize = 15f
+            minWidth = 0
+            insetTop = 0
+            insetBottom = 0
+            setPadding(0, 0, 0, 0)
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(36)).apply { marginEnd = dp(6) }
+            setOnClickListener {
+                val next = !isSoundOn()
+                setSoundOn(next)
+                text = if (next) "🔊" else "🔇"
+                if (next) audioEngine.playSfx("click")
+            }
+        })
+
+        // Music Mute/Unmute toggle
+        topBar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = if (isMusicOn()) "🎵" else "🔕"
+            textSize = 15f
+            minWidth = 0
+            insetTop = 0
+            insetBottom = 0
+            setPadding(0, 0, 0, 0)
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(36)).apply { marginEnd = dp(6) }
+            setOnClickListener {
+                val next = !isMusicOn()
+                setMusicOn(next)
+                text = if (next) "🎵" else "🔕"
+                if (next) audioEngine.startMusic() else audioEngine.stopMusic()
+            }
+        })
+
+        // Achievements / Leaderboards dialog
+        topBar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "🏆"
+            textSize = 15f
+            minWidth = 0
+            insetTop = 0
+            insetBottom = 0
+            setPadding(0, 0, 0, 0)
+            setTextColor(Color.WHITE)
+            layoutParams = LinearLayout.LayoutParams(dp(40), dp(36)).apply { marginEnd = dp(6) }
+            setOnClickListener { showAchievementsDialog() }
+        })
+
         var isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
         topBar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = if (isLand) "Vertical" else "Horizontal"
@@ -200,61 +283,125 @@ class GamesActivity : AppCompatActivity() {
         setContentView(root)
 
         showHub()
-        if (!bootShown) {
+        val today = java.util.Calendar.getInstance().let { "${it.get(java.util.Calendar.YEAR)}-${it.get(java.util.Calendar.DAY_OF_YEAR)}" }
+        if (!bootShown && prefs().getString("last_intro_day", null) != today) {
             bootShown = true
+            prefs().edit().putString("last_intro_day", today).apply()
             playBootIntro()
         }
     }
 
     private fun playBootIntro() {
+        val d = resources.displayMetrics.density
         val overlay = FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF020617.toInt(), 0xFF090E1A.toInt(), 0xFF003733.toInt())
+                intArrayOf(0xFF000000.toInt(), 0xFF050B18.toInt(), 0xFF003733.toInt())
             )
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             isClickable = true
         }
+
+        // Expanding neon energy ring (Redmi Game Turbo style)
+        val ring = View(this).apply {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.TRANSPARENT)
+                setStroke((4f * d).toInt(), 0xFF22F5D4.toInt())
+            }
+            scaleX = 0.2f
+            scaleY = 0.2f
+            alpha = 0f
+            layoutParams = FrameLayout.LayoutParams((220f * d).toInt(), (220f * d).toInt(), Gravity.CENTER)
+        }
+        overlay.addView(ring)
+
+        // Sweeping horizontal laser beam
+        val beam = View(this).apply {
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.TRANSPARENT, 0xFF22F5D4.toInt(), Color.WHITE, 0xFF22F5D4.toInt(), Color.TRANSPARENT)
+            )
+            alpha = 0f
+            scaleX = 0.1f
+            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (3f * d).toInt(), Gravity.CENTER)
+        }
+        overlay.addView(beam)
+
         val logo = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             alpha = 0f
-            scaleX = 0.78f
-            scaleY = 0.78f
+            scaleX = 1.45f
+            scaleY = 1.45f
             layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER)
         }
-        logo.addView(TextView(this).apply { text = "🎮"; textSize = 54f; gravity = Gravity.CENTER })
         logo.addView(TextView(this).apply {
-            text = "GAME CENTER"
-            textSize = 26f
+            text = "⚡ GAME TURBO"
+            textSize = 28f
             letterSpacing = 0.16f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.WHITE)
             gravity = Gravity.CENTER
         })
         logo.addView(TextView(this).apply {
-            text = "${games.size} NATIVE GAMES"
+            text = "PERFORMANCE BOOST  •  ${games.size} GAMES"
             textSize = 11f
             letterSpacing = 0.22f
-            setTextColor(0xFF80D5CB.toInt())
+            setTextColor(0xFF22F5D4.toInt())
             gravity = Gravity.CENTER
+            setPadding(0, (6f * d).toInt(), 0, 0)
         })
         overlay.addView(logo)
         content.addView(overlay)
 
-        try {
-            val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 35)
-            tg.startTone(ToneGenerator.TONE_PROP_ACK, 180)
-            overlay.postDelayed({ tg.release() }, 300L)
-        } catch (_: Exception) {}
+        var dismissed = false
+        fun dismissIntro() {
+            if (dismissed) return
+            dismissed = true
+            overlay.animate().cancel()
+            overlay.animate().alpha(0f).setDuration(180L)
+                .withEndAction { content.removeView(overlay) }
+                .start()
+        }
+        overlay.setOnClickListener { dismissIntro() }
 
-        logo.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(400L).withEndAction {
-            overlay.postDelayed({
-                overlay.animate().alpha(0f).setDuration(300L)
-                    .withEndAction { content.removeView(overlay) }
-                    .start()
-            }, 450L)
+        // Play synthesized rising power-up chime only if sound is enabled
+        if (isSoundOn()) audioEngine.playSfx("level")
+
+        // Stage 1: Beam slash + ring pulse
+        beam.animate().alpha(1f).scaleX(1f).setDuration(240L).withEndAction {
+            beam.animate().alpha(0f).setDuration(220L).start()
         }.start()
+        ring.animate().alpha(0.85f).scaleX(1.35f).scaleY(1.35f).setDuration(500L).withEndAction {
+            ring.animate().alpha(0f).scaleX(1.8f).scaleY(1.8f).setDuration(240L).start()
+        }.start()
+
+        // Stage 2: Logo snap-in & brief hold (~1.2s total), then fade into hub
+        logo.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(280L).withEndAction {
+            overlay.postDelayed({ dismissIntro() }, 650L)
+        }.start()
+    }
+
+    private fun showAchievementsDialog() {
+        val played = getGamesPlayed()
+        val xp = getXp()
+        val coins = getCoins()
+        val lvl = getLevel()
+        val items = listOf(
+            (if (played >= 1) "✅" else "🔒") + " First Game  ($played/1)",
+            (if (played >= 10) "✅" else "🔒") + " Arcade Regular  ($played/10)",
+            (if (xp >= 100) "✅" else "🔒") + " Level 2 Player  ($xp/100 XP)",
+            (if (coins >= 50) "✅" else "🔒") + " Coin Collector  ($coins/50 🪙)",
+            (if (getBest("gomoku") >= 1) "✅" else "🔒") + " Gomoku Winner",
+            (if (getBest("watersort") >= 10) "✅" else "🔒") + " Water Sort Solver",
+            (if (getBest("pianotiles") >= 15) "✅" else "🔒") + " Rhythm Pro (15+ tiles)"
+        )
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("🏆 Achievements  •  LVL $lvl")
+            .setItems(items.toTypedArray(), null)
+            .setPositiveButton("Close", null)
+            .show()
     }
 
     private fun showHub() {
@@ -264,214 +411,523 @@ class GamesActivity : AppCompatActivity() {
 
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
-        val isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val cyan = 0xFF006A60.toInt() // M3 Expressive deep teal
+        val bgDark = 0xFFFAF8F4.toInt() // Warm expressive cream surface
+        val cardDark = 0xFFEBF5F0.toInt() // Tonal mint container
+        val strokeDim = 0xFFC8D8D2.toInt()
+        val favs = getFavorites()
 
-        val outer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        val filtered = games.filter { g ->
+            (selectedCategory == "All" || g.category == selectedCategory) &&
+                (searchQuery.isBlank() || g.title.contains(searchQuery, ignoreCase = true))
         }
 
-        val gridHolder = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(12), dp(4), dp(12), dp(24))
+        val rootFrame = FrameLayout(this).apply {
+            setBackgroundColor(bgDark)
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
         }
 
-        fun renderGrid() {
-            gridHolder.removeAllViews()
-            val q = searchQuery.trim().lowercase()
-            val filtered = games.filter { g ->
-                (selectedCategory == "All" || g.category == selectedCategory) &&
-                    (q.isEmpty() || g.title.lowercase().contains(q) || g.category.lowercase().contains(q))
+        val mainCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        // Top compact status bar (XP/Coins pill + game count)
+        val statusBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(8), dp(16), dp(6))
+        }
+        val xpPill = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(6), dp(12), dp(6))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(99).toFloat()
+                setColor(cardDark)
+                setStroke(dp(1), strokeDim)
             }
-            val cols = if (isLand) 4 else 2
-            val gap = dp(10)
-            var i = 0
-            while (i < filtered.size) {
-                val row = LinearLayout(this).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                        bottomMargin = gap
+        }
+        xpPill.addView(TextView(this).apply {
+            text = "🪙 ${getCoins()}   LVL ${getLevel()}   ${getXp()} XP"
+            textSize = 11f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(0xFF003733.toInt())
+        })
+        statusBar.addView(xpPill, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        statusBar.addView(TextView(this).apply {
+            text = "${filtered.size} GAMES"
+            textSize = 10f
+            letterSpacing = 0.14f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(cyan)
+            setPadding(dp(10), 0, 0, 0)
+        })
+        mainCol.addView(statusBar)
+
+        fun buildCategoryRow(): HorizontalScrollView {
+            val tabScroll = HorizontalScrollView(this).apply {
+                isHorizontalScrollBarEnabled = false
+                setPadding(dp(14), dp(4), dp(14), dp(8))
+            }
+            val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            for (cat in categories) {
+                val sel = cat == selectedCategory
+                val pill = TextView(this).apply {
+                    text = cat
+                    textSize = 11.5f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(if (sel) Color.WHITE else 0xFF14211E.toInt())
+                    setPadding(dp(16), dp(7), dp(16), dp(7))
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(99).toFloat()
+                        setColor(if (sel) cyan else cardDark)
+                        setStroke(dp(1), if (sel) cyan else strokeDim)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = dp(8) }
+                    setOnClickListener {
+                        audioEngine.playSfx("click")
+                        selectedCategory = cat
+                        showHub()
                     }
                 }
-                for (c in 0 until cols) {
-                    val g = filtered.getOrNull(i + c)
-                    val card = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(0, dp(108), 1f).apply {
-                            if (c < cols - 1) marginEnd = gap
+                tabRow.addView(pill)
+            }
+            tabScroll.addView(tabRow)
+            return tabScroll
+        }
+
+        val bodyScroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
+        }
+        val body = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, 0, 0, dp(96))
+        }
+
+        when (currentTab) {
+            0 -> {
+                // Featured Hero Carousel (concept image6.png style)
+                val featured = if (filtered.size >= 4) filtered.take(4) else filtered
+                val heroScroll = HorizontalScrollView(this).apply {
+                    isHorizontalScrollBarEnabled = false
+                    setPadding(dp(14), dp(4), dp(14), dp(6))
+                    clipToPadding = false
+                }
+                val heroRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                val cardW = (resources.displayMetrics.widthPixels - dp(44)).coerceAtLeast(dp(260))
+                featured.forEach { g ->
+                    val hero = FrameLayout(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(cardW, dp(196)).apply { marginEnd = dp(12) }
+                        background = GradientDrawable(
+                            GradientDrawable.Orientation.TL_BR,
+                            intArrayOf(g.primary, g.secondary, 0xFF090E1A.toInt())
+                        ).apply {
+                            cornerRadius = dp(22).toFloat()
+                            setStroke(dp(1), 0x5522F5D4)
                         }
-                        if (g != null) {
-                            setPadding(dp(12), dp(12), dp(12), dp(12))
+                        setOnClickListener {
+                            audioEngine.playSfx("level")
+                            launchGame(g)
+                        }
+                    }
+                    hero.addView(TextView(this).apply {
+                        text = g.icon
+                        textSize = 96f
+                        alpha = 0.92f
+                        layoutParams = FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            Gravity.CENTER
+                        )
+                    })
+                    val info = LinearLayout(this).apply {
+                        orientation = LinearLayout.VERTICAL
+                        setPadding(dp(18), 0, dp(72), dp(16))
+                        layoutParams = FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT,
+                            Gravity.BOTTOM
+                        )
+                    }
+                    info.addView(TextView(this).apply {
+                        text = "FEATURED  •  ${g.category.uppercase()}"
+                        textSize = 10f
+                        letterSpacing = 0.14f
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(0xFF7DF5E1.toInt())
+                    })
+                    info.addView(TextView(this).apply {
+                        text = g.title
+                        textSize = 24f
+                        setTypeface(null, Typeface.BOLD)
+                        setTextColor(Color.WHITE)
+                    })
+                    hero.addView(info)
+                    hero.addView(TextView(this).apply {
+                        text = "▶"
+                        textSize = 18f
+                        gravity = Gravity.CENTER
+                        setTextColor(0xFF003733.toInt())
+                        background = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(0xFF7DF5E1.toInt())
+                        }
+                        layoutParams = FrameLayout.LayoutParams(dp(48), dp(48), Gravity.BOTTOM or Gravity.END).apply {
+                            setMargins(0, 0, dp(16), dp(16))
+                        }
+                    })
+                    heroRow.addView(hero)
+                }
+                heroScroll.addView(heroRow)
+                body.addView(heroScroll)
+
+                val dots = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(2), 0, dp(8))
+                }
+                featured.indices.forEach { i ->
+                    dots.addView(View(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(if (i == 0) 18 else 7), dp(7)).apply {
+                            marginEnd = dp(6)
+                        }
+                        background = GradientDrawable().apply {
+                            cornerRadius = dp(99).toFloat()
+                            setColor(if (i == 0) cyan else 0xFF334155.toInt())
+                        }
+                    })
+                }
+                body.addView(dots)
+
+                body.addView(buildCategoryRow())
+
+                val half = (filtered.size + 1) / 2
+                listOf(filtered.take(half), filtered.drop(half)).forEach { items ->
+                    if (items.isEmpty()) return@forEach
+                    val rScroll = HorizontalScrollView(this).apply {
+                        isHorizontalScrollBarEnabled = false
+                        setPadding(dp(14), dp(4), dp(14), dp(10))
+                        clipToPadding = false
+                    }
+                    val rRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                    items.forEach { g ->
+                        val isFav = favs.contains(g.id)
+                        val poster = FrameLayout(this).apply {
+                            layoutParams = LinearLayout.LayoutParams(dp(106), dp(148)).apply { marginEnd = dp(10) }
                             background = GradientDrawable(
                                 GradientDrawable.Orientation.TL_BR,
                                 intArrayOf(g.primary, g.secondary)
-                            ).apply { cornerRadius = 16f * density }
+                            ).apply {
+                                cornerRadius = dp(16).toFloat()
+                                setStroke(dp(1), 0x33FFFFFF)
+                            }
                             setOnClickListener {
-                                it.playSoundEffect(SoundEffectConstants.CLICK)
+                                audioEngine.playSfx("click")
                                 launchGame(g)
                             }
-                        } else visibility = View.INVISIBLE
-                    }
-                    if (g != null) {
-                        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-                        top.addView(TextView(this).apply { text = g.icon; textSize = 24f })
-                        val best = getBest(g.id)
-                        top.addView(TextView(this).apply {
-                            text = if (best > 0) "★ $best" else g.category.uppercase()
-                            textSize = 10f
-                            setTypeface(null, Typeface.BOLD)
-                            setTextColor(0xCCFFFFFF.toInt())
-                            gravity = Gravity.END
-                            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                        }
+                        poster.addView(TextView(this).apply {
+                            text = g.icon
+                            textSize = 42f
+                            gravity = Gravity.CENTER
+                            layoutParams = FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                Gravity.CENTER
+                            ).apply { bottomMargin = dp(14) }
                         })
-                        card.addView(top)
-                        card.addView(TextView(this).apply {
+                        poster.addView(TextView(this).apply {
                             text = g.title
-                            textSize = 15f
+                            textSize = 11f
                             setTypeface(null, Typeface.BOLD)
                             setTextColor(Color.WHITE)
-                            setPadding(0, dp(10), 0, 0)
+                            gravity = Gravity.CENTER
                             maxLines = 1
+                            ellipsize = android.text.TextUtils.TruncateAt.END
+                            setPadding(dp(6), 0, dp(6), dp(10))
+                            layoutParams = FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                Gravity.BOTTOM
+                            )
                         })
-                        card.addView(TextView(this).apply {
-                            text = "PLAY ▶"
-                            textSize = 10f
-                            setTypeface(null, Typeface.BOLD)
-                            setTextColor(0xBBFFFFFF.toInt())
-                            setPadding(0, dp(2), 0, 0)
+                        poster.addView(TextView(this).apply {
+                            text = if (isFav) "★" else "☆"
+                            textSize = 13f
+                            setTextColor(if (isFav) 0xFFFACC15.toInt() else 0x88FFFFFF.toInt())
+                            setPadding(dp(6), dp(4), dp(8), dp(6))
+                            layoutParams = FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                ViewGroup.LayoutParams.WRAP_CONTENT,
+                                Gravity.TOP or Gravity.END
+                            )
+                            setOnClickListener {
+                                toggleFavorite(g.id)
+                                showHub()
+                            }
                         })
+                        rRow.addView(poster)
                     }
-                    row.addView(card)
+                    rScroll.addView(rRow)
+                    body.addView(rScroll)
                 }
-                gridHolder.addView(row)
-                i += cols
+            }
+
+            1, 2 -> {
+                if (currentTab == 1) {
+                    val searchInput = EditText(this).apply {
+                        hint = "Search games..."
+                        setHintTextColor(0xFF64748B.toInt())
+                        setTextColor(Color.WHITE)
+                        setText(searchQuery)
+                        textSize = 14f
+                        setSingleLine(true)
+                        setPadding(dp(16), dp(10), dp(16), dp(10))
+                        background = GradientDrawable().apply {
+                            cornerRadius = dp(14).toFloat()
+                            setColor(cardDark)
+                            setStroke(dp(1), strokeDim)
+                        }
+                        layoutParams = LinearLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply { setMargins(dp(14), dp(4), dp(14), dp(6)) }
+                        setOnEditorActionListener { _, _, _ ->
+                            searchQuery = text?.toString().orEmpty()
+                            showHub()
+                            true
+                        }
+                    }
+                    body.addView(searchInput)
+                    body.addView(buildCategoryRow())
+                }
+
+                val gridItems = if (currentTab == 2) games.filter { favs.contains(it.id) } else filtered
+                if (gridItems.isEmpty()) {
+                    body.addView(TextView(this).apply {
+                        text = if (currentTab == 2) "No favorites yet.\nTap ☆ on any game card to pin it here." else "No games match your filter."
+                        textSize = 14f
+                        setTextColor(0xFF94A3B8.toInt())
+                        gravity = Gravity.CENTER
+                        setPadding(dp(24), dp(64), dp(24), dp(24))
+                    })
+                } else {
+                    val cols = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 4 else 2
+                    gridItems.chunked(cols).forEach { rowItems ->
+                        val row = LinearLayout(this).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            setPadding(dp(14), 0, dp(14), dp(12))
+                        }
+                        for (i in 0 until cols) {
+                            val g = rowItems.getOrNull(i)
+                            if (g == null) {
+                                row.addView(View(this).apply {
+                                    layoutParams = LinearLayout.LayoutParams(0, dp(168), 1f).apply {
+                                        if (i < cols - 1) marginEnd = dp(12)
+                                    }
+                                })
+                                continue
+                            }
+                            val isFav = favs.contains(g.id)
+                            val card = FrameLayout(this).apply {
+                                layoutParams = LinearLayout.LayoutParams(0, dp(168), 1f).apply {
+                                    if (i < cols - 1) marginEnd = dp(12)
+                                }
+                                background = GradientDrawable(
+                                    GradientDrawable.Orientation.TL_BR,
+                                    intArrayOf(g.primary, g.secondary)
+                                ).apply {
+                                    cornerRadius = dp(18).toFloat()
+                                    setStroke(dp(1), 0x44FFFFFF)
+                                }
+                                setOnClickListener {
+                                    audioEngine.playSfx("click")
+                                    launchGame(g)
+                                }
+                            }
+                            card.addView(TextView(this).apply {
+                                text = g.icon
+                                textSize = 56f
+                                gravity = Gravity.CENTER
+                                layoutParams = FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    Gravity.CENTER
+                                ).apply { bottomMargin = dp(14) }
+                            })
+                            val labelBox = LinearLayout(this).apply {
+                                orientation = LinearLayout.VERTICAL
+                                setPadding(dp(12), dp(6), dp(12), dp(10))
+                                layoutParams = FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                                    Gravity.BOTTOM
+                                )
+                            }
+                            labelBox.addView(TextView(this).apply {
+                                text = g.title
+                                textSize = 14f
+                                setTypeface(null, Typeface.BOLD)
+                                setTextColor(Color.WHITE)
+                                maxLines = 1
+                                ellipsize = android.text.TextUtils.TruncateAt.END
+                            })
+                            labelBox.addView(TextView(this).apply {
+                                text = g.category.uppercase()
+                                textSize = 10f
+                                setTextColor(0xCCFFFFFF.toInt())
+                            })
+                            card.addView(labelBox)
+                            card.addView(TextView(this).apply {
+                                text = if (isFav) "★" else "☆"
+                                textSize = 18f
+                                gravity = Gravity.CENTER
+                                setTextColor(if (isFav) 0xFFFACC15.toInt() else 0xAAFFFFFF.toInt())
+                                background = GradientDrawable().apply {
+                                    shape = GradientDrawable.OVAL
+                                    setColor(0x66000000)
+                                }
+                                layoutParams = FrameLayout.LayoutParams(dp(32), dp(32), Gravity.TOP or Gravity.END).apply {
+                                    setMargins(0, dp(8), dp(8), 0)
+                                }
+                                setOnClickListener {
+                                    toggleFavorite(g.id)
+                                    showHub()
+                                }
+                            })
+                            row.addView(card)
+                        }
+                        body.addView(row)
+                    }
+                }
+            }
+
+            3 -> {
+                val pCard = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER_HORIZONTAL
+                    setPadding(dp(24), dp(28), dp(24), dp(24))
+                    background = GradientDrawable(
+                        GradientDrawable.Orientation.TL_BR,
+                        intArrayOf(0xFF0E1D3B.toInt(), cardDark)
+                    ).apply {
+                        cornerRadius = dp(22).toFloat()
+                        setStroke(dp(1), 0x4422F5D4)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { setMargins(dp(16), dp(8), dp(16), dp(16)) }
+                }
+                pCard.addView(TextView(this).apply {
+                    text = "🎮"
+                    textSize = 46f
+                    gravity = Gravity.CENTER
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(0xFF091529.toInt())
+                        setStroke(dp(3), cyan)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(dp(88), dp(88))
+                })
+                pCard.addView(TextView(this).apply {
+                    text = "LEVEL ${getLevel()}"
+                    textSize = 24f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(Color.WHITE)
+                    setPadding(0, dp(12), 0, dp(2))
+                })
+                pCard.addView(TextView(this).apply {
+                    text = "${getXp()} XP  •  🪙 ${getCoins()} Coins  •  ${getGamesPlayed()} Played"
+                    textSize = 13f
+                    setTextColor(0xFF94A3B8.toInt())
+                })
+                body.addView(pCard)
+                body.addView(MaterialButton(this).apply {
+                    text = "🏆 View Achievements"
+                    textSize = 14f
+                    setTextColor(0xFF050914.toInt())
+                    backgroundTintList = ColorStateList.valueOf(cyan)
+                    cornerRadius = dp(16)
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        dp(50)
+                    ).apply { setMargins(dp(16), 0, dp(16), dp(12)) }
+                    setOnClickListener { showAchievementsDialog() }
+                })
             }
         }
 
-        val scroll = ScrollView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-        }
-        val scrollBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        bodyScroll.addView(body)
+        mainCol.addView(bodyScroll)
+        rootFrame.addView(mainCol)
 
-        // Profile + XP bar
-        val profile = LinearLayout(this).apply {
+        // Floating Bottom Navigation Pill (concept image6.png style)
+        val navPill = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply { cornerRadius = 14f * density; setColor(0xFF131C2E.toInt()) }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(12), dp(4), dp(12), dp(10))
+            setPadding(dp(8), dp(6), dp(8), dp(6))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(28).toFloat()
+                setColor(0xF5EBF5F0.toInt())
+                setStroke(dp(1), strokeDim)
             }
+            layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(62),
+                Gravity.BOTTOM
+            ).apply { setMargins(dp(16), 0, dp(16), dp(14)) }
         }
-        profile.addView(TextView(this).apply {
-            text = "LVL ${getLevel()}"
-            textSize = 12f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(0xFF090E1A.toInt())
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            background = GradientDrawable().apply { cornerRadius = 99f * density; setColor(0xFF80D5CB.toInt()) }
-        })
-        profile.addView(TextView(this).apply {
-            text = "${getXp()} XP  •  ${games.size} Native Games"
-            textSize = 13f
-            setTextColor(0xFFE5E7EB.toInt())
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) }
-        })
-        scrollBody.addView(profile)
-
-        // Featured Hero Banner
-        val featured = games.first()
-        val hero = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(18), dp(18), dp(16))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF0F766E.toInt(), 0xFF1D4ED8.toInt())
-            ).apply { cornerRadius = 20f * density }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(12), 0, dp(12), dp(10))
-            }
-            setOnClickListener {
-                it.playSoundEffect(SoundEffectConstants.CLICK)
-                launchGame(featured)
-            }
-        }
-        hero.addView(TextView(this).apply {
-            text = "FEATURED"
-            textSize = 10f
-            letterSpacing = 0.16f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(0xFFB2FFF5.toInt())
-        })
-        hero.addView(TextView(this).apply {
-            text = "${featured.icon}  ${featured.title}"
-            textSize = 23f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.WHITE)
-        })
-        hero.addView(TextView(this).apply {
-            text = "Tap to play instantly  •  60 FPS Native"
-            textSize = 12f
-            setTextColor(0xEEFFFFFF.toInt())
-        })
-        scrollBody.addView(hero)
-
-        // Search Bar
-        val search = EditText(this).apply {
-            hint = "Search 50 games..."
-            setHintTextColor(0xFF94A3B8.toInt())
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            isSingleLine = true
-            setText(searchQuery)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply { cornerRadius = 12f * density; setColor(0xFF131C2E.toInt()) }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                setMargins(dp(12), 0, dp(12), dp(10))
-            }
-            addTextChangedListener(object : TextWatcher {
-                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
-                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
-                override fun afterTextChanged(s: Editable?) {
-                    searchQuery = s?.toString().orEmpty()
-                    renderGrid()
-                }
-            })
-        }
-        scrollBody.addView(search)
-
-        // Category Tabs
-        val tabScroll = HorizontalScrollView(this).apply {
-            isHorizontalScrollBarEnabled = false
-            setPadding(dp(12), 0, dp(12), dp(8))
-        }
-        val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        for (cat in categories) {
-            val sel = cat == selectedCategory
-            tabRow.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-                text = cat
-                textSize = 12f
-                minWidth = 0
-                insetTop = 0
-                insetBottom = 0
-                setPadding(dp(14), 0, dp(14), 0)
-                setTextColor(if (sel) 0xFF090E1A.toInt() else Color.WHITE)
-                if (sel) backgroundTintList = ColorStateList.valueOf(0xFF80D5CB.toInt())
-                layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(34)).apply { marginEnd = dp(6) }
+        val navItems = listOf("🏠" to "Home", "▦" to "Library", "♡" to "Saved", "🏅" to "Profile")
+        navItems.forEachIndexed { idx, (icon, label) ->
+            val active = currentTab == idx
+            val tab = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
                 setOnClickListener {
-                    selectedCategory = cat
+                    audioEngine.playSfx("click")
+                    currentTab = idx
                     showHub()
                 }
+            }
+            tab.addView(TextView(this).apply {
+                text = icon
+                textSize = 18f
+                gravity = Gravity.CENTER
+                setTextColor(if (active) cyan else 0xFF3F524C.toInt())
             })
+            tab.addView(TextView(this).apply {
+                text = label
+                textSize = 10f
+                gravity = Gravity.CENTER
+                setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (active) cyan else 0xFF3F524C.toInt())
+            })
+            if (active) {
+                tab.addView(View(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(24), dp(3)).apply { topMargin = dp(2) }
+                    background = GradientDrawable().apply {
+                        cornerRadius = dp(99).toFloat()
+                        setColor(cyan)
+                    }
+                })
+            }
+            navPill.addView(tab)
         }
-        tabScroll.addView(tabRow)
-        scrollBody.addView(tabScroll)
-        scrollBody.addView(gridHolder)
-        scroll.addView(scrollBody)
-        outer.addView(scroll)
-        content.addView(outer)
-
-        renderGrid()
+        rootFrame.addView(navPill)
+        content.addView(rootFrame)
     }
 
     private fun launchGame(g: GameDef) {
@@ -479,18 +935,39 @@ class GamesActivity : AppCompatActivity() {
         tvTitle.text = g.title
         content.removeAllViews()
         val view: View = when (g.engine) {
-            Engine.RUNNER -> LaneRunnerView(this, g.id, g.primary, g.speedScale, ::recordScore)
-            Engine.BREAKER -> BrickBreakerView(this, g.id, g.primary, g.speedScale, ::recordScore)
-            Engine.SKYHOP -> SkyHopView(this, g.id, g.primary, g.speedScale, ::recordScore)
+            Engine.RUNNER -> `in`.bluetext.dualcalculator.games.BallRunView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.BREAKER -> `in`.bluetext.dualcalculator.games.BrickBreakerSpecView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.SKYHOP -> `in`.bluetext.dualcalculator.games.AsteroidsFieldView(this, g.id, ::isSoundOn, ::recordScore)
             Engine.SWAT -> SwatView(this, g.id, g.icon, g.speedScale, ::recordScore)
             Engine.SNAKE -> SnakeView(this, g.id, g.primary, g.speedScale, ::recordScore)
             Engine.MERGE2048 -> Merge2048View(this, g.id, ::recordScore)
             Engine.TTT -> TicTacToeView(this, g.id, ::recordScore)
             Engine.MEMORY -> MemoryView(this, g.id, ::recordScore)
-            Engine.SHOOTER -> SpaceShooterView(this, g.id, g.primary, g.speedScale, ::recordScore)
-            Engine.REFLEX -> ReflexView(this, g.id, g.primary, ::recordScore)
+            Engine.SHOOTER -> `in`.bluetext.dualcalculator.games.AlienWaveDefenseView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.REFLEX -> `in`.bluetext.dualcalculator.games.ArrowDuelView(this, g.id, ::isSoundOn, ::recordScore)
             Engine.GOMOKU -> GomokuView(this, g.id, ::recordScore)
             Engine.PIANO -> PianoTilesView(this, g.id, ::recordScore)
+            Engine.WATERSORT -> WaterSortView(this, g.id, ::recordScore)
+            Engine.BUBBLE -> `in`.bluetext.dualcalculator.games.BubblePopView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.CAT -> `in`.bluetext.dualcalculator.games.ChattyCatView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.CONNECT4 -> `in`.bluetext.dualcalculator.games.ConnectFourView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.MINESWEEPER -> `in`.bluetext.dualcalculator.games.MinesweeperView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.FALLING -> `in`.bluetext.dualcalculator.games.FallingBlocksView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.WOODBLOCK -> `in`.bluetext.dualcalculator.games.WoodBlockPuzzleView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.SUDOKU -> `in`.bluetext.dualcalculator.games.SudokuView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.LIGHTSOUT -> `in`.bluetext.dualcalculator.games.LightsOutView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.REVERSI -> `in`.bluetext.dualcalculator.games.ReversiView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.HANGMAN -> `in`.bluetext.dualcalculator.games.HangmanView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.SCRAMBLE -> `in`.bluetext.dualcalculator.games.WordScrambleView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.BLACKJACK -> `in`.bluetext.dualcalculator.games.BlackjackView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.CHECKERS -> `in`.bluetext.dualcalculator.games.CheckersView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.DOTSBOXES -> `in`.bluetext.dualcalculator.games.DotsAndBoxesView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.WHACKMOLE -> `in`.bluetext.dualcalculator.games.WhackAMoleView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.WORDGUESS -> `in`.bluetext.dualcalculator.games.WordGuessView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.PONG -> `in`.bluetext.dualcalculator.games.PongView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.TOWER -> `in`.bluetext.dualcalculator.games.TowerStackerView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.FLAPPY -> `in`.bluetext.dualcalculator.games.FlappySkyView(this, g.id, ::isSoundOn, ::recordScore)
+            Engine.TRIVIA -> `in`.bluetext.dualcalculator.games.TriviaQuizView(this, g.id, ::isSoundOn, ::recordScore)
         }
         content.addView(view, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
     }
@@ -959,6 +1436,125 @@ class GamesActivity : AppCompatActivity() {
             }
             drawHud(c, p, w, h, score, alive)
             if (alive) postInvalidateOnAnimation()
+        }
+    }
+
+    // --- Engine 13: Water Sort (Color Tube Puzzle) ---
+    private class WaterSortView(ctx: Context, val gameKey: String, val onScore: (String, Int) -> Unit) : View(ctx) {
+        private val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val palette = intArrayOf(0xFFEF4444.toInt(), 0xFF3B82F6.toInt(), 0xFF22C55E.toInt(), 0xFFFBBF24.toInt())
+        private val tubes = mutableListOf<MutableList<Int>>()
+        private var selected = -1
+        private var level = 1
+        private var moves = 0
+        private var won = false
+
+        init { setupLevel() }
+
+        private fun setupLevel() {
+            tubes.clear(); selected = -1; moves = 0; won = false
+            val colorCount = (2 + (level / 2)).coerceIn(3, 4)
+            val pool = mutableListOf<Int>()
+            for (c in 0 until colorCount) repeat(4) { pool.add(palette[c]) }
+            pool.shuffle()
+            for (t in 0 until colorCount) tubes.add(pool.subList(t * 4, t * 4 + 4).toMutableList())
+            tubes.add(mutableListOf())
+            tubes.add(mutableListOf())
+            invalidate()
+        }
+
+        private fun checkWin(): Boolean {
+            return tubes.all { it.isEmpty() || (it.size == 4 && it.all { col -> col == it[0] }) }
+        }
+
+        override fun onTouchEvent(e: MotionEvent): Boolean {
+            if (e.actionMasked != MotionEvent.ACTION_DOWN) return true
+            if (won) { level++; setupLevel(); return true }
+            val w = width.toFloat(); val count = tubes.size
+            val gap = 24f; val tw = ((w - gap * (count + 1)) / count).coerceAtMost(130f)
+            val totalW = count * tw + (count - 1) * gap
+            val startX = (w - totalW) / 2f
+            val idx = ((e.x - startX) / (tw + gap)).toInt()
+            if (idx !in tubes.indices) { selected = -1; invalidate(); return true }
+            if (selected == -1) {
+                if (tubes[idx].isNotEmpty()) selected = idx
+            } else if (selected == idx) {
+                selected = -1
+            } else {
+                val src = tubes[selected]; val dst = tubes[idx]
+                if (src.isNotEmpty() && dst.size < 4 && (dst.isEmpty() || dst.last() == src.last())) {
+                    val color = src.last()
+                    while (src.isNotEmpty() && src.last() == color && dst.size < 4) {
+                        dst.add(src.removeAt(src.size - 1))
+                    }
+                    moves++
+                    playSoundEffect(SoundEffectConstants.CLICK)
+                    if (checkWin()) { won = true; onScore(gameKey, (level * 20).coerceAtLeast(10)) }
+                }
+                selected = -1
+            }
+            invalidate()
+            return true
+        }
+
+        override fun onDraw(c: Canvas) {
+            val w = width.toFloat(); val h = height.toFloat(); if (w <= 0f) return
+            c.drawColor(0xFF090E1A.toInt())
+            val count = tubes.size
+            val gap = 24f; val tw = ((w - gap * (count + 1)) / count).coerceAtMost(130f)
+            val th = 380f; val segH = (th - 20f) / 4f
+            val totalW = count * tw + (count - 1) * gap
+            val startX = (w - totalW) / 2f; val baseY = h * 0.62f
+
+            for (i in tubes.indices) {
+                val x = startX + i * (tw + gap)
+                val lift = if (i == selected) -36f else 0f
+                val top = baseY - th + lift
+                p.color = 0xFF1E293B.toInt()
+                c.drawRoundRect(RectF(x, top, x + tw, baseY + lift), 24f, 24f, p)
+                tubes[i].forEachIndexed { j, col ->
+                    p.color = col
+                    val sy = baseY + lift - 10f - (j + 1) * segH
+                    c.drawRoundRect(RectF(x + 8f, sy + 2f, x + tw - 8f, sy + segH - 2f), 10f, 10f, p)
+                }
+                p.style = Paint.Style.STROKE; p.strokeWidth = if (i == selected) 6f else 3f
+                p.color = if (i == selected) 0xFF80D5CB.toInt() else 0xFF64748B.toInt()
+                c.drawRoundRect(RectF(x, top, x + tw, baseY + lift), 24f, 24f, p)
+                p.style = Paint.Style.FILL
+            }
+            p.color = Color.WHITE; p.textSize = 42f; p.textAlign = Paint.Align.CENTER
+            c.drawText(if (won) "SOLVED! Tap for Level ${level + 1}" else "WATER SORT  •  LVL $level  •  Moves: $moves", w / 2f, 84f, p)
+        }
+    }
+
+    /**
+     * Reusable particle burst helper for tactile game feel.
+     */
+    private class JuiceFX {
+        data class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val color: Int)
+        val particles = mutableListOf<Particle>()
+        var shake = 0f
+
+        fun burst(x: Float, y: Float, color: Int, count: Int = 10) {
+            repeat(count) {
+                particles.add(Particle(x, y, (Random.nextFloat() - 0.5f) * 18f, (Random.nextFloat() - 0.5f) * 18f, 1f, color))
+            }
+        }
+
+        fun updateAndDraw(c: Canvas, p: Paint) {
+            if (shake > 0.2f) shake *= 0.85f else shake = 0f
+            val it = particles.iterator()
+            while (it.hasNext()) {
+                val pt = it.next()
+                pt.x += pt.vx; pt.y += pt.vy; pt.life -= 0.05f
+                if (pt.life <= 0f) it.remove()
+                else {
+                    p.color = pt.color
+                    p.alpha = (pt.life * 255).toInt().coerceIn(0, 255)
+                    c.drawCircle(pt.x, pt.y, 8f * pt.life, p)
+                    p.alpha = 255
+                }
+            }
         }
     }
 

@@ -180,6 +180,24 @@ class MainActivity : AppCompatActivity() {
         setupSharedKeypad()
         setupScientificBar()
         setupDrawer()
+
+        binding.navCalc.setOnClickListener {
+            binding.drawerLayout.closeDrawer(GravityCompat.START)
+        }
+        binding.navTools.setOnClickListener {
+            renderDrawerContent(binding.navDrawer.etToolSearch.text.toString())
+            binding.drawerLayout.openDrawer(GravityCompat.START)
+        }
+        binding.navGames.setOnClickListener {
+            startActivity(android.content.Intent(this, GamesActivity::class.java))
+        }
+        binding.navHistory.setOnClickListener {
+            binding.btnHistory.performClick()
+        }
+        binding.navMore.setOnClickListener {
+            binding.navDrawer.btnDrawerSettings.performClick()
+        }
+
         bindAll()
         setupBannerAd()
     }
@@ -609,47 +627,89 @@ class MainActivity : AppCompatActivity() {
         }
 
         d.drawerCoreList.removeAllViews()
-        toolItem(
-            title = "Standard & Shopkeeper",
-            subtitle = "Receipt tape & quick variables",
-            badge = if (!state.settings.scientificMode) "Active" else null
-        ) {
-            state.settings.scientificMode = false
-            storage.save(state)
-            bindAll()
-            binding.drawerLayout.closeDrawer(GravityCompat.START)
-        }?.let { d.drawerCoreList.addView(it) }
-
-        toolItem(
-            title = "Scientific",
-            subtitle = "Trig, log, powers & roots",
-            badge = if (state.settings.scientificMode) "Active" else null
-        ) {
-            state.settings.scientificMode = true
-            storage.save(state)
-            bindAll()
-            binding.drawerLayout.closeDrawer(GravityCompat.START)
-        }?.let { d.drawerCoreList.addView(it) }
-
-        for ((label, mode) in listOf(
-            "Gallery" to MediaToolsActivity.Mode.GALLERY,
-            "Video Player" to MediaToolsActivity.Mode.VIDEO,
-            "Music Player" to MediaToolsActivity.Mode.MUSIC,
-            "Browser" to MediaToolsActivity.Mode.BROWSER
-        )) {
-            toolItem(label, "Media tool") {
+        data class CoreTile(val icon: String, val label: String, val active: Boolean = false, val onClick: () -> Unit)
+        val coreTiles = listOf(
+            CoreTile("🧮", "Standard", !state.settings.scientificMode) {
+                state.settings.scientificMode = false
+                storage.save(state)
+                bindAll()
                 binding.drawerLayout.closeDrawer(GravityCompat.START)
-                startActivity(
-                    android.content.Intent(this, MediaToolsActivity::class.java)
-                        .putExtra(MediaToolsActivity.EXTRA_MODE, mode.name)
-                )
-            }?.let { d.drawerCoreList.addView(it) }
+            },
+            CoreTile("📐", "Scientific", state.settings.scientificMode) {
+                state.settings.scientificMode = true
+                storage.save(state)
+                bindAll()
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+            },
+            CoreTile("🖼️", "Gallery") {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+                startActivity(android.content.Intent(this, MediaToolsActivity::class.java).putExtra(MediaToolsActivity.EXTRA_MODE, MediaToolsActivity.Mode.GALLERY.name))
+            },
+            CoreTile("🎬", "Video") {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+                startActivity(android.content.Intent(this, MediaToolsActivity::class.java).putExtra(MediaToolsActivity.EXTRA_MODE, MediaToolsActivity.Mode.VIDEO.name))
+            },
+            CoreTile("🎵", "Music") {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+                startActivity(android.content.Intent(this, MediaToolsActivity::class.java).putExtra(MediaToolsActivity.EXTRA_MODE, MediaToolsActivity.Mode.MUSIC.name))
+            },
+            CoreTile("🌐", "Browser") {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+                startActivity(android.content.Intent(this, MediaToolsActivity::class.java).putExtra(MediaToolsActivity.EXTRA_MODE, MediaToolsActivity.Mode.BROWSER.name))
+            },
+            CoreTile("🎮", "Games") {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+                startActivity(android.content.Intent(this, GamesActivity::class.java))
+            },
+            CoreTile("➕", "More") {
+                Toast.makeText(this, "More tools coming soon", Toast.LENGTH_SHORT).show()
+            }
+        )
+        val filteredCore = if (q.isEmpty()) coreTiles else coreTiles.filter { it.label.lowercase().contains(q) }
+        var idx = 0
+        while (idx < filteredCore.size) {
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(8) }
+            }
+            for (c in 0 until 2) {
+                val tile = filteredCore.getOrNull(idx + c)
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(8), dp(12), dp(8), dp(12))
+                    layoutParams = LinearLayout.LayoutParams(0, dp(72), 1f).apply {
+                        if (c == 0) marginEnd = dp(8)
+                    }
+                    if (tile != null) {
+                        applyRowStyle(this, tile.active)
+                        setOnClickListener { tile.onClick() }
+                    } else {
+                        visibility = View.INVISIBLE
+                    }
+                }
+                if (tile != null) {
+                    card.addView(TextView(this).apply {
+                        text = tile.icon
+                        textSize = 22f
+                        gravity = Gravity.CENTER
+                    })
+                    card.addView(TextView(this).apply {
+                        text = tile.label
+                        textSize = 13f
+                        setTypeface(null, Typeface.BOLD)
+                        gravity = Gravity.CENTER
+                        setTextColor(if (tile.active) accent.softText else ContextCompat.getColor(context, R.color.text_primary))
+                    })
+                }
+                row.addView(card)
+            }
+            d.drawerCoreList.addView(row)
+            idx += 2
         }
-
-        toolItem("Game Center", "Landscape console & mini-games") {
-            binding.drawerLayout.closeDrawer(GravityCompat.START)
-            startActivity(android.content.Intent(this, GamesActivity::class.java))
-        }?.let { d.drawerCoreList.addView(it) }
 
         fun populateTools(container: LinearLayout, category: ToolCategory) {
             container.removeAllViews()

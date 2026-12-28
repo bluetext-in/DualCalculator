@@ -349,12 +349,12 @@ class CalculatorPaneController(
 
         when (val res = ExpressionEvaluator.evaluate(expr, variableLookup())) {
             is EvalResult.Success -> {
-                val avoidDuplicateRow = current.justEvaluated && current.rows.lastOrNull()?.result == res.formatted
+                val avoidDuplicateRow = current.rows.lastOrNull()?.let { it.expression == expr && it.result == res.formatted } == true
                 if (!avoidDuplicateRow) {
                     current.rows.add(CalculationRow(expr, res.formatted))
                 }
-                current.currentInput = res.formatted
-                current.justEvaluated = true
+                current.currentInput = if (expr.startsWith("(") && expr.endsWith(")")) expr else "($expr)"
+                current.justEvaluated = false
                 refreshUi(scrollToBottom = true)
                 onStateChanged()
             }
@@ -404,8 +404,9 @@ class CalculatorPaneController(
         val len = current.currentInput.length
         binding.tvExpression.textSize = when {
             len <= 10 -> 48f
-            len <= 22 -> 36f
-            else -> 28f
+            len <= 22 -> 34f
+            len <= 34 -> 26f
+            else -> 21f
         }
         isUpdatingExpression = true
         binding.tvExpression.setText(colorizeExpression(current.currentInput))
@@ -436,6 +437,22 @@ class CalculatorPaneController(
                 i + 1,
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
             )
+        }
+        // Soft tint highlight on each matched ( ... ) group (cleaner than heavy underlines near '-' signs)
+        val stack = ArrayDeque<Int>()
+        for (i in expr.indices) {
+            when (expr[i]) {
+                '(' -> stack.addLast(i)
+                ')' -> if (stack.isNotEmpty()) {
+                    val start = stack.removeLast()
+                    sb.setSpan(
+                        android.text.style.BackgroundColorSpan(0x14005C55),
+                        start,
+                        i + 1,
+                        android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                    )
+                }
+            }
         }
         return sb
     }

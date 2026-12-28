@@ -41,7 +41,9 @@
             android:excludeFromRecents="true" />
         <activity
             android:name=".MediaToolsActivity"
-            android:exported="false" />
+            android:exported="false"
+            android:hardwareAccelerated="true"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".GamesActivity"
             android:exported="false"

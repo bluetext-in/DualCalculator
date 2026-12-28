@@ -12,114 +12,118 @@
         android:background="@color/surface_bg"
         android:orientation="vertical">
 
-        <!-- Top App Bar: Hamburger Menu, Center Active Title, Dual & History -->
+        <!-- 1. Top Toolbar: [ Calc 1 | Calc 2 ] [+]      [History] [More] -->
         <LinearLayout
+            android:id="@+id/topAppBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
-            android:paddingTop="6dp"
-            android:paddingBottom="4dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMenu"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:contentDescription="Open menu and tools"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                app:cornerRadius="10dp"
-                app:icon="@drawable/ic_menu"
-                app:iconGravity="textStart"
-                app:iconPadding="0dp"
-                app:iconSize="22dp" />
+            android:paddingHorizontal="12dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="6dp">
 
             <LinearLayout
+                android:id="@+id/sessionTabsRow"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingHorizontal="8dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvTopTitle"
-                    android:layout_width="wrap_content"
+                <HorizontalScrollView
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text="Calc 1"
-                    android:textColor="@color/text_primary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
+                    android:layout_weight="1"
+                    android:scrollbars="none">
 
-                <TextView
-                    android:id="@+id/tvTopSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:singleLine="true"
-                    android:text="Shopkeeper · Swipe ◀ ▶"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
+                    <LinearLayout
+                        android:id="@+id/sessionTabsContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAddSession"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:contentDescription="New calculator session"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:padding="0dp"
+                    android:text="+"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/key_op_bg"
+                    app:cornerRadius="19dp" />
             </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnToggleDual"
-                style="@style/Widget.Material3.Button.OutlinedButton"
-                android:layout_width="wrap_content"
-                android:layout_height="44dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingHorizontal="10dp"
-                android:text="@string/dual_view"
-                android:textSize="13sp"
-                app:cornerRadius="10dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnReset"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="6dp"
-                android:contentDescription="Reset variables and current input"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:padding="0dp"
-                android:text="↻"
-                android:textSize="18sp"
-                app:cornerRadius="10dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnHistory"
                 style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
                 android:layout_marginStart="6dp"
-                android:contentDescription="Open calculation history and export"
+                android:contentDescription="Open calculation history"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:padding="0dp"
                 android:text="⏱"
                 android:textSize="17sp"
-                app:cornerRadius="10dp" />
+                app:backgroundTint="@color/key_op_bg"
+                app:cornerRadius="20dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnMenu"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="6dp"
+                android:contentDescription="More calculator actions"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:text="⋮"
+                android:textSize="20sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/key_op_bg"
+                app:cornerRadius="20dp" />
+
+            <!-- Hidden legacy controls kept for existing ViewBinding references -->
+            <TextView android:id="@+id/tvTopTitle" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+            <TextView android:id="@+id/tvTopSubtitle" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnToggleDual" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnReset" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton android:id="@+id/btnVars" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Dual / Single Calculator Calculation Area (Top dedicated to calculations) -->
+        <!-- 2. Anchored Adaptive AdMob Banner (reserved rounded height below top toolbar) -->
+        <FrameLayout
+            android:id="@+id/adContainer"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/bg_ad_slot"
+            android:clipToOutline="true"
+            android:visibility="visible" />
+
+        <!-- 3. Calculator Display Card -->
         <LinearLayout
             android:id="@+id/panesContainer"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
             android:orientation="horizontal"
-            android:padding="6dp">
+            android:paddingHorizontal="12dp"
+            android:paddingBottom="4dp">
 
             <include
                 android:id="@+id/panePrimary"
@@ -141,68 +145,14 @@
                 android:layout_weight="1" />
         </LinearLayout>
 
-        <!-- Session Tabs (placed above keypad) -->
+        <!-- 4. Variables Bar [A] [B] [C] [D] -->
         <LinearLayout
+            android:id="@+id/variablesRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
-            android:paddingTop="2dp"
-            android:paddingBottom="2dp">
-
-            <HorizontalScrollView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:id="@+id/sessionTabsContainer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnAddSession"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginStart="6dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
-                android:text="@string/new_session"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:cornerRadius="10dp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVars"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="38dp"
-                android:layout_marginStart="6dp"
-                android:insetTop="0dp"
-                android:insetBottom="0dp"
-                android:minWidth="0dp"
-                android:paddingHorizontal="12dp"
-                android:text="@string/variables_label"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                app:cornerRadius="10dp" />
-        </LinearLayout>
-
-        <!-- Shared Variables Bar (placed right above C () % ÷ keypad row) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="8dp"
+            android:paddingHorizontal="12dp"
             android:paddingVertical="4dp">
 
             <com.google.android.material.button.MaterialButton
@@ -238,13 +188,13 @@
                 android:id="@+id/btnAddVariable"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="34dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:minWidth="0dp"
                 android:paddingHorizontal="8dp"
                 android:text="@string/new_variable"
-                android:textSize="14sp"
+                android:textSize="13sp"
                 android:textStyle="bold"
                 app:cornerRadius="10dp" />
         </LinearLayout>
@@ -261,7 +211,6 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <!-- Optional Scientific Row -->
         <HorizontalScrollView
             android:id="@+id/scientificBar"
             android:layout_width="match_parent"
@@ -278,17 +227,77 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <!-- Shared Ergonomic Keypad (used on phones so Session Tabs & Vars sit right above C () %) -->
+        <!-- 5. Keypad (Exact 5x4 layout) -->
         <include
             android:id="@+id/sharedKeypad"
             layout="@layout/view_calculator_keypad" />
 
-        <!-- Bottom AdMob Banner Container (separated from keypad) -->
-        <FrameLayout
-            android:id="@+id/adContainer"
+        <!-- 6. Bottom Navigation: Calculator | Tools | Games | More -->
+        <LinearLayout
+            android:id="@+id/bottomNavBar"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="56dp" />
+            android:layout_height="62dp"
+            android:layout_marginHorizontal="10dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp">
+
+            <TextView
+                android:id="@+id/navCalc"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginHorizontal="4dp"
+                android:background="@drawable/bg_nav_pill"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp"
+                android:text="🧮\nCalculator"
+                android:textColor="@color/brand_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/navTools"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp"
+                android:text="⊞\nTools"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/navGames"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp"
+                android:text="🎮\nGames"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/navHistory"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/navMore"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:lineSpacingExtra="2dp"
+                android:text="⋯\nMore"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Left Navigation Drawer -->

@@ -1,35 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand_primary">#005C55</color>
-    <color name="brand_primary_dark">#00453F</color>
+    <color name="brand_primary">#006A60</color>
+    <color name="brand_primary_dark">#005048</color>
     <color name="brand_on_primary">#FFFFFF</color>
-    <color name="brand_secondary">#904D00</color>
+    <color name="brand_secondary">#6750A4</color>
 
-    <color name="surface_bg">#FFFFFF</color>
-    <color name="pane_bg">#FFFFFF</color>
-    <color name="pane_bg_inactive">#F8F9FA</color>
-    <color name="pane_border_inactive">#DADCE0</color>
-    <color name="pane_border_active">#005C55</color>
-    <color name="display_bg">#F8F9FA</color>
+    <color name="surface_bg">#F7FBF8</color>
+    <color name="pane_bg">#EBF5F0</color>
+    <color name="pane_bg_inactive">#F1F6F3</color>
+    <color name="pane_border_inactive">#C8D8D2</color>
+    <color name="pane_border_active">#006A60</color>
+    <color name="display_bg">#E6F4EE</color>
 
-    <color name="text_primary">#1F1F1F</color>
-    <color name="text_secondary">#444746</color>
+    <color name="text_primary">#14211E</color>
+    <color name="text_secondary">#3F524C</color>
     <color name="text_error">#B3261E</color>
 
-    <color name="key_digit_bg">#F1F3F4</color>
-    <color name="key_op_bg">#D6F5F0</color>
+    <color name="key_digit_bg">#ECEAE6</color>
+    <color name="key_op_bg">#D4EAE2</color>
     <color name="key_op_text">#003733</color>
-    <color name="key_action_bg">#FCE8E6</color>
-    <color name="key_action_text">#8C1D18</color>
-    <color name="key_equals_bg">#005C55</color>
+    <color name="key_action_bg">#FFAEA6</color>
+    <color name="key_action_text">#410E0B</color>
+    <color name="key_equals_bg">#006A60</color>
     <color name="key_equals_text">#FFFFFF</color>
 
-    <color name="var_chip_bg">#D6F5F0</color>
-    <color name="var_chip_empty_bg">#F1F3F4</color>
-    <color name="sage_container">#E6F4EA</color>
-    <color name="sto_active_bg">#FFDCC3</color>
-    <color name="sto_active_stroke">#904D00</color>
-    <color name="focus_ring">#005C55</color>
+    <color name="var_chip_bg">#D4EAE2</color>
+    <color name="var_chip_empty_bg">#E5ECE9</color>
+    <color name="sage_container">#E6F4EE</color>
+    <color name="sto_active_bg">#D8C8FF</color>
+    <color name="sto_active_stroke">#6750A4</color>
+    <color name="focus_ring">#006A60</color>
     <color name="tool_accent_finance">#005C55</color>
     <color name="tool_accent_converter">#1D4ED8</color>
     <color name="tool_accent_health">#15803D</color>
