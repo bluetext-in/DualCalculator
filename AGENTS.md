@@ -21,10 +21,17 @@ Both `./gradlew :app:assembleDebug` (online) and `./gradlew :app:assembleDebug -
 - `app/src/main/java/in/bluetext/dualcalculator/ui/MainScreen.kt`: `MainCalculatorScreen` composable (top toolbar `Calc 1 | Calc 2 | + | History | ⋮`, rounded ad slot, pale mint display card, `[A] [B] [C] [D] [STO]` variables row, 5×4 keypad, 4-tab bottom navigation) + `@Preview`.
 
 ## How to Continue on Work Laptop
-1. **Pull the latest repo** (`git pull origin master`).
-2. **Always build offline** on the work laptop because the corporate proxy blocks `plugins.gradle.org`:
+1. **Pull the latest repo** (including Git LFS):
+   ```powershell
+   git pull origin master
+   git lfs pull
+   ```
+2. **Extract the offline Gradle cache** (contains `androidx.compose*`, `androidx.media3`, `io.coil-kt.coil3`, `androidx.navigation`, `androidx.lifecycle`, and `androidx.activity`):
+   ```powershell
+   Expand-Archive -Path .\offline-gradle-cache.zip -DestinationPath "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1" -Force
+   ```
+3. **Always build offline** on the work laptop because the corporate proxy blocks `plugins.gradle.org`:
    ```powershell
    .\gradlew :app:assembleDebug --offline
    ```
-   *(If the work laptop's `~/.gradle/caches` doesn't have the new Compose/Media3/Coil artifacts yet, copy the Gradle cache from the personal laptop or revert `settings.gradle.kts` to point at corporate Artifactory.)*
-3. **Next coding step**: Wire `MainCalculatorScreen` (in `ui/MainScreen.kt`) into `MainActivity.kt` preserving all existing calculator logic, sessions, variables, history, AdMob banner (via `AndroidView` inside the `adSlot` lambda), and 4-tab bottom navigation.
+4. **Next coding step**: Wire `MainCalculatorScreen` (in `ui/MainScreen.kt`) into `MainActivity.kt` preserving all existing calculator logic, sessions, variables, history, AdMob banner (via `AndroidView` inside the `adSlot` lambda), and 4-tab bottom navigation.
