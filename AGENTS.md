@@ -1,37 +1,52 @@
 # AGENTS.md — DualCalculator Handoff
 
-## Completed on Personal Laptop (Compose Enabled & Verified Offline)
-Both `./gradlew :app:assembleDebug` (online) and `./gradlew :app:assembleDebug --offline` succeeded cleanly.
-
-### Gradle & Dependencies Updated
+## Completed on Personal Laptop (Compose Enabled)
 - **`settings.gradle.kts`**: Replaced corporate Artifactory entries with `google()`, `mavenCentral()`, and `gradlePluginPortal()`.
-- **`gradle/libs.versions.toml`**:
-  - `agp = "9.5.3"`, `kotlin = "2.2.10"` (plugin `kotlin-compose`)
-  - `activityCompose = "1.10.1"`, `composeBom = "2025.12.00"` (`ui`, `ui-graphics`, `ui-tooling`, `ui-tooling-preview`, `material3`, `material-icons-extended`)
-  - `media3 = "1.5.1"` (`media3-exoplayer`, `media3-ui`)
-  - `coil = "3.0.4"` (`coil-compose`)
-  - `navigationCompose = "2.8.5"` (`navigation-compose`)
-  - `lifecycleViewmodelCompose = "2.8.7"` (`lifecycle-viewmodel-compose`)
-  - *(Pinned to versions compatible with `compileSdk 37.0` and Kotlin `2.2.10`; `compose-bom:2026.12.00` and `coil 3.7.0` required `compileSdk 37.1+` / Kotlin `2.5.0`.)*
-- **`build.gradle.kts`**: Added `alias(libs.plugins.kotlin.compose) apply false`.
-- **`app/build.gradle.kts`**: Applied `alias(libs.plugins.kotlin.compose)`, enabled `buildFeatures { viewBinding = true; compose = true }`, and added all Compose, icons, Media3, Coil, Navigation, and Lifecycle dependencies.
+- **`gradle/libs.versions.toml`**: Added Compose BOM `2025.12.00`, `activityCompose = "1.10.1"`, `kotlin = "2.2.10"` (`kotlin-compose`), `media3 = "1.5.1"`, `coil = "3.0.4"`, `navigationCompose = "2.8.5"`, `lifecycleViewmodelCompose = "2.8.7"`.
+- **`build.gradle.kts` & `app/build.gradle.kts`**: Applied `kotlin-compose`, enabled `compose = true` + `viewBinding = true`.
+- **New Compose Files Added**:
+  - `app/src/main/java/in/bluetext/dualcalculator/ui/theme/DualCalcTheme.kt`
+  - `app/src/main/java/in/bluetext/dualcalculator/ui/MainScreen.kt`
 
-### New Compose Files Added
-- `app/src/main/java/in/bluetext/dualcalculator/ui/theme/DualCalcTheme.kt`: Deep-teal M3 Expressive color palette (`DualCalcColors`) and rounded shapes. *(Uses `MaterialTheme` because `MaterialExpressiveTheme` / `MotionScheme` are still `internal` in the `2025.12.00` BOM's `material3`.)*
-- `app/src/main/java/in/bluetext/dualcalculator/ui/MainScreen.kt`: `MainCalculatorScreen` composable (top toolbar `Calc 1 | Calc 2 | + | History | ⋮`, rounded ad slot, pale mint display card, `[A] [B] [C] [D] [STO]` variables row, 5×4 keypad, 4-tab bottom navigation) + `@Preview`.
+## ACTION REQUIRED on Windows Personal Laptop (Fix Incomplete Offline Cache)
+The previous `offline-gradle-cache.zip` only included runtime UI libraries (`androidx.compose*`, `androidx.media3`, `coil`, `navigation`, `lifecycle`, `activity`) and used **Windows backslash (`\`) paths**, which caused two issues on the macOS work laptop:
+1. Extraction permission errors on macOS `unzip`.
+2. Missing **buildscript classpath** dependencies required by `--offline`:
+   - `org.jetbrains.kotlin:kotlin-stdlib:2.3.21`
+   - `org.jetbrains.kotlin:kotlin-reflect:2.3.21`
+   - `org.jetbrains.kotlin:compose-compiler-gradle-plugin:2.2.10`
+   - `org.jetbrains.kotlin:kotlin-gradle-plugin-api:2.2.10`
+   - `org.jetbrains:annotations:13.0`
+   - `com.android.tools.build:gradle:9.5.3` (and its transitive deps: `commons-io:2.16.1`, `org.ow2.asm:*:9.9`, `httpmime:4.5.6`, `bundletool:1.18.3`, `dagger:2.28.3`, `auto-value-annotations:1.6.2`, `error_prone_annotations:2.3.1`, `jose4j:0.9.5`, `slf4j-api:1.7.30`, `jdom2:2.0.6`, `javawriter:2.5.0`, `jsr305:3.0.2`, etc.)
 
-## How to Continue on Work Laptop
-1. **Pull the latest repo** (including Git LFS):
+### Exact Steps for Agent on Windows Personal Laptop
+1. Run a clean online build to ensure **every** buildscript + runtime artifact is cached:
    ```powershell
-   git pull origin master
-   git lfs pull
+   .\gradlew :app:assembleDebug
    ```
-2. **Extract the offline Gradle cache** (contains `androidx.compose*`, `androidx.media3`, `io.coil-kt.coil3`, `androidx.navigation`, `androidx.lifecycle`, and `androidx.activity`):
-   ```powershell
-   Expand-Archive -Path .\offline-gradle-cache.zip -DestinationPath "$env:USERPROFILE\.gradle\caches\modules-2\files-2.1" -Force
-   ```
-3. **Always build offline** on the work laptop because the corporate proxy blocks `plugins.gradle.org`:
+2. Verify offline works locally:
    ```powershell
    .\gradlew :app:assembleDebug --offline
    ```
-4. **Next coding step**: Wire `MainCalculatorScreen` (in `ui/MainScreen.kt`) into `MainActivity.kt` preserving all existing calculator logic, sessions, variables, history, AdMob banner (via `AndroidView` inside the `adSlot` lambda), and 4-tab bottom navigation.
+3. **Create a COMPLETE, cross-platform `.tar.gz` archive (forward slashes `/`) of the ENTIRE `files-2.1` folder** — do NOT filter out `org.jetbrains.kotlin*` or `com.android.tools*`:
+   ```powershell
+   tar -czf offline-gradle-cache.tar.gz -C "$env:USERPROFILE\.gradle\caches\modules-2" files-2.1
+   ```
+4. Commit and push `offline-gradle-cache.tar.gz` via Git LFS (remove the old partial `offline-gradle-cache.zip` if replacing it):
+   ```powershell
+   git lfs track "*.tar.gz"
+   git add .gitattributes offline-gradle-cache.tar.gz AGENTS.md
+   git commit -m "Add complete offline-gradle-cache.tar.gz (incl. Kotlin & AGP classpath)"
+   git push origin master
+   ```
+   *(Alternatively, upload `offline-gradle-cache.tar.gz` as a GitHub Release asset so it can be downloaded in one click via browser.)*
+
+## How to Finish on macOS Work Laptop (After Pulling)
+```bash
+git pull origin master
+git lfs pull
+mkdir -p "$HOME/.gradle/caches/modules-2"
+tar -xzf ./offline-gradle-cache.tar.gz -C "$HOME/.gradle/caches/modules-2"
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:assembleDebug --offline
+```
+**Next coding step after build passes:** Wire `MainCalculatorScreen` (`ui/MainScreen.kt`) into `MainActivity.kt` preserving all existing calculator logic, sessions, variables, history, AdMob banner (via `AndroidView` inside the `adSlot` lambda), and 4-tab bottom navigation.
