@@ -42,13 +42,22 @@ data class VaultMessage(
     var timestamp: Long = System.currentTimeMillis()
 )
 
+data class VaultFolder(
+    val id: String = UUID.randomUUID().toString(),
+    var name: String,
+    val createdAt: Long = System.currentTimeMillis()
+)
+
 data class VaultFile(
     val id: String = UUID.randomUUID().toString(),
-    val displayName: String,
+    var displayName: String,
     val mimeType: String,
     val sizeBytes: Long,
     val storedFileName: String,
-    val addedAt: Long = System.currentTimeMillis()
+    val addedAt: Long = System.currentTimeMillis(),
+    var folderId: String? = null,
+    var trashedAt: Long? = null,
+    var isEncrypted: Boolean = false
 )
 
 data class VaultData(
@@ -56,13 +65,17 @@ data class VaultData(
     val passwords: MutableList<VaultPassword> = mutableListOf(),
     val contacts: MutableList<VaultContact> = mutableListOf(),
     val messages: MutableList<VaultMessage> = mutableListOf(),
-    val files: MutableList<VaultFile> = mutableListOf()
+    val files: MutableList<VaultFile> = mutableListOf(),
+    val folders: MutableList<VaultFolder> = mutableListOf()
 )
 
 class VaultStorage(private val context: Context) {
 
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-    val filesDir: File = File(context.filesDir, "vault_files").apply { mkdirs() }
+    val filesDir: File = File(context.filesDir, "vault_files").apply {
+        mkdirs()
+        runCatching { File(this, ".nomedia").createNewFile() }
+    }
 
     fun hasPassword(): Boolean = !prefs.getString(KEY_PWD_HASH, null).isNullOrEmpty()
 
@@ -82,9 +95,46 @@ class VaultStorage(private val context: Context) {
         return sha256("$salt:$password") == expected
     }
 
+    fun hasDecoyPassword(): Boolean = !prefs.getString(KEY_DECOY_HASH, null).isNullOrEmpty()
+
+    fun setDecoyPassword(password: String) {
+        val saltBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val salt = saltBytes.toHex()
+        val hash = sha256("$salt:$password")
+        prefs.edit {
+            putString(KEY_DECOY_SALT, salt)
+            putString(KEY_DECOY_HASH, hash)
+        }
+    }
+
+    fun clearDecoyPassword() {
+        prefs.edit {
+            remove(KEY_DECOY_SALT)
+            remove(KEY_DECOY_HASH)
+        }
+    }
+
+    fun verifyDecoyPassword(password: String): Boolean {
+        val salt = prefs.getString(KEY_DECOY_SALT, null) ?: return false
+        val expected = prefs.getString(KEY_DECOY_HASH, null) ?: return false
+        return sha256("$salt:$password") == expected
+    }
+
     var useBiometric: Boolean
         get() = prefs.getBoolean(KEY_USE_BIOMETRIC, true)
         set(value) = prefs.edit { putBoolean(KEY_USE_BIOMETRIC, value) }
+
+    var lastRestoreTreeUri: String?
+        get() = prefs.getString(KEY_LAST_RESTORE_URI, null)
+        set(value) = prefs.edit { putString(KEY_LAST_RESTORE_URI, value) }
+
+    var sortOrder: String
+        get() = prefs.getString(KEY_SORT_ORDER, "date_desc") ?: "date_desc"
+        set(value) = prefs.edit { putString(KEY_SORT_ORDER, value) }
+
+    var autoLockSeconds: Int
+        get() = prefs.getInt(KEY_AUTO_LOCK_SEC, 0)
+        set(value) = prefs.edit { putInt(KEY_AUTO_LOCK_SEC, value) }
 
     var secretCode: String
         get() = prefs.getString(KEY_SECRET_CODE, DEFAULT_SECRET_CODE) ?: DEFAULT_SECRET_CODE
@@ -96,6 +146,14 @@ class VaultStorage(private val context: Context) {
         val normalizedInput = expression.trim().replace(" ", "")
         val normalizedCode = code.replace(" ", "")
         return normalizedInput == normalizedCode
+    }
+
+    fun purgeExpiredTrash(data: VaultData, days: Long = 30L): Int {
+        val cutoff = System.currentTimeMillis() - (days * 24L * 60L * 60L * 1000L)
+        val expired = data.files.filter { it.trashedAt != null && it.trashedAt!! < cutoff }
+        expired.forEach { deleteStoredFile(it) }
+        data.files.removeAll(expired.toSet())
+        return expired.size
     }
 
     fun load(): VaultData {
@@ -168,7 +226,22 @@ class VaultStorage(private val context: Context) {
                             mimeType = o.optString("mimeType", "application/octet-stream"),
                             sizeBytes = o.optLong("sizeBytes", 0L),
                             storedFileName = o.optString("storedFileName", ""),
-                            addedAt = o.optLong("addedAt", System.currentTimeMillis())
+                            addedAt = o.optLong("addedAt", System.currentTimeMillis()),
+                            folderId = o.optString("folderId", "").ifBlank { null },
+                            trashedAt = if (o.has("trashedAt") && !o.isNull("trashedAt")) o.optLong("trashedAt") else null,
+                            isEncrypted = o.optBoolean("isEncrypted", false)
+                        )
+                    )
+                }
+            }
+            root.optJSONArray("folders")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    val o = arr.getJSONObject(i)
+                    data.folders.add(
+                        VaultFolder(
+                            id = o.optString("id", UUID.randomUUID().toString()),
+                            name = o.optString("name", "Folder"),
+                            createdAt = o.optLong("createdAt", System.currentTimeMillis())
                         )
                     )
                 }
@@ -232,6 +305,18 @@ class VaultStorage(private val context: Context) {
                     put("sizeBytes", f.sizeBytes)
                     put("storedFileName", f.storedFileName)
                     put("addedAt", f.addedAt)
+                    put("folderId", f.folderId ?: JSONObject.NULL)
+                    put("trashedAt", f.trashedAt ?: JSONObject.NULL)
+                    put("isEncrypted", f.isEncrypted)
+                })
+            }
+        })
+        root.put("folders", JSONArray().apply {
+            data.folders.forEach { fld ->
+                put(JSONObject().apply {
+                    put("id", fld.id)
+                    put("name", fld.name)
+                    put("createdAt", fld.createdAt)
                 })
             }
         })
@@ -303,6 +388,11 @@ class VaultStorage(private val context: Context) {
         private const val KEY_USE_BIOMETRIC = "use_biometric"
         private const val KEY_SECRET_CODE = "secret_code"
         private const val KEY_VAULT_DATA = "vault_data_v1"
+        private const val KEY_DECOY_SALT = "decoy_salt"
+        private const val KEY_DECOY_HASH = "decoy_hash"
+        private const val KEY_LAST_RESTORE_URI = "last_restore_uri"
+        private const val KEY_SORT_ORDER = "sort_order"
+        private const val KEY_AUTO_LOCK_SEC = "auto_lock_sec"
         const val DEFAULT_SECRET_CODE = "1234"
     }
 }

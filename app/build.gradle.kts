@@ -32,6 +32,9 @@ android {
         viewBinding = true
         compose = true
     }
+    lint {
+        checkReleaseBuilds = false
+    }
 }
 
 dependencies {

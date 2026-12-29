@@ -411,7 +411,7 @@ class GamesActivity : AppCompatActivity() {
 
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
-        val cyan = 0xFF006A60.toInt() // M3 Expressive deep teal
+        val cyan = 0xFF6750A4.toInt() // M3 Expressive violet primary
         val bgDark = 0xFFFAF8F4.toInt() // Warm expressive cream surface
         val cardDark = 0xFFEBF5F0.toInt() // Tonal mint container
         val strokeDim = 0xFFC8D8D2.toInt()

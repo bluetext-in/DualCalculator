@@ -6,6 +6,8 @@ import android.graphics.Rect
 import android.graphics.Typeface
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.content.Intent
+import androidx.activity.compose.setContent
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.Editable
@@ -117,6 +119,93 @@ class MainActivity : AppCompatActivity() {
 
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
+        setContent {
+            `in`.bluetext.dualcalculator.ui.ComposeCalculatorHost(
+                initialState = `in`.bluetext.dualcalculator.ui.CalculatorUiState(
+                    expression = "69+69+32+69",
+                    result = "239"
+                ),
+                onOpenHistory = {
+                    ToolsAndSheets.showHistoryDialog(this, state) {
+                        storage.save(state)
+                    }
+                },
+                onOpenTools = {
+                    startActivity(Intent(this, MediaToolsActivity::class.java))
+                },
+                onToolSelected = { toolId ->
+                    when (toolId) {
+                        "gallery", "video", "music", "browser", "docs", "zip" -> {
+                            val mode = when (toolId) {
+                                "video" -> MediaToolsActivity.Mode.VIDEO
+                                "music" -> MediaToolsActivity.Mode.MUSIC
+                                "browser" -> MediaToolsActivity.Mode.BROWSER
+                                "docs" -> MediaToolsActivity.Mode.DOCUMENTS
+                                "zip" -> MediaToolsActivity.Mode.ARCHIVES
+                                else -> MediaToolsActivity.Mode.GALLERY
+                            }
+                            startActivity(Intent(this, MediaToolsActivity::class.java).apply {
+                                putExtra("extra_mode", mode.name)
+                            })
+                        }
+                        "img_compress", "img_to_pdf", "text_tools", "pass_gen", "random_gen", "stopwatch" -> {
+                            startActivity(Intent(this, QuickToolsActivity::class.java).apply {
+                                putExtra(QuickToolsActivity.EXTRA_TOOL_ID, toolId)
+                            })
+                        }
+                        else -> {
+                            val kind = when (toolId) {
+                                "emi" -> ToolKind.EMI
+                                "gst" -> ToolKind.GST
+                                "mortgage" -> ToolKind.MORTGAGE
+                                "discount" -> ToolKind.DISCOUNT
+                                "units" -> ToolKind.UNIT
+                                "currency" -> ToolKind.CURRENCY
+                                "date" -> ToolKind.DATE_AGE
+                                else -> ToolKind.GST
+                            }
+                            startActivity(Intent(this, ToolActivity::class.java).apply {
+                                putExtra(ToolActivity.EXTRA_TOOL_NAME, kind.name)
+                            })
+                        }
+                    }
+                },
+                onOpenGames = {
+                    startActivity(Intent(this, GamesActivity::class.java))
+                },
+                onOpenMore = {
+                    ToolsAndSheets.showSettingsDialog(this, state) {
+                        applyThemeMode(state.settings.themeMode)
+                        storage.save(state)
+                    }
+                },
+                onOpenVault = {
+                    startActivity(Intent(this, VaultActivity::class.java))
+                },
+                onEvaluationCommitted = { expr, res ->
+                    val target = state.sessions.firstOrNull { it.id == state.primarySessionId }
+                        ?: state.sessions.firstOrNull()
+                    if (target != null) {
+                        target.rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expression = expr, result = res))
+                        target.currentInput = ""
+                        target.justEvaluated = true
+                        storage.save(state)
+                    }
+                },
+                adSlot = {
+                    androidx.compose.ui.viewinterop.AndroidView(
+                        factory = { ctx ->
+                            com.google.android.gms.ads.AdView(ctx).apply {
+                                setAdSize(com.google.android.gms.ads.AdSize.BANNER)
+                                adUnitId = "ca-app-pub-3940256099942544/6300978111"
+                                loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
+                            }
+                        }
+                    )
+                }
+            )
+        }
+        return
         setContentView(binding.root)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.mainRoot) { v, insets ->
@@ -1110,6 +1199,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun persistAndRefresh() {
+        if (!::primaryPane.isInitialized || !::secondaryPane.isInitialized) return
         storage.save(state)
         primaryPane.refreshPreview()
         secondaryPane.refreshPreview()

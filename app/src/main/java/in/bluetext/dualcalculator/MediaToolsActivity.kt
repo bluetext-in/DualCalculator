@@ -41,6 +41,8 @@ class MediaToolsActivity : AppCompatActivity() {
         GALLERY("Gallery", "Select Photos"),
         VIDEO("Video Player", "Pick Video"),
         MUSIC("Music Player", "Pick Audio"),
+        DOCUMENTS("Documents", "Pick Files"),
+        ARCHIVES("Archives", "Pick ZIP"),
         BROWSER("Browser", "Go")
     }
 
@@ -110,6 +112,18 @@ class MediaToolsActivity : AppCompatActivity() {
                 binding.btnMediaAction.setOnClickListener { singleAudioPicker.launch(arrayOf("audio/*")) }
                 showEmptyHint("Tap \"Pick Audio\" to play music in-app and optionally move it to your locker.")
             }
+            Mode.DOCUMENTS -> {
+                binding.btnMediaAction.setOnClickListener {
+                    multiImagePicker.launch(arrayOf("application/pdf", "text/*", "application/msword", "application/vnd.openxmlformats-officedocument.*"))
+                }
+                showEmptyHint("Tap \"Pick Files\" to browse documents and move them to your Private Locker.")
+            }
+            Mode.ARCHIVES -> {
+                binding.btnMediaAction.setOnClickListener {
+                    multiImagePicker.launch(arrayOf("application/zip", "application/x-zip-compressed"))
+                }
+                showEmptyHint("Tap \"Pick ZIP\" to select archives and move them to your Private Locker (built-in ZIP viewer).")
+            }
             Mode.BROWSER -> {
                 binding.btnMediaAction.setOnClickListener { navigateUrl(etUrl?.text?.toString().orEmpty()) }
                 setupBrowser()
@@ -158,6 +172,12 @@ class MediaToolsActivity : AppCompatActivity() {
             val pad = (12 * density).toInt()
             setPadding(pad, pad, pad, pad)
         }
+        grid.addView(TextView(this).apply {
+            text = "${selectedUris.size} photo(s) selected · Tap any photo to preview"
+            textSize = 11f
+            setPadding(0, 0, 0, (8 * density).toInt())
+            setTextColor(ContextCompat.getColor(context, R.color.text_secondary))
+        })
 
         var i = 0
         while (i < selectedUris.size) {
@@ -324,14 +344,66 @@ class MediaToolsActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
             setOnClickListener { showBrowserHistory() }
         }
+        val detectedMediaUrls = LinkedHashSet<String>()
+        val btnGo = MaterialButton(this, null, com.google.android.material.R.attr.borderlessButtonStyle).apply {
+            text = "Go"
+            textSize = 12f
+            minWidth = 0
+            setPadding(dp(6), 0, dp(6), 0)
+            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36))
+            setOnClickListener { navigateUrl(input.text.toString()) }
+        }
+        input.setOnKeyListener { _, keyCode, event ->
+            if (keyCode == android.view.KeyEvent.KEYCODE_ENTER && event.action == android.view.KeyEvent.ACTION_DOWN) {
+                navigateUrl(input.text.toString())
+                true
+            } else false
+        }
         binding.mediaBottomBar.visibility = View.VISIBLE
-        binding.btnMoveToLocker.text = "⬇ Download Current Page / Video"
-        binding.btnMoveToLocker.setOnClickListener {
-            val u = webView?.url ?: etUrl?.text?.toString().orEmpty()
-            if (u.startsWith("http")) {
-                startDownload(u, webView?.settings?.userAgentString.orEmpty(), null, null)
+        fun updateDownloadButton() {
+            val count = detectedMediaUrls.size
+            binding.btnMoveToLocker.text = if (count > 0) {
+                "⬇ Download Video / File ($count detected)"
             } else {
-                Toast.makeText(this, "Open a video or file URL first", Toast.LENGTH_SHORT).show()
+                "⬇ Download Video / File"
+            }
+        }
+        updateDownloadButton()
+        binding.btnMoveToLocker.setOnClickListener {
+            val currentUrl = webView?.url ?: input.text.toString().trim()
+            val ua = webView?.settings?.userAgentString.orEmpty()
+            val isDirectMedia = currentUrl.isNotBlank() && isDownloadableUrl(currentUrl)
+            if (isDirectMedia) {
+                startDownload(currentUrl, ua, null, null)
+            } else if (detectedMediaUrls.isNotEmpty()) {
+                val items = detectedMediaUrls.toList().reversed()
+                val labels = items.map { url ->
+                    val name = URLUtil.guessFileName(url, null, null)
+                    "$name\n${url.take(70)}"
+                }.toTypedArray()
+                AlertDialog.Builder(this)
+                    .setTitle("Detected Videos & Files (${items.size})")
+                    .setItems(labels) { _, which ->
+                        startDownload(items[which], ua, null, null)
+                    }
+                    .setNeutralButton("Download Page URL") { _, _ ->
+                        if (currentUrl.startsWith("http")) {
+                            startDownload(currentUrl, ua, null, null)
+                        }
+                    }
+                    .setPositiveButton("Close", null)
+                    .show()
+            } else if (currentUrl.startsWith("http")) {
+                AlertDialog.Builder(this)
+                    .setTitle("Download File or Video")
+                    .setMessage("No direct video/file link was auto-detected yet. Play a video or open a direct file link, or download the current URL.")
+                    .setPositiveButton("Download URL") { _, _ ->
+                        startDownload(currentUrl, ua, null, null)
+                    }
+                    .setNegativeButton("Cancel", null)
+                    .show()
+            } else {
+                Toast.makeText(this, "Open a website, video, or file URL first", Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -346,6 +418,7 @@ class MediaToolsActivity : AppCompatActivity() {
         bar.addView(btnBack)
         bar.addView(btnFwd)
         bar.addView(input)
+        bar.addView(btnGo)
         bar.addView(btnReload)
         bar.addView(btnHistory)
 
@@ -361,6 +434,9 @@ class MediaToolsActivity : AppCompatActivity() {
             settings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
+                databaseEnabled = true
+                allowFileAccess = true
+                setSupportMultipleWindows(false)
                 loadWithOverviewMode = true
                 useWideViewPort = true
                 mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
@@ -373,12 +449,29 @@ class MediaToolsActivity : AppCompatActivity() {
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                     val u = request?.url?.toString().orEmpty()
-                    val lower = u.lowercase()
-                    if (lower.endsWith(".mp4") || lower.endsWith(".webm") || lower.endsWith(".mp3") || lower.endsWith(".pdf") || lower.endsWith(".zip")) {
+                    if (isDownloadableUrl(u)) {
                         startDownload(u, view?.settings?.userAgentString.orEmpty(), null, null)
                         return true
                     }
                     return !(u.startsWith("http://") || u.startsWith("https://"))
+                }
+
+                override fun onLoadResource(view: WebView?, url: String?) {
+                    super.onLoadResource(view, url)
+                    val u = url.orEmpty()
+                    if (isDownloadableUrl(u) && detectedMediaUrls.add(u)) {
+                        runOnUiThread { updateDownloadButton() }
+                    }
+                }
+
+                override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                    super.onPageStarted(view, url, favicon)
+                    progress.visibility = View.VISIBLE
+                    if (!url.isNullOrBlank()) {
+                        etUrl?.setText(url)
+                    }
+                    detectedMediaUrls.clear()
+                    updateDownloadButton()
                 }
 
                 override fun onPageFinished(view: WebView?, url: String?) {
@@ -425,11 +518,23 @@ class MediaToolsActivity : AppCompatActivity() {
         binding.mediaContent.addView(container)
     }
 
+    private fun isDownloadableUrl(url: String): Boolean {
+        val clean = url.substringBefore("?").substringBefore("#").lowercase()
+        return clean.endsWith(".mp4") || clean.endsWith(".webm") || clean.endsWith(".mov") ||
+            clean.endsWith(".mkv") || clean.endsWith(".m3u8") || clean.endsWith(".mp3") ||
+            clean.endsWith(".m4a") || clean.endsWith(".wav") || clean.endsWith(".pdf") ||
+            clean.endsWith(".zip") || clean.endsWith(".rar") || clean.endsWith(".apk") ||
+            clean.endsWith(".doc") || clean.endsWith(".docx") || clean.endsWith(".xls") ||
+            clean.endsWith(".xlsx") || clean.endsWith(".ppt") || clean.endsWith(".pptx")
+    }
+
     private fun startDownload(url: String, userAgent: String, contentDisposition: String?, mimetype: String?) {
         try {
             val req = DownloadManager.Request(Uri.parse(url)).apply {
                 if (!mimetype.isNullOrBlank()) setMimeType(mimetype)
                 if (userAgent.isNotBlank()) addRequestHeader("User-Agent", userAgent)
+                val cookies = android.webkit.CookieManager.getInstance().getCookie(url)
+                if (!cookies.isNullOrBlank()) addRequestHeader("Cookie", cookies)
                 val filename = URLUtil.guessFileName(url, contentDisposition, mimetype)
                 setTitle(filename)
                 setDescription("Downloading...")

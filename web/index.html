@@ -3941,11 +3941,12 @@ function calcInterest(principal, ratePct, years, perYear) {
   const R = Math.min(nn(ratePct), 1000) / 100;
   const T = Math.min(nn(years), 1000);
   const n = [1, 2, 4, 12].includes(perYear) ? perYear : 1;
-
-  // --- Pure math for the 13 parity tools (matching Android ToolMath) ---
-  return { simple: P * R * T, compound: P * Math.pow(1 + R / n, n * T) - P };
+  const si = P * R * T;
+  const amount = P === 0 ? 0 : P * Math.pow(1 + R / n, n * T);
+  return { si, siTotal: P + si, ci: amount - P, ciTotal: amount };
 }
 
+// --- Pure math for the 13 parity tools (matching Android ToolMath) ---
 function calcProfitMargin(cost, sell) {
   const profit = sell - cost;
   const markup = cost > 0 ? (profit / cost) * 100 : 0;
@@ -4028,10 +4029,6 @@ function calcAspectRatio(width, height) {
   const gcd = (x, y) => (y === 0 ? x : gcd(y, x % y));
   const g = gcd(w, h);
   return { ratio: `${w / g}:${h / g}`, w, h, gcd: g };
-}
-  const si = P * R * T;
-  const amount = P === 0 ? 0 : P * Math.pow(1 + R / n, n * T);
-  return { si, siTotal: P + si, ci: amount - P, ciTotal: amount };
 }
 
 const calcDiscount = (price, pct) => { const P = nn(price); const saved = (P * Math.min(nn(pct), 100)) / 100; return { final: P - saved, saved }; };

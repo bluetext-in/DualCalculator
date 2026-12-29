@@ -28,6 +28,7 @@ object ExpressionEvaluator {
         data object LParen : Token()
         data object RParen : Token()
         data object Percent : Token()
+        data object Factorial : Token()
     }
 
     fun evaluate(rawExpression: String, variables: Map<String, BigDecimal>): EvalResult {
@@ -117,6 +118,10 @@ object ExpressionEvaluator {
                     tokens.add(Token.Percent)
                     i++
                 }
+                ch == '!' -> {
+                    tokens.add(Token.Factorial)
+                    i++
+                }
                 ch == '+' || ch == '-' || ch == '*' || ch == '/' || ch == '^' -> {
                     tokens.add(Token.Op(ch))
                     i++
@@ -132,7 +137,7 @@ object ExpressionEvaluator {
         if (isLParen && prev is Token.Ident && prev.name.lowercase() in FUNCTIONS) {
             return
         }
-        if (prev is Token.Number || prev is Token.Ident || prev is Token.RParen || prev is Token.Percent) {
+        if (prev is Token.Number || prev is Token.Ident || prev is Token.RParen || prev is Token.Percent || prev is Token.Factorial) {
             tokens.add(Token.Op('*'))
         }
     }
@@ -277,12 +282,40 @@ object ExpressionEvaluator {
             }
 
             var isPercent = false
-            while (peek() == Token.Percent) {
-                consume()
-                value = value.divide(HUNDRED, MATH_CONTEXT)
-                isPercent = true
+            while (true) {
+                when (peek()) {
+                    Token.Percent -> {
+                        consume()
+                        value = value.divide(HUNDRED, MATH_CONTEXT)
+                        isPercent = true
+                    }
+                    Token.Factorial -> {
+                        consume()
+                        value = computeFactorial(value)
+                        isPercent = false
+                    }
+                    else -> break
+                }
             }
             return value to isPercent
+        }
+
+        private fun computeFactorial(num: BigDecimal): BigDecimal {
+            val stripped = num.stripTrailingZeros()
+            if (stripped.scale() > 0 || stripped.signum() < 0) {
+                throw IllegalArgumentException("Invalid factorial")
+            }
+            val n = try {
+                stripped.intValueExact()
+            } catch (_: ArithmeticException) {
+                throw IllegalArgumentException("Number too large")
+            }
+            if (n > 170) throw IllegalArgumentException("Number too large")
+            var acc = BigDecimal.ONE
+            for (k in 2..n) {
+                acc = acc.multiply(BigDecimal.valueOf(k.toLong()), MATH_CONTEXT)
+            }
+            return acc
         }
 
         private fun lookupVariable(name: String): BigDecimal {
