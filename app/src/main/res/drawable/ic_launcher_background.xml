@@ -4,7 +4,30 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+
+    <!-- White cross base edge-to-edge -->
     <path
-        android:fillColor="#090E1A"
-        android:pathData="M0,0h108v108h-108z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M0,0 L108,0 L108,108 L0,108 Z" />
+
+    <!-- Top-Left: Calculator -->
+    <path
+        android:fillColor="#E3EAF0"
+        android:pathData="M0,0 L52,0 L52,52 L0,52 Z" />
+
+    <!-- Top-Right: Private Vault -->
+    <path
+        android:fillColor="#DCEEFB"
+        android:pathData="M56,0 L108,0 L108,52 L56,52 Z" />
+
+    <!-- Bottom-Left: Media -->
+    <path
+        android:fillColor="#DCF3EA"
+        android:pathData="M0,56 L52,56 L52,108 L0,108 Z" />
+
+    <!-- Bottom-Right: Games -->
+    <path
+        android:fillColor="#ECE6FB"
+        android:pathData="M56,56 L108,56 L108,108 L56,108 Z" />
+
 </vector>

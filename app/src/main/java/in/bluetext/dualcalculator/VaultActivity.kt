@@ -45,6 +45,11 @@ import `in`.bluetext.dualcalculator.data.VaultFile
 import `in`.bluetext.dualcalculator.data.VaultMessage
 import `in`.bluetext.dualcalculator.data.VaultNote
 import `in`.bluetext.dualcalculator.data.VaultPassword
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.mutableIntStateOf
+import `in`.bluetext.dualcalculator.ui.LockerHomeScreen
+import `in`.bluetext.dualcalculator.ui.theme.DualCalcTheme
+import `in`.bluetext.dualcalculator.data.VaultFolder
 import `in`.bluetext.dualcalculator.data.VaultStorage
 import `in`.bluetext.dualcalculator.databinding.ActivityVaultBinding
 import java.text.SimpleDateFormat
@@ -67,6 +72,7 @@ class VaultActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityVaultBinding
     private lateinit var storage: VaultStorage
+    private val lockerVersion = mutableIntStateOf(0)
     private var data = VaultData()
     private var currentTab = Tab.ALL
     private var isGridView = false
@@ -196,9 +202,75 @@ class VaultActivity : AppCompatActivity() {
         if (storage.purgeExpiredTrash(data) > 0) {
             storage.save(data)
         }
-        binding.vaultRoot.visibility = View.VISIBLE
-        renderTabs()
-        renderList()
+        lockerVersion.intValue++
+        setContent {
+            DualCalcTheme {
+                val ver = lockerVersion.intValue
+                val currentData = androidx.compose.runtime.remember(ver) { data }
+                LockerHomeScreen(
+                    data = currentData,
+                    vaultFilesDir = storage.filesDir,
+                    onBack = { finish() },
+                    onSecurityClick = { showSecuritySettings() },
+                    onAddClick = { onAddClicked() },
+                    onFileClick = { file ->
+                        val mediaItems = data.files.filter {
+                            it.trashedAt == null && (it.mimeType.startsWith("image/") || it.mimeType.startsWith("video/"))
+                        }
+                        val idx = mediaItems.indexOfFirst { it.id == file.id }
+                        if (idx >= 0) {
+                            showMediaGallery(mediaItems, idx)
+                        } else {
+                            Toast.makeText(this, file.displayName, Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onTrashFiles = { chosen ->
+                        val now = System.currentTimeMillis()
+                        chosen.forEach { it.trashedAt = now }
+                        storage.save(data)
+                        lockerVersion.intValue++
+                    },
+                    onRestoreFiles = { chosen ->
+                        chosen.forEach { it.trashedAt = null }
+                        storage.save(data)
+                        lockerVersion.intValue++
+                    },
+                    onPermanentDeleteFiles = { chosen ->
+                        chosen.forEach { f ->
+                            runCatching { java.io.File(storage.filesDir, f.storedFileName).delete() }
+                            data.files.removeAll { it.id == f.id }
+                        }
+                        storage.save(data)
+                        lockerVersion.intValue++
+                    },
+                    onCreateFolder = { name ->
+                        data.folders.add(VaultFolder(name = name))
+                        storage.save(data)
+                        lockerVersion.intValue++
+                    },
+                    onAddContact = { name, phone, email ->
+                        data.contacts.add(VaultContact(name = name, phone = phone, email = email))
+                        storage.save(data)
+                        lockerVersion.intValue++
+                    },
+                    onDeleteContact = { contact ->
+                        data.contacts.removeAll { it.id == contact.id }
+                        storage.save(data)
+                        lockerVersion.intValue++
+                    },
+                    onAddMessage = { sender, body ->
+                        data.messages.add(VaultMessage(sender = sender, body = body))
+                        storage.save(data)
+                        lockerVersion.intValue++
+                    },
+                    onDeleteMessage = { msg ->
+                        data.messages.removeAll { it.id == msg.id }
+                        storage.save(data)
+                        lockerVersion.intValue++
+                    }
+                )
+            }
+        }
     }
 
     private fun showSetupPasswordDialog() {
@@ -417,6 +489,8 @@ class VaultActivity : AppCompatActivity() {
     }
 
     private fun renderList() {
+        lockerVersion.intValue++
+        if (unlocked) return
         val density = resources.displayMetrics.density
         fun dp(v: Int) = (v * density).toInt()
 

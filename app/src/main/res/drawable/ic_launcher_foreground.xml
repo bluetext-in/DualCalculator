@@ -5,78 +5,309 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
+    <!-- Quadrant backgrounds and white cross strip live in ic_launcher_background.xml -->
+
     <group
         android:pivotX="54"
         android:pivotY="54"
-        android:scaleX="0.76"
-        android:scaleY="0.76">
+        android:scaleX="0.82"
+        android:scaleY="0.82">
 
-        <!-- 1. TOP-LEFT BOX: Calculator (+ - x =) -->
-        <path
-            android:fillColor="#1E293B"
-            android:pathData="M28,22h20c2.76,0 5,2.24 5,5v21c0,2.76 -2.24,5 -5,5H28c-2.76,0 -5,-2.24 -5,-5V27c0,-2.76 2.24,-5 5,-5z" />
-        <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2.3" android:strokeLineCap="round" android:pathData="M32.5,29.5v6M29.5,32.5h6" />
-        <path android:fillColor="#00000000" android:strokeColor="#80D5CB" android:strokeWidth="2.3" android:strokeLineCap="round" android:pathData="M41.5,32.5h5" />
-        <path android:fillColor="#00000000" android:strokeColor="#80D5CB" android:strokeWidth="2.1" android:strokeLineCap="round" android:pathData="M30.3,41.3l4.4,4.4M34.7,41.3l-4.4,4.4" />
-        <path android:fillColor="#00000000" android:strokeColor="#FFFFFF" android:strokeWidth="2.1" android:strokeLineCap="round" android:pathData="M41.5,42h5M41.5,45h5" />
+    <!-- ====================================== -->
+    <!-- CALCULATOR SYMBOL: PLUS                -->
+    <!-- ====================================== -->
 
-        <!-- 2. TOP-RIGHT BOX: Vault / Lock (clean, no peel) -->
-        <path
-            android:fillColor="#312E81"
-            android:pathData="M60,22h20c2.76,0 5,2.24 5,5v21c0,2.76 -2.24,5 -5,5H60c-2.76,0 -5,-2.24 -5,-5V27c0,-2.76 2.24,-5 5,-5z" />
-        <path
-            android:fillColor="#00000000"
-            android:strokeColor="#22F5D4"
-            android:strokeWidth="2.5"
-            android:strokeLineCap="round"
-            android:pathData="M66.2,35.5v-2.2c0,-2.1 1.7,-3.8 3.8,-3.8s3.8,1.7 3.8,3.8v2.2" />
-        <path
-            android:fillColor="#22F5D4"
-            android:pathData="M64.8,34.8h10.4c1.3,0 2.3,1 2.3,2.3v5.6c0,1.3 -1,2.3 -2.3,2.3H64.8c-1.3,0 -2.3,-1 -2.3,-2.3v-5.6c0,-1.3 1,-2.3 2.3,-2.3z" />
-        <path android:fillColor="#312E81" android:pathData="M70,39m-1.3,0a1.3,1.3 0 1,0 2.6,0a1.3,1.3 0 1,0 -2.6,0" />
-        <path android:fillColor="#312E81" android:pathData="M69.3,39.6h1.4v2.8h-1.4z" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#152536"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="
+            M27.2,30
+            L32.8,30
+            M30,27.2
+            L30,32.8" />
 
-        <!-- 3. BOTTOM-LEFT BOX: Media (Play + bar) -->
-        <path
-            android:fillColor="#0F766E"
-            android:pathData="M28,55h20c2.76,0 5,2.24 5,5v21c0,2.76 -2.24,5 -5,5H28c-2.76,0 -5,-2.24 -5,-5V60c0,-2.76 2.24,-5 5,-5z" />
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M34.5,64l10.5,6l-10.5,6z" />
-        <path
-            android:fillColor="#D6F5F0"
-            android:pathData="M31,79.5h14v2h-14z" />
+    <!-- CALCULATOR SYMBOL: MINUS -->
 
-        <!-- 4. BOTTOM-RIGHT BOX: Games (D-pad + action dots) -->
-        <path
-            android:fillColor="#6D28D9"
-            android:pathData="M60,55h20c2.76,0 5,2.24 5,5v21c0,2.76 -2.24,5 -5,5H60c-2.76,0 -5,-2.24 -5,-5V60c0,-2.76 2.24,-5 5,-5z" />
-        <path
-            android:fillColor="#00000000"
-            android:strokeColor="#FFFFFF"
-            android:strokeWidth="2.8"
-            android:strokeLineCap="round"
-            android:pathData="M65,67v7M61.5,70.5h7" />
-        <path android:fillColor="#FBBF24" android:pathData="M75.5,67.5m-1.7,0a1.7,1.7 0 1,0 3.4,0a1.7,1.7 0 1,0 -3.4,0" />
-        <path android:fillColor="#22F5D4" android:pathData="M78.8,70.5m-1.7,0a1.7,1.7 0 1,0 3.4,0a1.7,1.7 0 1,0 -3.4,0" />
-        <path android:fillColor="#FFFFFF" android:pathData="M75.5,73.5m-1.7,0a1.7,1.7 0 1,0 3.4,0a1.7,1.7 0 1,0 -3.4,0" />
-        <path android:fillColor="#F472B6" android:pathData="M72.2,70.5m-1.7,0a1.7,1.7 0 1,0 3.4,0a1.7,1.7 0 1,0 -3.4,0" />
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#152536"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="
+            M37.2,30
+            L42.8,30" />
 
-        <!-- Center brand badge: BlueTEXT.in rounded blue square with white B + yellow dot -->
-        <path
-            android:fillColor="#090E1A"
-            android:pathData="M48,43.5h12c2.5,0 4.5,2 4.5,4.5v12c0,2.5 -2,4.5 -4.5,4.5H48c-2.5,0 -4.5,-2 -4.5,-4.5V48c0,-2.5 2,-4.5 4.5,-4.5z" />
-        <path
-            android:fillColor="#0052CC"
-            android:pathData="M49,45.5h10c1.93,0 3.5,1.57 3.5,3.5v10c0,1.93 -1.57,3.5 -3.5,3.5H49c-1.93,0 -3.5,-1.57 -3.5,-3.5V49c0,-1.93 1.57,-3.5 3.5,-3.5z" />
-        <!-- Bold white B -->
-        <path
-            android:fillColor="#FFFFFF"
-            android:pathData="M49,48.5h4.3c1.85,0 3.1,0.95 3.1,2.45c0,1.05 -0.6,1.8 -1.55,2.15c1.15,0.3 1.9,1.15 1.9,2.45c0,1.7 -1.35,2.8 -3.4,2.8H49zM51.45,52.35h1.65c0.65,0 1.05,-0.35 1.05,-0.95c0,-0.55 -0.4,-0.9 -1.05,-0.9h-1.65zM51.45,56.35h1.9c0.7,0 1.15,-0.4 1.15,-1.05c0,-0.65 -0.45,-1.05 -1.15,-1.05h-1.9z" />
-        <!-- Yellow dot tucked at bottom-right -->
-        <path
-            android:fillColor="#FFD600"
-            android:pathData="M58.4,57.4m-1.5,0a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0" />
+    <!-- CALCULATOR SYMBOL: MULTIPLICATION -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#152536"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="
+            M28,38
+            L32,42
+            M32,38
+            L28,42" />
+
+    <!-- CALCULATOR SYMBOL: EQUALS -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#152536"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:pathData="
+            M37.2,38.2
+            L42.8,38.2
+            M37.2,41.8
+            L42.8,41.8" />
+
+    <!-- ====================================== -->
+    <!-- PRIVATE VAULT: PADLOCK SHACKLE         -->
+    <!-- ====================================== -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#1B4D89"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="
+            M69,33.5
+            L69,30.4
+            C69,27.97 70.97,26 73.4,26
+            C75.83,26 77.8,27.97 77.8,30.4
+            L77.8,33.5" />
+
+    <!-- PADLOCK BODY -->
+
+    <path
+        android:fillColor="#1B4D89"
+        android:pathData="
+            M69,33
+            L77.8,33
+            C79.18,33 80.3,34.12 80.3,35.5
+            L80.3,41.8
+            C80.3,43.18 79.18,44.3 77.8,44.3
+            L69,44.3
+            C67.62,44.3 66.5,43.18 66.5,41.8
+            L66.5,35.5
+            C66.5,34.12 67.62,33 69,33
+            Z" />
+
+    <!-- PADLOCK KEYHOLE -->
+
+    <path
+        android:fillColor="#DCEEFB"
+        android:pathData="
+            M73.4,36.3
+            C74.34,36.3 75.1,37.06 75.1,38
+            C75.1,38.65 74.73,39.21 74.19,39.49
+            L74.19,41.1
+            C74.19,41.54 73.84,41.9 73.4,41.9
+            C72.96,41.9 72.61,41.54 72.61,41.1
+            L72.61,39.49
+            C72.07,39.21 71.7,38.65 71.7,38
+            C71.7,37.06 72.46,36.3 73.4,36.3
+            Z" />
+
+    <!-- ====================================== -->
+    <!-- MEDIA: ROUNDED PLAY BUTTON             -->
+    <!-- ====================================== -->
+
+    <path
+        android:fillColor="#0F6B57"
+        android:pathData="
+            M29.4,67.6
+            C29.4,66.2 30.9,65.4 32.1,66.1
+            L41,71.5
+            C42.7,72.5 42.7,73.8 41,74.8
+            L32.1,80.2
+            C30.9,80.9 29.4,80.1 29.4,78.7
+            Z" />
+
+    <!-- ====================================== -->
+    <!-- GAMES: ROUNDED GAME CONTROLLER         -->
+    <!-- ====================================== -->
+
+    <path
+        android:fillColor="#2D2175"
+        android:pathData="
+            M68.1,66.6
+
+            C65.7,66.6 64.5,68
+              63.5,70.3
+
+            C62.6,72.5 61.9,75
+              62.1,77.6
+
+            C62.25,79.55 63.35,80.7
+              64.85,80.7
+
+            C66.25,80.7 67.4,79.3
+              68.7,77.8
+
+            C69.25,77.15 70.05,76.8
+              70.9,76.8
+
+            L76.1,76.8
+
+            C76.95,76.8 77.75,77.15
+              78.3,77.8
+
+            C79.6,79.3 80.75,80.7
+              82.15,80.7
+
+            C83.65,80.7 84.75,79.55
+              84.9,77.6
+
+            C85.1,75 84.4,72.5
+              83.5,70.3
+
+            C82.5,68 81.3,66.6
+              78.9,66.6
+
+            Z" />
+
+    <!-- GAME CONTROLLER: DIRECTIONAL PAD -->
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#ECE6FB"
+        android:strokeWidth="1.45"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="
+            M65.8,72
+            L70.4,72
+            M68.1,69.7
+            L68.1,74.3" />
+
+    <!-- GAME CONTROLLER: TOP ACTION BUTTON -->
+
+    <path
+        android:fillColor="#ECE6FB"
+        android:pathData="
+            M77.8,69.1
+            A0.95,0.95 0,1 1 77.8,71
+            A0.95,0.95 0,1 1 77.8,69.1
+            Z" />
+
+    <!-- GAME CONTROLLER: BOTTOM ACTION BUTTON -->
+
+    <path
+        android:fillColor="#ECE6FB"
+        android:pathData="
+            M77.8,73.5
+            A0.95,0.95 0,1 1 77.8,75.4
+            A0.95,0.95 0,1 1 77.8,73.5
+            Z" />
+
+    <!-- GAME CONTROLLER: LEFT ACTION BUTTON -->
+
+    <path
+        android:fillColor="#ECE6FB"
+        android:pathData="
+            M75.6,71.3
+            A0.95,0.95 0,1 1 75.6,73.2
+            A0.95,0.95 0,1 1 75.6,71.3
+            Z" />
+
+    <!-- GAME CONTROLLER: RIGHT ACTION BUTTON -->
+
+    <path
+        android:fillColor="#ECE6FB"
+        android:pathData="
+            M80,71.3
+            A0.95,0.95 0,1 1 80,73.2
+            A0.95,0.95 0,1 1 80,71.3
+            Z" />
+
+    <!-- ====================================== -->
+    <!-- CENTRAL ROYAL BLUE BRAND BADGE         -->
+    <!-- ====================================== -->
+
+    <path
+        android:fillColor="#0057D8"
+        android:pathData="
+            M48.2,43.2
+            L59.8,43.2
+
+            C62.56,43.2 64.8,45.44 64.8,48.2
+
+            L64.8,59.8
+
+            C64.8,62.56 62.56,64.8 59.8,64.8
+
+            L48.2,64.8
+
+            C45.44,64.8 43.2,62.56 43.2,59.8
+
+            L43.2,48.2
+
+            C43.2,45.44 45.44,43.2 48.2,43.2
+
+            Z" />
+
+    <!-- ====================================== -->
+    <!-- CENTRAL WHITE BRAND LETTER B           -->
+    <!-- ====================================== -->
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="
+            M49.4,48
+            L54,48
+
+            C57.1,48 58.65,49.3 58.65,51.3
+
+            C58.65,52.69 57.9,53.64 56.8,54
+
+            C58.35,54.4 59.1,55.55 59.1,57
+
+            C59.1,59.4 57.35,60.2 54.3,60.2
+
+            L49.4,60.2
+
+            Z
+
+            M51.65,50.05
+            L51.65,53.05
+            L53.9,53.05
+
+            C55.55,53.05 56.3,52.55 56.3,51.5
+
+            C56.3,50.45 55.55,50.05 53.9,50.05
+
+            Z
+
+            M51.65,55
+            L51.65,58.15
+            L54.1,58.15
+
+            C55.85,58.15 56.7,57.7 56.7,56.55
+
+            C56.7,55.45 55.85,55 54.1,55
+
+            Z" />
+
+    <!-- ====================================== -->
+    <!-- SIGNATURE YELLOW BRAND DOT             -->
+    <!-- ====================================== -->
+
+    <path
+        android:fillColor="#FFD600"
+        android:pathData="
+            M60.5,46.4
+            A1.55,1.55 0,1 1 60.5,49.5
+            A1.55,1.55 0,1 1 60.5,46.4
+            Z" />
 
     </group>
 

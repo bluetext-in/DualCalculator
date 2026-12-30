@@ -1,61 +1,56 @@
-<div align="center">
-  <img src="playstore-assets/feature_banner.jpg" alt="DualCalculator Hero Banner" width="100%" />
+# DualCalculator
 
-  # DualCalculator by BlueText
-  **A fast, Material 3 Expressive dual-pane & multi-session calculator for shopkeepers, students, and everyday counters.**
-
-  [![Live Web & Windows PWA](https://img.shields.io/badge/Web%20%26%20Windows%20PWA-dualcalculator.app.bluetext.in-005C55?style=for-the-badge)](https://dualcalculator.app.bluetext.in/)
-  [![Latest Release](https://img.shields.io/github/v/release/bluetext-in/DualCalculator?style=for-the-badge&color=0F766E)](https://github.com/bluetext-in/DualCalculator/releases)
-  [![Android](https://img.shields.io/badge/Android-API%2024%2B-15803D?style=for-the-badge)](https://github.com/bluetext-in/DualCalculator/releases/latest)
-</div>
+**DualCalculator** is an all-in-one Android utility built with **Kotlin** and **Jetpack Compose (Material 3 Expressive)** by **[BlueTEXT.in](https://bluetext.in)** (`in.bluetext.dualcalculator`).
 
 ---
 
-## Screenshots
+## Features
 
-| Main Calculator | Variables & Store (`STO`) | Sessions & 22 Tools Drawer | Full-Screen Tool Page |
-| :---: | :---: | :---: | :---: |
-| <img src="playstore-assets/screen_1_main.png" width="210" alt="Main Calculator" /> | <img src="playstore-assets/screen_2_variables.png" width="210" alt="Variables & Store" /> | <img src="playstore-assets/screen_3_drawer.png" width="210" alt="Drawer" /> | <img src="playstore-assets/screen_4_tool.png" width="210" alt="Tool Page" /> |
+### 🧮 Multi-Session Calculator
+- Independent tabs (`Calc 1`, `Calc 2`, `+` new sessions, long-press to rename/delete)
+- Full persistence across restarts (sessions, variables, and history via `CalculatorStorage`)
+- Two-column **landscape layout** with flexible keypad, scientific row, and variable chips
+- Hardware keyboard support (`FocusRequester` + `onPreviewKeyEvent`)
+- History & Export dialog with combined `Σ`, CSV export, and share
+
+### 🔒 Private Locker (Vault)
+- Hidden behind a secret calculator trigger code (`=`) and pull-down gesture on the keypad
+- Password, optional decoy (panic) password, biometric/device lock, and auto-lock settings
+- **Compose `LockerHomeScreen`** mirroring Files:
+  - 2-row category tile grid (`All`, `Photos`, `Videos`, `Music`, `Files`, `Contacts`, `Notes`, `Recycle Bin`)
+  - Auto-collapsing header & search bar on scroll for a full-screen gallery/file experience
+  - **Locker Storage** card comparing Locker usage vs device free space
+  - Soft-delete **Recycle Bin** with **Restore** and **Empty Bin**
+  - **Contacts** (zero-permission `ACTION_PICK` phone import, Call/SMS/Copy/Export vCard, multi-select checkboxes, full contact detail card)
+  - **Notes & Passwords** (save private notes, text/messages, or masked passwords with show/hide eye toggle)
+
+### 📁 Files Manager
+- **Quick Access** & **Phone** storage tabs with breadcrumbs, search, sort sheet (Asc/Desc), multi-select, and Recycle Bin
+- Image and video thumbnail previews
+
+### 🧰 Tools Hub & Games
+- 85-tool catalog in `ToolRegistry.kt` (60 routed across Image Studio, PDF Tools, Archive Tools, Device Tools, Text/Extra Tools, Quick Tools, and Finance/Unit Calculators; 25 scheduled in later phases with a clear "Coming soon" dialog)
+- **Image Studio:** off-main-thread sampled decoding, EXIF orientation fix, Resize (aspect ratio lock + 40 MP memory guard), Filters (`None`, `B&W`, `Sepia`, `Invert`), format convert (`JPEG`/`PNG`/`WEBP`), and MediaStore saving on API 29+
+- Built-in **Games** section
 
 ---
 
-## Why DualCalculator?
-
-- **Multi-Session & Dual-Pane**: Run multiple independent calculator sessions (`Calc 1`, `Calc 2`, …) with swipeable tabs on phones and side-by-side split view on tablets/desktops.
-- **Shared Variables & `STO`**: Store any result into `A`, `B`, `C`, `D`, or custom named variables with optional notes, and reuse them across any session.
-- **22 Built-in Tools (Android & Web Parity)**: Full-screen tool pages with 4 tailored templates (**Finance**, **Converter**, **Health**, **Math**), live emoji & mood feedback, **Save to History**, and **Insert to Calc**.
-- **Master History & CSV Export**: Filterable receipt-style history across all sessions with multi-select delete, copy, share, and CSV export.
-- **Keyboard, Mouse & Gamepad Ready**: Full hardware keyboard shortcuts, D-pad/joystick navigation, and high-contrast focus rings.
-- **Offline-First**: Works 100% offline on Android and as an installable Web/Windows PWA.
+## Tech Stack
+- **Language:** Kotlin
+- **UI:** Jetpack Compose, Material 3 Expressive
+- **Min / Target / Compile SDK:** `24` / `37` / `37`
+- **Current Version:** `1.0.6` (`versionCode = 7`)
+- **Tests:** JVM unit tests (`./gradlew :app:assembleDebug testDebugUnitTest`)
 
 ---
 
-## 22 Built-in Tools
-
-| Category | Tools |
-| :--- | :--- |
-| **Finance & Business** | GST Tax & Margin, Loan & EMI, Mortgage, Simple & Compound Interest, Discount & Percentage, Profit & Margin, Unit Price, Salary & Hourly Pay, SIP Calculator, ROI Calculator, Inflation Calculator, Credit Card Payoff |
-| **Converters & Everyday** | Currency Converter (offline reference rates), Unit Converter, Date & Age, Tip & Bill Splitter, Fuel Cost, Electricity Bill |
-| **Health & Fitness** | BMI Calculator, BMR & TDEE |
-| **Math** | Quadratic Solver, Aspect Ratio |
-
----
-
-## Build & Test
-
-### Android
+## Building
 ```bash
-./gradlew assembleDebug testDebugUnitTest
+./gradlew :app:assembleDebug testDebugUnitTest
 ```
-
-### Web / Windows PWA
-Open [web/index.html](web/index.html) or run the Node parity tests:
-```bash
-node web/test-tools.mjs
-```
+Signed release artifacts live in `app/release/` (`app-release.aab`, `app-release.apk`).
 
 ---
 
-<div align="center">
-  Built by <a href="https://bluetext.in">BlueText</a> · <a href="https://dualcalculator.app.bluetext.in/">Launch Web App</a> · <a href="https://github.com/bluetext-in/DualCalculator/releases">Download APK / AAB</a>
-</div>
+## License
+© 2026 BlueTEXT.in. All rights reserved.
