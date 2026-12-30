@@ -1,35 +1,51 @@
-# AGENTS.md — DualCalculator Handoff
+# AGENTS.md — Rules for AI agents working on DualCalculator
 
-## Completed
-- **`settings.gradle.kts`**: Uses `google()`, `mavenCentral()`, and `gradlePluginPortal()`.
-- **`gradle/libs.versions.toml`**: Added Compose BOM `2025.12.00`, `activityCompose = "1.10.1"`, `kotlin = "2.2.10"` (`kotlin-compose`), `media3 = "1.5.1"`, `coil = "3.0.4"`, `navigationCompose = "2.8.5"`, `lifecycleViewmodelCompose = "2.8.7"`.
-- **`build.gradle.kts` & `app/build.gradle.kts`**: Applied `kotlin-compose`, enabled `compose = true` + `viewBinding = true`.
-- **New Compose Files Added**:
-  - `app/src/main/java/in/bluetext/dualcalculator/ui/theme/DualCalcTheme.kt`
-  - `app/src/main/java/in/bluetext/dualcalculator/ui/MainScreen.kt`
-- **`offline-gradle-cache.tar.gz` (`619.49 MiB`)**: Pulled and extracted cleanly into `~/.gradle/caches/modules-2/files-2.1/` on the macOS work laptop. All Kotlin & AGP classpath artifacts (`kotlin-stdlib:2.3.21`, `compose-compiler-gradle-plugin:2.2.10`, etc.) are confirmed present!
+## 1. Before any task
+- Read this file, then the files you will change. Do not rely on README.md (it is outdated).
+- Ask before: design/UI changes, adding/removing a dependency, changing minSdk/targetSdk,
+  adding/removing permissions, deleting code, renaming tool IDs.
 
-## ONE Remaining Step on Windows Personal Laptop
-Because `offline-gradle-cache.tar.gz` only contained `files-2.1/` (without Gradle's `metadata-*` index folder), `--offline` on macOS cannot yet map those extracted files to their repositories.
+## 2. Tool catalog (single source of truth)
+- core/tools/registry/ToolRegistry.kt is the ONLY list of tools.
+- Every tool has exactly one status: LIVE, PLACEHOLDER, NEEDS_LIBRARY, HIDDEN.
+- LIVE only if: registered + routed + built + opened on a device/emulator with a real file.
+- Tool IDs: use the exact style already in ToolRegistry.kt. Never introduce a second style.
+  Never rename an existing ID (breaks Pinned/Recent).
+- Unknown or unrouted IDs must open a "Coming soon" screen. Never fall through to another tool
+  (MainActivity.onToolSelected currently falls through to GST — fix this first).
 
-### Exact Commands for Agent on Windows Personal Laptop
-1. Pack ONLY the `metadata-*` folder(s) from `%USERPROFILE%\.gradle\caches\modules-2`:
-   ```powershell
-   $meta = Get-ChildItem "$env:USERPROFILE\.gradle\caches\modules-2" -Directory -Filter "metadata-*" | Select-Object -ExpandProperty Name
-   tar -czf offline-gradle-metadata.tar.gz -C "$env:USERPROFILE\.gradle\caches\modules-2" $meta
-   ```
-2. Commit and push `offline-gradle-metadata.tar.gz` via Git LFS:
-   ```powershell
-   git add offline-gradle-metadata.tar.gz
-   git commit -m "Add Gradle modules-2 metadata index for offline builds"
-   git push origin master
-   ```
+## 3. Dependencies
+- Default: Kotlin + Android SDK + existing AndroidX only.
+- Any new library needs approval. Allowed licenses: Apache-2.0, MIT, BSD, EPL-2.0.
+  Never AGPL/GPL (e.g., iText, MuPDF).
+- Reject Java libraries that use java.awt, javax.imageio or StAX (not on Android).
+- Do not commit Gradle caches, release APK/AAB, fullcode.txt, .idea/ or secrets.
 
-## How to Finish on macOS Work Laptop (After Pulling)
-```bash
-git pull origin master
-git lfs pull
-tar -xzf ./offline-gradle-metadata.tar.gz -C "$HOME/.gradle/caches/modules-2"
-JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew :app:assembleDebug --offline
-```
-**Next coding step after build passes:** Wire `MainCalculatorScreen` (`ui/MainScreen.kt`) into `MainActivity.kt` preserving all existing calculator logic, sessions, variables, history, AdMob banner (via `AndroidView` inside the `adSlot` lambda), and 4-tab bottom navigation.
+## 4. Files, memory, threads
+- Read via the system pickers (OpenDocument / OpenMultipleDocuments). No new storage permissions.
+- Save via MediaStore (Pictures/Downloads) or CreateDocument. Never write File paths to public folders.
+- All file, bitmap and PDF work runs off the main thread (Dispatchers.IO), with a progress state.
+- Stream large files; never readBytes() a whole file. Decode bitmaps with sampling.
+  Respect EXIF orientation.
+- PDF: PdfRenderer/PdfDocument work on API 24+. Android 15 PdfRenderer features must be gated:
+  SDK_INT >= 35, or SDK_INT >= 31 && SdkExtensions.getExtensionVersion(S) >= 13.
+
+## 5. Verification (required before saying "done")
+- Run: ./gradlew :app:assembleDebug testDebugUnitTest — paste the real result.
+- New pure-Kotlin logic (PDF writer, TIFF writer, parsers) needs JVM unit tests.
+- Never say "verified", "working" or "pushed" without command output that proves it.
+
+## 6. Git
+- Before claiming "pushed": run git status and git log origin/master..HEAD.
+  Report uncommitted, untracked and unpushed items separately, and ask what to commit.
+
+## 7. Report format (every task)
+- Files changed · What was verified (command + result) · What was NOT verified · Risks · Next step.
+
+## 8. Known issues (fix before adding tools)
+1. MainActivity: code after `return` in onCreate never runs (keypad, vault code, keyboard/gamepad, real ads).
+2. Compose ad slot uses Google's test banner ID.
+3. Unknown tool IDs open GST.
+4. Release build has isMinifyEnabled = false.
+5. MANAGE_EXTERNAL_STORAGE / READ_MEDIA_* need review against Play policy.
+6. README.md is outdated (says 22 tools).
