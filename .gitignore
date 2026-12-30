@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+fullcode.txt
+make_fullcode.sh
+/.idea/
