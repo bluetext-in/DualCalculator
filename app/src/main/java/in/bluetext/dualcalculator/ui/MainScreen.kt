@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -55,6 +56,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -138,6 +140,7 @@ fun MainCalculatorScreen(
     ) {
         val isExpanded = maxWidth >= 600.dp
         val isCompact = maxHeight < 700.dp
+        val isLandscapePhone = maxWidth > maxHeight && maxHeight < 500.dp
         val keyHeight = when {
             maxHeight < 620.dp -> 40.dp
             maxHeight < 700.dp -> 46.dp
@@ -231,6 +234,19 @@ fun MainCalculatorScreen(
                     .padding(top = 4.dp)
             ) {
                 // 1. TOP NAVIGATION: 5 buttons (Icon above text label)
+                if (isLandscapePhone) {
+                    LandscapePhoneCalculator(
+                        uiState = uiState,
+                        onKeyPress = onKeyPress,
+                        onTabSelect = onSelectSession,
+                        onAddSession = onAddSession,
+                        onOpenHistory = onOpenHistory,
+                        onOpenMenu = onOpenMenu,
+                        onOpenVariables = onToggleStoreMode,
+                        onOpenVault = onOpenVault,
+                        adSlot = adSlot
+                    )
+                } else {
                 if (!isExpanded) Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -362,7 +378,7 @@ fun MainCalculatorScreen(
                 }
 
                 // 2b. VARIABLES ROW (hidden on compact screens for breathing room)
-                if (!isCompact || isExpanded) Row(
+                if (!isCompact) Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
@@ -626,7 +642,7 @@ fun MainCalculatorScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         // Scrollable scientific row (hidden on compact screens for breathing room)
-                        if (!isCompact || isExpanded) {
+                        if (!isCompact) {
                         val scientificTokens = listOf(
                             "√", "π", "e", "^", "!", "sin(", "cos(", "tan(", "log(", "ln("
                         )
@@ -761,6 +777,237 @@ fun MainCalculatorScreen(
                 ) {
                     adSlot()
                 }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LandscapePhoneCalculator(
+    uiState: CalculatorUiState,
+    onKeyPress: (String) -> Unit,
+    onTabSelect: (Int) -> Unit,
+    onAddSession: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenMenu: () -> Unit,
+    onOpenVariables: () -> Unit,
+    onOpenVault: () -> Unit,
+    adSlot: @Composable () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val standardRows = listOf(
+        listOf("AC", "%", "÷", "⌫"),
+        listOf("7", "8", "9", "×"),
+        listOf("4", "5", "6", "−"),
+        listOf("1", "2", "3", "+"),
+        listOf("()", "0", ".", "=")
+    )
+    val sciTokens = listOf("√(", "π", "e", "^", "!", "sin(", "cos(", "tan(", "ln(", "log(")
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .navigationBarsPadding()
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        // LEFT COLUMN: session tabs, variables, display (weight 1f)
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    val labels = uiState.sessionLabels.ifEmpty { listOf(uiState.primaryLabel, uiState.secondaryLabel) }
+                    labels.forEachIndexed { idx, label ->
+                        PaneTabChip(
+                            label = label,
+                            selected = idx == uiState.activeSessionIndex,
+                            onClick = { onTabSelect(idx) }
+                        )
+                    }
+                }
+                TextButton(onClick = onAddSession, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("+") }
+                TextButton(onClick = onOpenHistory, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("↺") }
+                TextButton(onClick = onOpenMenu, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("⋮") }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                uiState.variables.forEach { (k, v) ->
+                    Surface(
+                        modifier = Modifier.clickable { onKeyPress(k) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.surfaceContainerHigh
+                    ) {
+                        Text(
+                            text = if (v.isBlank()) k else "$k=$v",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = typography.labelSmall,
+                            color = colors.onSurface,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Surface(
+                    modifier = Modifier.clickable { onOpenVariables() },
+                    shape = RoundedCornerShape(10.dp),
+                    color = colors.primaryContainer
+                ) {
+                    Text(
+                        text = "VAR+",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = typography.labelSmall,
+                        color = colors.onPrimaryContainer,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = colors.surfaceContainerLow
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.End
+                ) {
+                    Text(
+                        text = uiState.expression.ifBlank { "0" },
+                        style = typography.titleMedium,
+                        color = colors.onSurfaceVariant,
+                        maxLines = 2
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = uiState.result.ifBlank { "0" },
+                        style = typography.displaySmall.copy(fontWeight = FontWeight.Bold),
+                        color = colors.onSurface,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        // RIGHT COLUMN: scientific row, flexible keypad (weight 1f), ad slot
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                sciTokens.forEach { token ->
+                    Surface(
+                        modifier = Modifier.clickable { onKeyPress(token) },
+                        shape = RoundedCornerShape(10.dp),
+                        color = colors.primaryContainer
+                    ) {
+                        Text(
+                            text = token.removeSuffix("("),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = typography.labelMedium,
+                            color = colors.onPrimaryContainer,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .pointerInput(Unit) {
+                        var dragSum = 0f
+                        detectVerticalDragGestures(
+                            onDragStart = { dragSum = 0f },
+                            onVerticalDrag = { _, dragAmount -> dragSum += dragAmount },
+                            onDragEnd = { if (dragSum > 140f) onOpenVault() }
+                        )
+                    },
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                standardRows.forEach { row ->
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        row.forEach { key ->
+                            val isAccent = key == "="
+                            val isOp = key in setOf("AC", "%", "÷", "×", "−", "+", "⌫")
+                            val bg = when {
+                                isAccent -> colors.primary
+                                isOp -> colors.secondaryContainer
+                                else -> colors.surfaceContainerHigh
+                            }
+                            val fg = when {
+                                isAccent -> colors.onPrimary
+                                isOp -> colors.onSecondaryContainer
+                                else -> colors.onSurface
+                            }
+                            Surface(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight()
+                                    .clickable { onKeyPress(key) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = bg
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = key,
+                                        style = typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                                        color = fg,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(colors.surfaceContainerLow),
+                contentAlignment = Alignment.Center
+            ) {
+                adSlot()
             }
         }
     }
