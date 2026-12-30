@@ -148,6 +148,31 @@ class MainActivity : AppCompatActivity() {
                                 putExtra("extra_mode", mode.name)
                             })
                         }
+                        "dev_compass", "dev_level", "dev_ruler", "dev_sensors", "dev_timer", "dev_flash" -> {
+                            startActivity(Intent(this, DeviceToolsActivity::class.java).apply {
+                                putExtra(DeviceToolsActivity.EXTRA_TOOL_ID, toolId)
+                            })
+                        }
+                        "arc_zip", "arc_extract", "file_hash" -> {
+                            startActivity(Intent(this, ArchiveToolsActivity::class.java).apply {
+                                putExtra(ArchiveToolsActivity.EXTRA_TOOL_ID, toolId)
+                            })
+                        }
+                        "txt_replace", "txt_sort", "txt_lorem", "txt_json", "calc_percent", "calc_bmi" -> {
+                            startActivity(Intent(this, ExtraToolsActivity::class.java).apply {
+                                putExtra(ExtraToolsActivity.EXTRA_TOOL_ID, toolId)
+                            })
+                        }
+                        "pdf_view", "pdf_toimg", "pdf_rotate", "pdf_watermark", "pdf_pagenum" -> {
+                            startActivity(Intent(this, PdfToolsActivity::class.java).apply {
+                                putExtra(PdfToolsActivity.EXTRA_TOOL_ID, toolId)
+                            })
+                        }
+                        "img_watermark", "img_exif", "img_color", "img_base64", "img_split", "img_palette", "img_compare", "img_stitch" -> {
+                            startActivity(Intent(this, ImageToolsActivity::class.java).apply {
+                                putExtra(ImageToolsActivity.EXTRA_TOOL_ID, toolId)
+                            })
+                        }
                         "img_compress", "img_to_pdf", "text_tools", "pass_gen", "random_gen", "stopwatch" -> {
                             startActivity(Intent(this, QuickToolsActivity::class.java).apply {
                                 putExtra(QuickToolsActivity.EXTRA_TOOL_ID, toolId)

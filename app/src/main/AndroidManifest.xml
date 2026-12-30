@@ -69,6 +69,26 @@
             android:name=".QuickToolsActivity"
             android:exported="false"
             android:theme="@style/Theme.DualCalculator" />
+        <activity
+            android:name=".ImageToolsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DualCalculator" />
+        <activity
+            android:name=".PdfToolsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DualCalculator" />
+        <activity
+            android:name=".ExtraToolsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DualCalculator" />
+        <activity
+            android:name=".ArchiveToolsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DualCalculator" />
+        <activity
+            android:name=".DeviceToolsActivity"
+            android:exported="false"
+            android:theme="@style/Theme.DualCalculator" />
     </application>
 
 </manifest>
