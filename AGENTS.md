@@ -35,6 +35,7 @@
 - New pure-Kotlin logic (PDF writer, TIFF writer, parsers) needs JVM unit tests.
 - Never say "verified", "working" or "pushed" without command output that proves it.
 - Device test comes before commit when the change affects UI.
+- Pre-approved commits are conditional: if ANY listed PASS criterion is unmet or skipped, do not commit; report and stop.
 
 ## 6. Git
 - Always run git with `PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"` (git-lfs hooks).
@@ -55,3 +56,6 @@
 8. Two different 'Coming soon' dialogs: ToolsScreen infoTool (Compose M3, Pin Tool) and MainActivity fallback (appcompat, OK). Unify later.
 9. img.filters offers only None/B&W/Sepia/Invert.
 10. img_to_pdf (ImagesToPdfTool) still uses File writes to public Downloads, runs on the main thread and decodes full-size images. Fix later.
+11. [FIXED in b1f964d] Hardware key events crashed MainActivity (primaryPane lateinit).
+12. Compose calculator ignores hardware keyboard input (keys are guarded, not handled).
+13. Landscape calculator shows no expression/result display (see r6_after_keys.png).
