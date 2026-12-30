@@ -362,7 +362,7 @@ fun MainCalculatorScreen(
                 }
 
                 // 2b. VARIABLES ROW (hidden on compact screens for breathing room)
-                if (!isCompact) Row(
+                if (!isCompact || isExpanded) Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
@@ -626,7 +626,7 @@ fun MainCalculatorScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         // Scrollable scientific row (hidden on compact screens for breathing room)
-                        if (!isCompact) {
+                        if (!isCompact || isExpanded) {
                         val scientificTokens = listOf(
                             "√", "π", "e", "^", "!", "sin(", "cos(", "tan(", "log(", "ln("
                         )
