@@ -57,7 +57,7 @@
 9. img.filters offers only None/B&W/Sepia/Invert.
 10. img_to_pdf (ImagesToPdfTool) still uses File writes to public Downloads, runs on the main thread and decodes full-size images. Fix later.
 11. [FIXED in b1f964d] Hardware key events crashed MainActivity (primaryPane lateinit).
-12. Compose calculator ignores hardware keyboard input (keys are guarded, not handled).
+12. [FIXED in 339a88b] Compose calculator ignores hardware keyboard input (keys are guarded, not handled).
 13. Landscape calculator shows no expression/result display (see r6_after_keys.png).
 14. No User Messaging Platform consent flow. Needs approval (new dependency) before serving ads in Europe/UK.
 15. Never load production ad units on emulators or test devices; debug builds must use the test ID.
