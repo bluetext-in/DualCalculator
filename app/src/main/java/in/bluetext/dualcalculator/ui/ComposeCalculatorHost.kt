@@ -107,17 +107,21 @@ fun ComposeCalculatorHost(
         }
     }
 
+    fun notifyChanged() {
+        onStateChanged(
+            sessions.map { SessionSnapshot(it.uuid, it.label, it.expression, it.result) },
+            variables,
+            activeSessionIndex
+        )
+    }
+
     fun updateActive(input: TextFieldValue, result: String) {
         if (activeSessionIndex in sessions.indices) {
             sessions[activeSessionIndex] = sessions[activeSessionIndex].copy(
                 input = input,
                 result = result
             )
-            onStateChanged(
-                sessions.map { SessionSnapshot(it.uuid, it.label, it.expression, it.result) },
-                variables,
-                activeSessionIndex
-            )
+            notifyChanged()
         }
     }
 

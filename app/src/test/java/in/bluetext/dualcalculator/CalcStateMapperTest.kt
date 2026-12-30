@@ -75,4 +75,36 @@ class CalcStateMapperTest {
         assertEquals("s3", state.primarySessionId)
         assertEquals(linkedMapOf("A" to "10", "C" to "7"), state.variables)
     }
+
+    @Test
+    fun closingSessionRemovesItFromAppState() {
+        val state = baseState()
+        val onlyFirst = listOf(SessionSnapshot("s1", "Calc 1", "5+5", "10"))
+        CalcStateMapper.applyToAppState(state, onlyFirst, listOf("A" to "10", "B" to "20"), activeIndex = 0)
+        assertEquals(1, state.sessions.size)
+        assertEquals("s1", state.sessions[0].id)
+        assertEquals("s1", state.primarySessionId)
+    }
+
+    @Test
+    fun renamingSessionPreservesHistoryRows() {
+        val state = baseState()
+        val renamed = listOf(
+            SessionSnapshot("s1", "Shop", "5+5", "10"),
+            SessionSnapshot("s2", "Calc 2", "", "0")
+        )
+        CalcStateMapper.applyToAppState(state, renamed, listOf("A" to "10", "B" to "20"), activeIndex = 0)
+        assertEquals("Shop", state.sessions[0].name)
+        assertEquals(listOf(CalculationRow("1+1", "2")), state.sessions[0].rows)
+        assertEquals(listOf(CalculationRow("2*3", "6")), state.sessions[1].rows)
+    }
+
+    @Test
+    fun addingVariablePersistsInOrder() {
+        val state = baseState()
+        val snaps = CalcStateMapper.fromAppState(state).sessions
+        val vars = listOf("A" to "10", "B" to "20", "C" to "7")
+        CalcStateMapper.applyToAppState(state, snaps, vars, activeIndex = 0)
+        assertEquals(listOf("A" to "10", "B" to "20", "C" to "7"), state.variables.entries.map { it.key to it.value })
+    }
 }

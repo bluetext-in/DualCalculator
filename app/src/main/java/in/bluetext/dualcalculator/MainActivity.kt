@@ -113,6 +113,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
+    private val saveDispatcher = Dispatchers.IO.limitedParallelism(1)
+    private var saveJob: kotlinx.coroutines.Job? = null
+
+    private fun scheduleSave() {
+        saveJob?.cancel()
+        saveJob = lifecycleScope.launch(saveDispatcher) {
+            kotlinx.coroutines.delay(300L)
+            storage.save(state)
+        }
+    }
+
+    private fun flushSaveNow() {
+        saveJob?.cancel()
+        saveJob = null
+        storage.save(state)
+    }
+
     private var trackingSwipe = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -143,7 +160,7 @@ class MainActivity : AppCompatActivity() {
                 initialActiveIndex = mappedInit.activeIndex,
                 onStateChanged = { snaps, vars, activeIdx ->
                     `in`.bluetext.dualcalculator.ui.CalcStateMapper.applyToAppState(state, snaps, vars, activeIdx)
-                    lifecycleScope.launch(Dispatchers.IO) { storage.save(state) }
+                    scheduleSave()
                 },
                 onOpenHistory = {
                     ToolsAndSheets.showHistoryDialog(this, state) {
@@ -242,7 +259,7 @@ class MainActivity : AppCompatActivity() {
                         target.rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expression = expr, result = res))
                         target.currentInput = ""
                         target.justEvaluated = true
-                        lifecycleScope.launch(Dispatchers.IO) { storage.save(state) }
+                        scheduleSave()
                     }
                 },
                 adSlot = {
@@ -369,9 +386,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (!::primaryPane.isInitialized) return
         // Reload from storage because ToolActivity and VariablesActivity write directly to it while MainActivity is stopped.
         state = storage.load()
         persistAndRefresh()
+    }
+
+    override fun onStop() {
+        flushSaveNow()
+        super.onStop()
     }
 
     override fun onResume() {
