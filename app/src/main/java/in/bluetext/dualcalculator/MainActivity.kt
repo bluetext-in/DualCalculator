@@ -153,22 +153,22 @@ class MainActivity : AppCompatActivity() {
                                 putExtra(DeviceToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "arc_zip", "arc_extract", "file_hash" -> {
+                        "arc_zip", "arc_targz", "arc_extract", "file_hash" -> {
                             startActivity(Intent(this, ArchiveToolsActivity::class.java).apply {
                                 putExtra(ArchiveToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "txt_replace", "txt_sort", "txt_lorem", "txt_json", "calc_percent", "calc_bmi" -> {
+                        "txt_replace", "txt_sort", "txt_lorem", "txt_json", "calc_percent", "calc_bmi", "file_sheet", "file_docconvert" -> {
                             startActivity(Intent(this, ExtraToolsActivity::class.java).apply {
                                 putExtra(ExtraToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "pdf_view", "pdf_toimg", "pdf_rotate", "pdf_watermark", "pdf_pagenum" -> {
+                        "pdf_view", "pdf_toimg", "pdf_rotate", "pdf_watermark", "pdf_pagenum", "pdf_merge", "pdf_split", "pdf_flip", "pdf_sign" -> {
                             startActivity(Intent(this, PdfToolsActivity::class.java).apply {
                                 putExtra(PdfToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "img_watermark", "img_exif", "img_color", "img_base64", "img_split", "img_palette", "img_compare", "img_stitch" -> {
+                        "img_watermark", "img_exif", "img_color", "img_base64", "img_split", "img_palette", "img_compare", "img_stitch", "img_draw", "img_crop" -> {
                             startActivity(Intent(this, ImageToolsActivity::class.java).apply {
                                 putExtra(ImageToolsActivity.EXTRA_TOOL_ID, toolId)
                             })

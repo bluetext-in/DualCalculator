@@ -48,6 +48,7 @@ import `in`.bluetext.dualcalculator.ui.theme.DualCalcTheme
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
+import java.util.zip.GZIPOutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -72,6 +73,7 @@ class ArchiveToolsActivity : ComponentActivity() {
 private fun ArchiveToolScreen(toolId: String, onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val title = when (toolId) {
+        "arc_targz" -> "Create TAR.GZ"
         "arc_extract" -> "Extract Archive"
         "file_hash" -> "Checksum"
         else -> "Create ZIP"
@@ -109,6 +111,7 @@ private fun ArchiveToolScreen(toolId: String, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 when (toolId) {
+                    "arc_targz" -> CreateTarGzTool()
                     "arc_extract" -> ExtractZipTool()
                     "file_hash" -> ChecksumTool()
                     else -> CreateZipTool()
@@ -116,6 +119,71 @@ private fun ArchiveToolScreen(toolId: String, onBack: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun CreateTarGzTool() {
+    val context = LocalContext.current
+    val uris = remember { mutableStateListOf<Uri>() }
+    var status by remember { mutableStateOf("Pick one or more files to bundle into a .tar.gz archive.") }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { selected ->
+        uris.clear()
+        uris.addAll(selected)
+        status = if (uris.isEmpty()) "No files selected" else "${uris.size} file(s) ready"
+    }
+
+    Button(onClick = { picker.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) {
+        Text("Pick Files")
+    }
+    Text(status, style = MaterialTheme.typography.bodyMedium)
+
+    if (uris.isNotEmpty()) {
+        Button(
+            onClick = {
+                val outDir = File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "DualCalculator"
+                ).apply { mkdirs() }
+                val outFile = File(outDir, "archive_${System.currentTimeMillis()}.tar.gz")
+                val ok = runCatching {
+                    GZIPOutputStream(FileOutputStream(outFile)).use { gzos ->
+                        for (uri in uris) {
+                            val name = resolveFileName(context, uri).take(99)
+                            val data = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: continue
+                            gzos.write(createTarHeader(name, data.size.toLong()))
+                            gzos.write(data)
+                            val pad = (512 - (data.size % 512)) % 512
+                            if (pad > 0) gzos.write(ByteArray(pad))
+                        }
+                        gzos.write(ByteArray(1024)) // EOF blocks
+                    }
+                }.isSuccess
+                status = if (ok) "Saved: ${outFile.name} (${outFile.length() / 1024} KB)" else "TAR.GZ creation failed"
+                Toast.makeText(context, status, Toast.LENGTH_SHORT).show()
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Create TAR.GZ (${uris.size} files)") }
+    }
+}
+
+private fun createTarHeader(name: String, size: Long): ByteArray {
+    val header = ByteArray(512)
+    name.toByteArray(Charsets.UTF_8).copyInto(header, 0)
+    "0000644\u0000".toByteArray().copyInto(header, 100)
+    "0000000\u0000".toByteArray().copyInto(header, 108)
+    "0000000\u0000".toByteArray().copyInto(header, 116)
+    size.toString(8).padStart(11, '0').toByteArray().copyInto(header, 124)
+    (System.currentTimeMillis() / 1000L).toString(8).padStart(11, '0').toByteArray().copyInto(header, 136)
+    "        ".toByteArray().copyInto(header, 148)
+    header[156] = '0'.code.toByte()
+    "ustar\u000000".toByteArray().copyInto(header, 257)
+    var sum = 0
+    for (b in header) sum += (b.toInt() and 0xFF)
+    sum.toString(8).padStart(6, '0').toByteArray().copyInto(header, 148)
+    header[154] = 0
+    header[155] = ' '.code.toByte()
+    return header
 }
 
 @Composable

@@ -20,6 +20,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -95,6 +96,8 @@ private fun ImageToolScreen(toolId: String, onBack: () -> Unit) {
         "img_palette" -> "Palette Extractor"
         "img_compare" -> "Compare Images"
         "img_stitch" -> "Collage & Stitch"
+        "img_draw" -> "Draw & Markup"
+        "img_crop" -> "Crop Image"
         else -> "Image Tool"
     }
 
@@ -137,6 +140,8 @@ private fun ImageToolScreen(toolId: String, onBack: () -> Unit) {
                     "img_palette" -> PaletteTool()
                     "img_compare" -> CompareImagesTool()
                     "img_stitch" -> StitchImagesTool()
+                    "img_draw" -> DrawMarkupTool()
+                    "img_crop" -> CropImageTool()
                     else -> WatermarkTool()
                 }
             }
@@ -546,6 +551,114 @@ private fun StitchImagesTool() {
             },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Stitch & Save (${uris.size} images)") }
+    }
+}
+
+@Composable
+private fun CropImageTool() {
+    val context = LocalContext.current
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var aspect by remember { mutableStateOf("1:1") }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) bitmap = decodeBitmapFromUri(context, uri)
+    }
+
+    Button(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("Pick Image") }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        listOf("1:1", "4:3", "16:9").forEach { a ->
+            if (aspect == a) Button(onClick = { aspect = a }, modifier = Modifier.weight(1f)) { Text(a) }
+            else OutlinedButton(onClick = { aspect = a }, modifier = Modifier.weight(1f)) { Text(a) }
+        }
+    }
+    bitmap?.let { bmp ->
+        val (rw, rh) = when (aspect) {
+            "4:3" -> 4f to 3f
+            "16:9" -> 16f to 9f
+            else -> 1f to 1f
+        }
+        val targetRatio = rw / rh
+        val srcRatio = bmp.width.toFloat() / bmp.height.toFloat()
+        val cropW = if (srcRatio > targetRatio) (bmp.height * targetRatio).toInt() else bmp.width
+        val cropH = if (srcRatio > targetRatio) bmp.height else (bmp.width / targetRatio).toInt()
+        val x = ((bmp.width - cropW) / 2).coerceAtLeast(0)
+        val y = ((bmp.height - cropH) / 2).coerceAtLeast(0)
+        val cropped = remember(bmp, aspect) { Bitmap.createBitmap(bmp, x, y, cropW, cropH) }
+
+        Image(bitmap = cropped.asImageBitmap(), contentDescription = "Crop preview", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxWidth().height(240.dp))
+        Button(onClick = { saveBitmapToPictures(context, cropped, "crop") }, modifier = Modifier.fillMaxWidth()) {
+            Text("Save Cropped (${cropW}×${cropH})")
+        }
+    }
+}
+
+@Composable
+private fun DrawMarkupTool() {
+    val context = LocalContext.current
+    var bitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var strokes by remember { mutableStateOf<List<List<androidx.compose.ui.geometry.Offset>>>(emptyList()) }
+    var status by remember { mutableStateOf("Pick an image and draw on it.") }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) {
+            bitmap = decodeBitmapFromUri(context, uri)
+            strokes = emptyList()
+            status = "Drag on the image to draw."
+        }
+    }
+
+    Button(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("Pick Image") }
+    Text(status, style = MaterialTheme.typography.bodySmall)
+
+    bitmap?.let { bmp ->
+        Box(modifier = Modifier.fillMaxWidth().height(300.dp).background(androidx.compose.ui.graphics.Color.Black)) {
+            Image(bitmap = bmp.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
+            androidx.compose.foundation.Canvas(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectDragGestures(
+                            onDragStart = { start -> strokes = strokes + listOf(listOf(start)) },
+                            onDrag = { change, _ ->
+                                change.consume()
+                                val last = strokes.lastOrNull() ?: return@detectDragGestures
+                                strokes = strokes.dropLast(1) + listOf(last + change.position)
+                            }
+                        )
+                    }
+            ) {
+                strokes.forEach { pts ->
+                    for (i in 0 until pts.size - 1) {
+                        drawLine(
+                            color = androidx.compose.ui.graphics.Color.Red,
+                            start = pts[i],
+                            end = pts[i + 1],
+                            strokeWidth = 8f,
+                            cap = androidx.compose.ui.graphics.StrokeCap.Round
+                        )
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(onClick = { strokes = emptyList() }, modifier = Modifier.weight(1f)) { Text("Clear") }
+            Button(onClick = {
+                val out = bmp.copy(Bitmap.Config.ARGB_8888, true)
+                val c = Canvas(out)
+                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.RED
+                    strokeWidth = 10f
+                    strokeCap = Paint.Cap.ROUND
+                }
+                strokes.forEach { pts ->
+                    for (i in 0 until pts.size - 1) {
+                        c.drawLine(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, paint)
+                    }
+                }
+                saveBitmapToPictures(context, out, "markup")
+                status = "Saved marked-up image!"
+            }, modifier = Modifier.weight(1f)) { Text("Save") }
+        }
     }
 }
 
