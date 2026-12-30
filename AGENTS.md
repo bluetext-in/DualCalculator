@@ -53,3 +53,5 @@
 6. README.md is outdated (says 22 tools).
 7. MainActivity.onToolSelected has branches 'docs' and 'zip' with no caller (dead code).
 8. Two different 'Coming soon' dialogs: ToolsScreen infoTool (Compose M3, Pin Tool) and MainActivity fallback (appcompat, OK). Unify later.
+9. img.filters offers only None/B&W/Sepia/Invert.
+10. img_to_pdf (ImagesToPdfTool) still uses File writes to public Downloads, runs on the main thread and decodes full-size images. Fix later.

@@ -372,7 +372,7 @@ fun ToolsScreen(
         ToolCategory.entries.forEach { category ->
             val catTools = filteredTools.filter { it.category == category }
             if (catTools.isEmpty()) return@forEach
-            val isCollapsed = category.name in collapsedCats && trimmed.isEmpty()
+            val isCollapsed = category.name in collapsedCats && trimmed.isEmpty() && selectedCategory == null
 
             Row(
                 modifier = Modifier
