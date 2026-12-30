@@ -54,9 +54,6 @@ import java.math.BigDecimal
 import java.util.UUID
 import kotlin.math.abs
 
-@Volatile
-private var mobileAdsInitialized = false
-
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
@@ -124,10 +121,12 @@ class MainActivity : AppCompatActivity() {
         applyThemeMode(state.settings.themeMode)
 
         super.onCreate(savedInstanceState)
-        if (!mobileAdsInitialized) {
-            mobileAdsInitialized = true
+        if (!mobileAdsStarted) {
+            mobileAdsStarted = true
             lifecycleScope.launch(Dispatchers.IO) {
-                MobileAds.initialize(applicationContext) {}
+                MobileAds.initialize(applicationContext) {
+                    android.util.Log.i("DCAds", "MobileAds initialized")
+                }
             }
         }
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -242,6 +241,15 @@ class MainActivity : AppCompatActivity() {
                         com.google.android.gms.ads.AdView(this@MainActivity).apply {
                             setAdSize(com.google.android.gms.ads.AdSize.BANNER)
                             adUnitId = getString(R.string.admob_banner_unit_id)
+                            adListener = object : com.google.android.gms.ads.AdListener() {
+                                override fun onAdLoaded() {
+                                    android.util.Log.i("DCAds", "loaded")
+                                }
+
+                                override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                                    android.util.Log.w("DCAds", "failed code=${error.code} msg=${error.message}")
+                                }
+                            }
                             loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
                         }
                     }
@@ -1512,5 +1520,7 @@ class MainActivity : AppCompatActivity() {
     companion object {
         @Volatile
         private var adsInitialized = false
+        @Volatile
+        private var mobileAdsStarted = false
     }
 }
