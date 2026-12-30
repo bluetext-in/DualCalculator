@@ -349,6 +349,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
+        if (!::primaryPane.isInitialized) return super.onConfigurationChanged(newConfig)
         super.onConfigurationChanged(newConfig)
         applyLayoutMode()
     }
@@ -1295,6 +1296,7 @@ class MainActivity : AppCompatActivity() {
     // --- Keyboard & Gamepad Support ---
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!::primaryPane.isInitialized) return super.dispatchKeyEvent(event)
         val focused = currentFocus
         val allowCalcKeys = focused !is EditText || focused.id == R.id.tvExpression
         if (event.action == KeyEvent.ACTION_DOWN && allowCalcKeys) {
@@ -1413,6 +1415,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (!::primaryPane.isInitialized) return super.dispatchGenericMotionEvent(ev)
         val isJoystick = (ev.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK ||
             (ev.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
 
