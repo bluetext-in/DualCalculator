@@ -178,7 +178,7 @@ class MainActivity : AppCompatActivity() {
                                 putExtra(QuickToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        else -> {
+                        "emi", "gst", "mortgage", "discount", "units", "currency", "date" -> {
                             val kind = when (toolId) {
                                 "emi" -> ToolKind.EMI
                                 "gst" -> ToolKind.GST
@@ -186,12 +186,19 @@ class MainActivity : AppCompatActivity() {
                                 "discount" -> ToolKind.DISCOUNT
                                 "units" -> ToolKind.UNIT
                                 "currency" -> ToolKind.CURRENCY
-                                "date" -> ToolKind.DATE_AGE
-                                else -> ToolKind.GST
+                                else -> ToolKind.DATE_AGE
                             }
                             startActivity(Intent(this, ToolActivity::class.java).apply {
                                 putExtra(ToolActivity.EXTRA_TOOL_NAME, kind.name)
                             })
+                        }
+                        else -> {
+                            val label = `in`.bluetext.dualcalculator.core.tools.registry.ToolRegistry.byId(toolId)?.name ?: toolId
+                            androidx.appcompat.app.AlertDialog.Builder(this)
+                                .setTitle("Coming soon")
+                                .setMessage("$label is not available yet.")
+                                .setPositiveButton("OK", null)
+                                .show()
                         }
                     }
                 },
