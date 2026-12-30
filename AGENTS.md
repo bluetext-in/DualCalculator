@@ -36,6 +36,7 @@
 - Never say "verified", "working" or "pushed" without command output that proves it.
 
 ## 6. Git
+- Always run git with `PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"` (git-lfs hooks).
 - Before claiming "pushed": run git status and git log origin/master..HEAD.
   Report uncommitted, untracked and unpushed items separately, and ask what to commit.
 
