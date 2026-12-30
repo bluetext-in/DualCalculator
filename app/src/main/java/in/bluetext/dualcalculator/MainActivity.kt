@@ -113,12 +113,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
     }
-    private val saveDispatcher = Dispatchers.IO.limitedParallelism(1)
     private var saveJob: kotlinx.coroutines.Job? = null
 
     private fun scheduleSave() {
         saveJob?.cancel()
-        saveJob = lifecycleScope.launch(saveDispatcher) {
+        saveJob = lifecycleScope.launch {
             kotlinx.coroutines.delay(300L)
             storage.save(state)
         }
