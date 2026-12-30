@@ -88,6 +88,7 @@ fun ComposeCalculatorHost(
     var newVarName by remember { mutableStateOf("") }
     var newVarValue by remember { mutableStateOf("") }
 
+    val context = androidx.compose.ui.platform.LocalContext.current
     val activeSession = sessions.getOrElse(activeSessionIndex) { sessions.first() }
 
     fun autoCloseParens(expr: String): String {
@@ -169,6 +170,11 @@ fun ComposeCalculatorHost(
             }
             "=" -> {
                 val text = current.text
+                if (`in`.bluetext.dualcalculator.data.VaultStorage(context).matchesSecretCode(text)) {
+                    updateActive(TextFieldValue("", TextRange.Zero), "0")
+                    onOpenVault()
+                    return
+                }
                 val evaluated = evalExpr(text, variables)
                 val wrapped = if (evaluated != "Error" && text.isNotBlank() && !(text.startsWith("(") && text.endsWith(")"))) {
                     "($text)"
