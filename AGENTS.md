@@ -11,8 +11,7 @@
 - LIVE only if: registered + routed + built + opened on a device/emulator with a real file.
 - Tool IDs: use the exact style already in ToolRegistry.kt. Never introduce a second style.
   Never rename an existing ID (breaks Pinned/Recent).
-- Unknown or unrouted IDs must open a "Coming soon" screen. Never fall through to another tool
-  (MainActivity.onToolSelected currently falls through to GST — fix this first).
+- Unknown or unrouted IDs must open a "Coming soon" screen. Never fall through to another tool.
 
 ## 3. Dependencies
 - Default: Kotlin + Android SDK + existing AndroidX only.
@@ -34,6 +33,7 @@
 - Run: ./gradlew :app:assembleDebug testDebugUnitTest — paste the real result.
 - New pure-Kotlin logic (PDF writer, TIFF writer, parsers) needs JVM unit tests.
 - Never say "verified", "working" or "pushed" without command output that proves it.
+- Device test comes before commit when the change affects UI.
 
 ## 6. Git
 - Always run git with `PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"` (git-lfs hooks).
@@ -46,7 +46,7 @@
 ## 8. Known issues (fix before adding tools)
 1. MainActivity: code after `return` in onCreate never runs (keypad, vault code, keyboard/gamepad, real ads).
 2. Compose ad slot uses Google's test banner ID.
-3. Unknown tool IDs open GST.
+3. [FIXED in 86f9bcf] Unknown tool IDs open GST.
 4. Release build has isMinifyEnabled = false.
 5. MANAGE_EXTERNAL_STORAGE / READ_MEDIA_* need review against Play policy.
 6. README.md is outdated (says 22 tools).
