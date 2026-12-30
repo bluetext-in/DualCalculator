@@ -309,6 +309,7 @@ fun ComposeCalculatorHost(
                             val trimmed = renameText.trim()
                             if (trimmed.isNotEmpty()) {
                                 sessions[idx] = sessions[idx].copy(label = trimmed)
+                                notifyChanged()
                             }
                             editingSessionIndex = null
                         }) {
@@ -321,6 +322,7 @@ fun ComposeCalculatorHost(
                                 sessions.removeAt(idx)
                                 activeSessionIndex = activeSessionIndex.coerceIn(0, sessions.lastIndex)
                                 editingSessionIndex = null
+                                notifyChanged()
                             }) {
                                 Text("Delete")
                             }
@@ -384,6 +386,7 @@ fun ComposeCalculatorHost(
                                 } else {
                                     variables + (name to value)
                                 }
+                                notifyChanged()
                             }
                             showAddVarDialog = false
                         }
