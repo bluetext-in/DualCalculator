@@ -47,7 +47,7 @@
 
 ## 8. Known issues (fix before adding tools)
 1. MainActivity: code after `return` in onCreate never runs (keypad, vault code, keyboard/gamepad, real ads).
-2. [FIXED] Compose ad slot now uses R.string.admob_banner_unit_id (debug = test ID).
+2. [FIXED in a96a713, 353d793] Compose ad slot uses R.string.admob_banner_unit_id (debug = test ID); MobileAds init once; load result logged under tag DCAds.
 3. [FIXED in 86f9bcf] Unknown tool IDs open GST.
 4. Release build has isMinifyEnabled = false.
 5. MANAGE_EXTERNAL_STORAGE / READ_MEDIA_* need review against Play policy.
@@ -61,3 +61,5 @@
 13. Landscape calculator shows no expression/result display (see r6_after_keys.png).
 14. No User Messaging Platform consent flow. Needs approval (new dependency) before serving ads in Europe/UK.
 15. Never load production ad units on emulators or test devices; debug builds must use the test ID.
+16. DCAds Log.i/Log.w lines also ship in release builds (harmless; review before launch).
+17. Debug banner fails on emulator-5558 with code=0 'Unable to obtain a JavascriptEngine'; Test Ad rendering is unverified until tested on a physical device.
