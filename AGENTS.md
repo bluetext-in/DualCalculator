@@ -47,7 +47,7 @@
 
 ## 8. Known issues (fix before adding tools)
 1. MainActivity: code after `return` in onCreate never runs (keypad, vault code, keyboard/gamepad, real ads).
-2. Compose ad slot uses Google's test banner ID.
+2. [FIXED] Compose ad slot now uses R.string.admob_banner_unit_id (debug = test ID).
 3. [FIXED in 86f9bcf] Unknown tool IDs open GST.
 4. Release build has isMinifyEnabled = false.
 5. MANAGE_EXTERNAL_STORAGE / READ_MEDIA_* need review against Play policy.
@@ -59,3 +59,5 @@
 11. [FIXED in b1f964d] Hardware key events crashed MainActivity (primaryPane lateinit).
 12. Compose calculator ignores hardware keyboard input (keys are guarded, not handled).
 13. Landscape calculator shows no expression/result display (see r6_after_keys.png).
+14. No User Messaging Platform consent flow. Needs approval (new dependency) before serving ads in Europe/UK.
+15. Never load production ad units on emulators or test devices; debug builds must use the test ID.

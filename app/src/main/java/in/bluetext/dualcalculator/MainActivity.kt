@@ -8,6 +8,9 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.content.Intent
 import androidx.activity.compose.setContent
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import android.os.SystemClock
 import android.text.Editable
@@ -50,6 +53,9 @@ import `in`.bluetext.dualcalculator.ui.ToolsAndSheets
 import java.math.BigDecimal
 import java.util.UUID
 import kotlin.math.abs
+
+@Volatile
+private var mobileAdsInitialized = false
 
 class MainActivity : AppCompatActivity() {
 
@@ -118,6 +124,12 @@ class MainActivity : AppCompatActivity() {
         applyThemeMode(state.settings.themeMode)
 
         super.onCreate(savedInstanceState)
+        if (!mobileAdsInitialized) {
+            mobileAdsInitialized = true
+            lifecycleScope.launch(Dispatchers.IO) {
+                MobileAds.initialize(applicationContext) {}
+            }
+        }
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContent {
             `in`.bluetext.dualcalculator.ui.ComposeCalculatorHost(
@@ -225,15 +237,29 @@ class MainActivity : AppCompatActivity() {
                     }
                 },
                 adSlot = {
-                    androidx.compose.ui.viewinterop.AndroidView(
-                        factory = { ctx ->
-                            com.google.android.gms.ads.AdView(ctx).apply {
-                                setAdSize(com.google.android.gms.ads.AdSize.BANNER)
-                                adUnitId = "ca-app-pub-3940256099942544/6300978111"
-                                loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
+                    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+                    val adView = androidx.compose.runtime.remember {
+                        com.google.android.gms.ads.AdView(this@MainActivity).apply {
+                            setAdSize(com.google.android.gms.ads.AdSize.BANNER)
+                            adUnitId = getString(R.string.admob_banner_unit_id)
+                            loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
+                        }
+                    }
+                    androidx.compose.runtime.DisposableEffect(lifecycleOwner, adView) {
+                        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+                            when (event) {
+                                androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> adView.pause()
+                                androidx.lifecycle.Lifecycle.Event.ON_RESUME -> adView.resume()
+                                else -> Unit
                             }
                         }
-                    )
+                        lifecycleOwner.lifecycle.addObserver(observer)
+                        onDispose {
+                            lifecycleOwner.lifecycle.removeObserver(observer)
+                            adView.destroy()
+                        }
+                    }
+                    androidx.compose.ui.viewinterop.AndroidView(factory = { adView })
                 }
             )
         }
