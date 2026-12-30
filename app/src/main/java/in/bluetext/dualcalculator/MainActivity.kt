@@ -134,8 +134,8 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent(this, MediaToolsActivity::class.java))
                 },
                 onToolSelected = { toolId ->
-                    when (toolId) {
-                        "gallery", "video", "music", "browser", "docs", "zip" -> {
+                    when (`in`.bluetext.dualcalculator.core.tools.registry.ToolRoutes.targetFor(toolId)) {
+                        `in`.bluetext.dualcalculator.core.tools.registry.RouteTarget.MEDIA -> {
                             val mode = when (toolId) {
                                 "video" -> MediaToolsActivity.Mode.VIDEO
                                 "music" -> MediaToolsActivity.Mode.MUSIC
@@ -148,37 +148,37 @@ class MainActivity : AppCompatActivity() {
                                 putExtra("extra_mode", mode.name)
                             })
                         }
-                        "dev_compass", "dev_level", "dev_ruler", "dev_sensors", "dev_timer", "dev_flash" -> {
+                        `in`.bluetext.dualcalculator.core.tools.registry.RouteTarget.DEVICE -> {
                             startActivity(Intent(this, DeviceToolsActivity::class.java).apply {
                                 putExtra(DeviceToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "arc_zip", "arc_targz", "arc_extract", "file_hash" -> {
+                        `in`.bluetext.dualcalculator.core.tools.registry.RouteTarget.ARCHIVE -> {
                             startActivity(Intent(this, ArchiveToolsActivity::class.java).apply {
                                 putExtra(ArchiveToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "txt_replace", "txt_sort", "txt_lorem", "txt_json", "calc_percent", "calc_bmi", "file_sheet", "file_docconvert" -> {
+                        `in`.bluetext.dualcalculator.core.tools.registry.RouteTarget.EXTRA -> {
                             startActivity(Intent(this, ExtraToolsActivity::class.java).apply {
                                 putExtra(ExtraToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "pdf_view", "pdf_toimg", "pdf_rotate", "pdf_watermark", "pdf_pagenum", "pdf_merge", "pdf_split", "pdf_flip", "pdf_sign" -> {
+                        `in`.bluetext.dualcalculator.core.tools.registry.RouteTarget.PDF -> {
                             startActivity(Intent(this, PdfToolsActivity::class.java).apply {
                                 putExtra(PdfToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "img_watermark", "img_exif", "img_color", "img_base64", "img_split", "img_palette", "img_compare", "img_stitch", "img_draw", "img_crop" -> {
+                        `in`.bluetext.dualcalculator.core.tools.registry.RouteTarget.IMAGE -> {
                             startActivity(Intent(this, ImageToolsActivity::class.java).apply {
                                 putExtra(ImageToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "img_compress", "img_to_pdf", "text_tools", "pass_gen", "random_gen", "stopwatch" -> {
+                        `in`.bluetext.dualcalculator.core.tools.registry.RouteTarget.QUICK -> {
                             startActivity(Intent(this, QuickToolsActivity::class.java).apply {
                                 putExtra(QuickToolsActivity.EXTRA_TOOL_ID, toolId)
                             })
                         }
-                        "emi", "gst", "mortgage", "discount", "units", "currency", "date" -> {
+                        `in`.bluetext.dualcalculator.core.tools.registry.RouteTarget.CALC -> {
                             val kind = when (toolId) {
                                 "emi" -> ToolKind.EMI
                                 "gst" -> ToolKind.GST
@@ -192,7 +192,7 @@ class MainActivity : AppCompatActivity() {
                                 putExtra(ToolActivity.EXTRA_TOOL_NAME, kind.name)
                             })
                         }
-                        else -> {
+                        null -> {
                             val label = `in`.bluetext.dualcalculator.core.tools.registry.ToolRegistry.byId(toolId)?.name ?: toolId
                             androidx.appcompat.app.AlertDialog.Builder(this)
                                 .setTitle("Coming soon")

@@ -12,6 +12,7 @@
 - Tool IDs: use the exact style already in ToolRegistry.kt. Never introduce a second style.
   Never rename an existing ID (breaks Pinned/Recent).
 - Unknown or unrouted IDs must open a "Coming soon" screen. Never fall through to another tool.
+- New routeIds must be added to ToolRoutes.kt; ToolRoutesTest enforces it.
 
 ## 3. Dependencies
 - Default: Kotlin + Android SDK + existing AndroidX only.
@@ -50,3 +51,5 @@
 4. Release build has isMinifyEnabled = false.
 5. MANAGE_EXTERNAL_STORAGE / READ_MEDIA_* need review against Play policy.
 6. README.md is outdated (says 22 tools).
+7. MainActivity.onToolSelected has branches 'docs' and 'zip' with no caller (dead code).
+8. Two different 'Coming soon' dialogs: ToolsScreen infoTool (Compose M3, Pin Tool) and MainActivity fallback (appcompat, OK). Unify later.
