@@ -130,12 +130,21 @@ class MainActivity : AppCompatActivity() {
             }
         }
         binding = ActivityMainBinding.inflate(layoutInflater)
+        val mappedInit = `in`.bluetext.dualcalculator.ui.CalcStateMapper.fromAppState(state)
         setContent {
             `in`.bluetext.dualcalculator.ui.ComposeCalculatorHost(
                 initialState = `in`.bluetext.dualcalculator.ui.CalculatorUiState(
-                    expression = "69+69+32+69",
-                    result = "239"
+                    expression = mappedInit.sessions.getOrNull(mappedInit.activeIndex)?.currentInput.orEmpty(),
+                    result = mappedInit.sessions.getOrNull(mappedInit.activeIndex)?.result ?: "0",
+                    variables = mappedInit.variables
                 ),
+                initialSessions = mappedInit.sessions,
+                initialVariables = mappedInit.variables,
+                initialActiveIndex = mappedInit.activeIndex,
+                onStateChanged = { snaps, vars, activeIdx ->
+                    `in`.bluetext.dualcalculator.ui.CalcStateMapper.applyToAppState(state, snaps, vars, activeIdx)
+                    lifecycleScope.launch(Dispatchers.IO) { storage.save(state) }
+                },
                 onOpenHistory = {
                     ToolsAndSheets.showHistoryDialog(this, state) {
                         storage.save(state)
@@ -225,14 +234,15 @@ class MainActivity : AppCompatActivity() {
                 onOpenVault = {
                     startActivity(Intent(this, VaultActivity::class.java))
                 },
-                onEvaluationCommitted = { expr, res ->
-                    val target = state.sessions.firstOrNull { it.id == state.primarySessionId }
+                onEvaluationCommitted = { sessionUuid, expr, res ->
+                    val target = state.sessions.firstOrNull { it.id == sessionUuid }
+                        ?: state.sessions.firstOrNull { it.id == state.primarySessionId }
                         ?: state.sessions.firstOrNull()
                     if (target != null) {
                         target.rows.add(`in`.bluetext.dualcalculator.model.CalculationRow(expression = expr, result = res))
                         target.currentInput = ""
                         target.justEvaluated = true
-                        storage.save(state)
+                        lifecycleScope.launch(Dispatchers.IO) { storage.save(state) }
                     }
                 },
                 adSlot = {

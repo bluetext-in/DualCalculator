@@ -36,6 +36,10 @@ data class CalcSessionState(
 @Composable
 fun ComposeCalculatorHost(
     initialState: CalculatorUiState = CalculatorUiState(),
+    initialSessions: List<SessionSnapshot>? = null,
+    initialVariables: List<Pair<String, String>>? = null,
+    initialActiveIndex: Int = 0,
+    onStateChanged: (List<SessionSnapshot>, List<Pair<String, String>>, Int) -> Unit = { _, _, _ -> },
     onAddSession: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
     onOpenMenu: () -> Unit = {},
@@ -44,28 +48,38 @@ fun ComposeCalculatorHost(
     onOpenGames: () -> Unit = {},
     onOpenMore: () -> Unit = {},
     onOpenVault: () -> Unit = {},
-    onEvaluationCommitted: (String, String) -> Unit = { _, _ -> },
+    onEvaluationCommitted: (String, String, String) -> Unit = { _, _, _ -> },
     adSlot: @Composable () -> Unit = {}
 ) {
     val sessions = remember {
-        mutableStateListOf(
-            CalcSessionState(
-                id = 1,
-                label = initialState.primaryLabel,
-                input = TextFieldValue(initialState.expression, TextRange(initialState.expression.length)),
-                result = initialState.result
-            ),
-            CalcSessionState(
-                id = 2,
-                label = initialState.secondaryLabel,
-                input = TextFieldValue(""),
-                result = "0"
-            )
-        )
+        mutableStateListOf<CalcSessionState>().apply {
+            if (!initialSessions.isNullOrEmpty()) {
+                initialSessions.forEachIndexed { idx, s ->
+                    add(
+                        CalcSessionState(
+                            id = idx + 1,
+                            label = s.label,
+                            input = TextFieldValue(s.currentInput, TextRange(s.currentInput.length)),
+                            result = s.result,
+                            uuid = s.uuid
+                        )
+                    )
+                }
+            } else {
+                add(
+                    CalcSessionState(
+                        id = 1,
+                        label = initialState.primaryLabel,
+                        input = TextFieldValue(initialState.expression, TextRange(initialState.expression.length)),
+                        result = initialState.result
+                    )
+                )
+            }
+        }
     }
-    var activeSessionIndex by remember { mutableStateOf(0) }
+    var activeSessionIndex by remember { mutableStateOf(initialActiveIndex.coerceIn(0, (sessions.size - 1).coerceAtLeast(0))) }
     var selectedBottomTab by remember { mutableStateOf(initialState.selectedBottomTab) }
-    var variables by remember { mutableStateOf(initialState.variables) }
+    var variables by remember { mutableStateOf(initialVariables ?: initialState.variables) }
     var isStoreMode by remember { mutableStateOf(initialState.isStoreMode) }
     var editingSessionIndex by remember { mutableStateOf<Int?>(null) }
     var renameText by remember { mutableStateOf("") }
@@ -98,6 +112,11 @@ fun ComposeCalculatorHost(
             sessions[activeSessionIndex] = sessions[activeSessionIndex].copy(
                 input = input,
                 result = result
+            )
+            onStateChanged(
+                sessions.map { SessionSnapshot(it.uuid, it.label, it.expression, it.result) },
+                variables,
+                activeSessionIndex
             )
         }
     }
@@ -153,7 +172,7 @@ fun ComposeCalculatorHost(
                     text
                 }
                 if (evaluated != "Error" && text.isNotBlank()) {
-                    onEvaluationCommitted(text, evaluated)
+                    onEvaluationCommitted(activeSession.uuid, text, evaluated)
                 }
                 updateActive(
                     TextFieldValue(text = wrapped, selection = TextRange(wrapped.length)),
