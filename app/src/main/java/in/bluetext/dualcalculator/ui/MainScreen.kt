@@ -15,6 +15,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
@@ -183,12 +184,19 @@ fun MainCalculatorScreen(
                 }
             }
 
+            val calcFocusRequester = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
+            androidx.compose.runtime.LaunchedEffect(uiState.selectedBottomTab) {
+                if (uiState.selectedBottomTab == 0) {
+                    runCatching { calcFocusRequester.requestFocus() }
+                }
+            }
             Column(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxSize()
                     .background(colors.background)
                     .statusBarsPadding()
+                    .focusRequester(calcFocusRequester)
                     .focusable()
                     .onPreviewKeyEvent { event ->
                         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
