@@ -25,29 +25,11 @@ data class TriviaQuestion(
 
 class TriviaQuizView(
     context: Context,
-    private val gameKey: String = "trivia",
-    private val isSoundOn: () -> Boolean = { true },
-    private val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val gameKey: String = "trivia",
+    internal val isSoundOn: () -> Boolean = { true },
+    internal val onScore: (String, Int) -> Unit = { _, _ -> }
 ) : LinearLayout(context) {
-
-    private companion object {
-        const val QUESTIONS_PER_ROUND = 10
-        const val BASE_POINTS = 100
-        const val ADVANCE_DELAY_MS = 950L
-
-        val BG_COLOR = Color.parseColor("#0F172A")
-        val CARD_COLOR = Color.parseColor("#1E293B")
-        val BUTTON_DEFAULT_COLOR = Color.parseColor("#334155")
-        val BUTTON_BORDER_COLOR = Color.parseColor("#475569")
-        val CORRECT_COLOR = Color.parseColor("#16A34A")
-        val WRONG_COLOR = Color.parseColor("#DC2626")
-        val ACCENT_COLOR = Color.parseColor("#38BDF8")
-        val STREAK_COLOR = Color.parseColor("#F59E0B")
-        val TEXT_PRIMARY = Color.parseColor("#F8FAFC")
-        val TEXT_SECONDARY = Color.parseColor("#94A3B8")
-    }
-
-    private val questionBank: List<TriviaQuestion> = listOf(
+    internal val questionBank: List<TriviaQuestion> = listOf(
         // Science (10)
         TriviaQuestion("Science", "What is the chemical symbol for gold?", listOf("Ag", "Au", "Gd", "Go"), 1),
         TriviaQuestion("Science", "Which planet is known as the Red Planet?", listOf("Venus", "Jupiter", "Mars", "Saturn"), 2),
@@ -108,34 +90,30 @@ class TriviaQuizView(
         TriviaQuestion("General", "How many players are on a standard soccer team on the field?", listOf("9", "10", "11", "12"), 2),
         TriviaQuestion("General", "Which month has the fewest days?", listOf("January", "February", "April", "November"), 1)
     )
-
-    private val handler = Handler(Looper.getMainLooper())
-    private var toneGenerator: ToneGenerator? = try {
+    internal val handler = Handler(Looper.getMainLooper())
+    internal var toneGenerator: ToneGenerator? = try {
         ToneGenerator(AudioManager.STREAM_MUSIC, 80)
     } catch (_: Exception) {
         null
     }
-
-    private var roundQuestions: List<TriviaQuestion> = emptyList()
-    private var currentIndex = 0
-    private var score = 0
-    private var streak = 0
-    private var bestStreak = 0
-    private var correctCount = 0
-    private var answeredCurrent = false
-
-    private lateinit var progressText: TextView
-    private lateinit var scoreText: TextView
-    private lateinit var streakText: TextView
-    private lateinit var categoryBadge: TextView
-    private lateinit var questionText: TextView
-    private lateinit var quizCard: LinearLayout
-    private lateinit var summaryCard: LinearLayout
-    private lateinit var summaryScoreText: TextView
-    private lateinit var summaryStatsText: TextView
-    private val optionButtons = mutableListOf<Button>()
-
-    private val advanceRunnable = Runnable {
+    internal var roundQuestions: List<TriviaQuestion> = emptyList()
+    internal var currentIndex = 0
+    internal var score = 0
+    internal var streak = 0
+    internal var bestStreak = 0
+    internal var correctCount = 0
+    internal var answeredCurrent = false
+    internal lateinit var progressText: TextView
+    internal lateinit var scoreText: TextView
+    internal lateinit var streakText: TextView
+    internal lateinit var categoryBadge: TextView
+    internal lateinit var questionText: TextView
+    internal lateinit var quizCard: LinearLayout
+    internal lateinit var summaryCard: LinearLayout
+    internal lateinit var summaryScoreText: TextView
+    internal lateinit var summaryStatsText: TextView
+    internal val optionButtons = mutableListOf<Button>()
+    internal val advanceRunnable = Runnable {
         currentIndex++
         if (currentIndex < roundQuestions.size) {
             showQuestion()
@@ -143,290 +121,13 @@ class TriviaQuizView(
             showSummary()
         }
     }
-
     init {
         orientation = VERTICAL
-        setBackgroundColor(BG_COLOR)
+        setBackgroundColor(TriviaQuizViewConsts.BG_COLOR)
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         buildUi()
         startNewRound()
     }
-
-    private fun dp(value: Int): Int =
-        TypedValue.applyDimension(
-            TypedValue.COMPLEX_UNIT_DIP,
-            value.toFloat(),
-            resources.displayMetrics
-        ).toInt()
-
-    private fun roundedBg(fillColor: Int, radiusDp: Int, strokeColor: Int? = null, strokeDp: Int = 1): GradientDrawable =
-        GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(radiusDp).toFloat()
-            setColor(fillColor)
-            if (strokeColor != null) {
-                setStroke(dp(strokeDp), strokeColor)
-            }
-        }
-
-    private fun buildUi() {
-        val scroll = ScrollView(context).apply {
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
-            isFillViewport = true
-        }
-        val root = LinearLayout(context).apply {
-            orientation = VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(24))
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-        }
-
-        // Top HUD row
-        val hudRow = LinearLayout(context).apply {
-            orientation = HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(16)
-            }
-        }
-
-        progressText = TextView(context).apply {
-            setTextColor(TEXT_SECONDARY)
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        streakText = TextView(context).apply {
-            setTextColor(STREAK_COLOR)
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(8), dp(4), dp(8), dp(4))
-            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                marginEnd = dp(8)
-            }
-        }
-
-        scoreText = TextView(context).apply {
-            setTextColor(ACCENT_COLOR)
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-        }
-
-        hudRow.addView(progressText)
-        hudRow.addView(streakText)
-        hudRow.addView(scoreText)
-        root.addView(hudRow)
-
-        // Quiz Card
-        quizCard = LinearLayout(context).apply {
-            orientation = VERTICAL
-            background = roundedBg(CARD_COLOR, 16, BUTTON_BORDER_COLOR, 1)
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-        }
-
-        categoryBadge = TextView(context).apply {
-            setTextColor(ACCENT_COLOR)
-            textSize = 12f
-            typeface = Typeface.DEFAULT_BOLD
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            background = roundedBg(Color.parseColor("#0C4A6E"), 12)
-            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(14)
-            }
-        }
-
-        questionText = TextView(context).apply {
-            setTextColor(TEXT_PRIMARY)
-            textSize = 20f
-            typeface = Typeface.DEFAULT_BOLD
-            setLineSpacing(dp(4).toFloat(), 1f)
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(20)
-            }
-        }
-
-        quizCard.addView(categoryBadge)
-        quizCard.addView(questionText)
-
-        optionButtons.clear()
-        for (i in 0 until 4) {
-            val btn = Button(context).apply {
-                isAllCaps = false
-                setTextColor(TEXT_PRIMARY)
-                textSize = 16f
-                gravity = Gravity.START or Gravity.CENTER_VERTICAL
-                minHeight = dp(56)
-                setPadding(dp(16), dp(12), dp(16), dp(12))
-                background = roundedBg(BUTTON_DEFAULT_COLOR, 12, BUTTON_BORDER_COLOR, 1)
-                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = if (i < 3) dp(12) else 0
-                }
-                setOnClickListener { onOptionSelected(i) }
-            }
-            optionButtons.add(btn)
-            quizCard.addView(btn)
-        }
-
-        root.addView(quizCard)
-
-        // Summary Card
-        summaryCard = LinearLayout(context).apply {
-            orientation = VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            visibility = View.GONE
-            background = roundedBg(CARD_COLOR, 16, BUTTON_BORDER_COLOR, 1)
-            setPadding(dp(24), dp(28), dp(24), dp(28))
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-        }
-
-        val summaryTitle = TextView(context).apply {
-            text = "Round Complete!"
-            setTextColor(TEXT_PRIMARY)
-            textSize = 24f
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(12)
-            }
-        }
-
-        summaryScoreText = TextView(context).apply {
-            setTextColor(ACCENT_COLOR)
-            textSize = 36f
-            typeface = Typeface.DEFAULT_BOLD
-            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(12)
-            }
-        }
-
-        summaryStatsText = TextView(context).apply {
-            setTextColor(TEXT_SECONDARY)
-            textSize = 15f
-            gravity = Gravity.CENTER
-            setLineSpacing(dp(4).toFloat(), 1f)
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(24)
-            }
-        }
-
-        val playAgainButton = Button(context).apply {
-            text = "Play Again"
-            isAllCaps = false
-            setTextColor(TEXT_PRIMARY)
-            textSize = 16f
-            typeface = Typeface.DEFAULT_BOLD
-            minHeight = dp(52)
-            background = roundedBg(CORRECT_COLOR, 12)
-            layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-            setOnClickListener { startNewRound() }
-        }
-
-        summaryCard.addView(summaryTitle)
-        summaryCard.addView(summaryScoreText)
-        summaryCard.addView(summaryStatsText)
-        summaryCard.addView(playAgainButton)
-        root.addView(summaryCard)
-
-        scroll.addView(root)
-        addView(scroll)
-    }
-
-    private fun startNewRound() {
-        handler.removeCallbacks(advanceRunnable)
-        roundQuestions = questionBank.shuffled().take(QUESTIONS_PER_ROUND)
-        currentIndex = 0
-        score = 0
-        streak = 0
-        bestStreak = 0
-        correctCount = 0
-        answeredCurrent = false
-
-        quizCard.visibility = View.VISIBLE
-        summaryCard.visibility = View.GONE
-        showQuestion()
-    }
-
-    private fun updateHud() {
-        val displayNum = (currentIndex + 1).coerceAtMost(QUESTIONS_PER_ROUND)
-        progressText.text = "Question $displayNum / $QUESTIONS_PER_ROUND"
-        val multiplier = currentMultiplier()
-        streakText.text = if (streak > 1) "${streak}x Streak (${multiplier}x pts)" else ""
-        scoreText.text = "Score: $score"
-    }
-
-    private fun currentMultiplier(): Int = when {
-        streak >= 5 -> 3
-        streak >= 3 -> 2
-        else -> 1
-    }
-
-    private fun showQuestion() {
-        answeredCurrent = false
-        val q = roundQuestions[currentIndex]
-        updateHud()
-        categoryBadge.text = q.category.uppercase()
-        questionText.text = q.question
-
-        optionButtons.forEachIndexed { idx, btn ->
-            btn.text = q.options[idx]
-            btn.isEnabled = true
-            btn.background = roundedBg(BUTTON_DEFAULT_COLOR, 12, BUTTON_BORDER_COLOR, 1)
-        }
-    }
-
-    private fun onOptionSelected(selectedIndex: Int) {
-        if (answeredCurrent) return
-        answeredCurrent = true
-
-        val q = roundQuestions[currentIndex]
-        val isCorrect = selectedIndex == q.correctIndex
-
-        if (isCorrect) {
-            streak++
-            correctCount++
-            if (streak > bestStreak) bestStreak = streak
-            score += BASE_POINTS * currentMultiplier()
-            playTone(ToneGenerator.TONE_PROP_ACK, 120)
-        } else {
-            streak = 0
-            playTone(ToneGenerator.TONE_PROP_NACK, 200)
-        }
-
-        optionButtons.forEachIndexed { idx, btn ->
-            btn.isEnabled = false
-            val color = when {
-                idx == q.correctIndex -> CORRECT_COLOR
-                idx == selectedIndex && !isCorrect -> WRONG_COLOR
-                else -> BUTTON_DEFAULT_COLOR
-            }
-            btn.background = roundedBg(color, 12, if (color == BUTTON_DEFAULT_COLOR) BUTTON_BORDER_COLOR else color, 1)
-        }
-
-        updateHud()
-        handler.postDelayed(advanceRunnable, ADVANCE_DELAY_MS)
-    }
-
-    private fun showSummary() {
-        quizCard.visibility = View.GONE
-        summaryCard.visibility = View.VISIBLE
-        progressText.text = "Finished $QUESTIONS_PER_ROUND / $QUESTIONS_PER_ROUND"
-        streakText.text = ""
-        scoreText.text = "Score: $score"
-        summaryScoreText.text = "$score pts"
-        summaryStatsText.text = "Correct: $correctCount / $QUESTIONS_PER_ROUND\nBest Streak: $bestStreak"
-        playTone(ToneGenerator.TONE_PROP_BEEP2, 180)
-        onScore(gameKey, score)
-    }
-
-    private fun playTone(toneType: Int, durationMs: Int) {
-        if (!isSoundOn()) return
-        try {
-            toneGenerator?.startTone(toneType, durationMs)
-        } catch (_: Exception) {
-            // Ignore audio playback errors on devices without tone support.
-        }
-    }
-
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         handler.removeCallbacks(advanceRunnable)

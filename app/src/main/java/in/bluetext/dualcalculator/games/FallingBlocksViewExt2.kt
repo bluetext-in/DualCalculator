@@ -1,0 +1,174 @@
+package `in`.bluetext.dualcalculator.games
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
+import android.media.ToneGenerator
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import kotlin.random.Random
+import android.widget.LinearLayout.HORIZONTAL
+import android.widget.LinearLayout.VERTICAL
+import android.widget.LinearLayout.LayoutParams
+import `in`.bluetext.dualcalculator.games.FallingBlocksView.*
+
+internal fun FallingBlocksView.softDrop() {
+    if (gameOver) return
+    stepDown(fromGravity = false)
+}
+
+internal fun FallingBlocksView.hardDrop() {
+    val piece = currentPiece ?: return
+    if (gameOver) return
+    var dropped = 0
+    while (canPlace(piece.matrix, piece.row + 1, piece.col)) {
+        piece.row += 1
+        dropped += 1
+    }
+    if (dropped > 0) {
+        score += dropped * 2
+    }
+    lockAndAdvance(piece)
+}
+
+internal fun FallingBlocksView.stepDown(fromGravity: Boolean) {
+    val piece = currentPiece ?: return
+    if (canPlace(piece.matrix, piece.row + 1, piece.col)) {
+        piece.row += 1
+        if (!fromGravity) {
+            score += 1
+            updateHud()
+        }
+        boardView.invalidate()
+    } else {
+        lockAndAdvance(piece)
+    }
+}
+
+internal fun FallingBlocksView.lockAndAdvance(piece: ActivePiece) {
+    for (r in piece.matrix.indices) {
+        for (c in piece.matrix[r].indices) {
+            if (piece.matrix[r][c] != 0) {
+                val br = piece.row + r
+                val bc = piece.col + c
+                if (br in 0 until FallingBlocksViewConsts.ROWS && bc in 0 until FallingBlocksViewConsts.COLS) {
+                    board[br][bc] = piece.tetromino.color
+                }
+            }
+        }
+    }
+    val cleared = clearFullLines()
+    if (cleared > 0) {
+        val base = if (cleared < FallingBlocksViewConsts.LINE_SCORES.size) FallingBlocksViewConsts.LINE_SCORES[cleared] else 800
+        score += base * level
+        linesCleared += cleared
+        level = 1 + (linesCleared / FallingBlocksViewConsts.LINES_PER_LEVEL)
+        playTone(ToneGenerator.TONE_PROP_ACK, 120)
+        onScore(gameKey, score)
+    } else {
+        playTone(ToneGenerator.TONE_CDMA_PIP, 35)
+    }
+    spawnPiece()
+    updateHud()
+    boardView.invalidate()
+}
+
+internal fun FallingBlocksView.clearFullLines(): Int {
+    var cleared = 0
+    var r = FallingBlocksViewConsts.ROWS - 1
+    while (r >= 0) {
+        var full = true
+        for (c in 0 until FallingBlocksViewConsts.COLS) {
+            if (board[r][c] == 0) {
+                full = false
+                break
+            }
+        }
+        if (full) {
+            cleared += 1
+            for (nr in r downTo 1) {
+                board[nr] = board[nr - 1].clone()
+            }
+            board[0] = IntArray(FallingBlocksViewConsts.COLS)
+        } else {
+            r -= 1
+        }
+    }
+    return cleared
+}
+
+internal fun FallingBlocksView.computeGhostRow(piece: ActivePiece): Int {
+    var ghostRow = piece.row
+    while (canPlace(piece.matrix, ghostRow + 1, piece.col)) {
+        ghostRow += 1
+    }
+    return ghostRow
+}
+
+internal fun FallingBlocksView.updateHud() {
+    val status = if (gameOver) "  •  GAME OVER" else ""
+    scoreText.text = "Score: $score   Lines: $linesCleared   Lv: $level$status"
+}
+
+internal fun FallingBlocksView.playTone(toneType: Int, durationMs: Int) {
+    if (!isSoundOn()) return
+    try {
+        toneGenerator?.startTone(toneType, durationMs)
+    } catch (_: Throwable) {
+        // Ignore audio failures
+    }
+}
+
+internal fun FallingBlocksView.boardcanvasview_drawCell(view: BoardCanvasView, canvas: Canvas,
+            originX: Float,
+            originY: Float,
+            cellSize: Float,
+            row: Int,
+            col: Int,
+            color: Int,
+            alpha: Int) = with(view) {
+    val inset = 1.5f
+    val x = originX + col * cellSize + inset
+    val y = originY + row * cellSize + inset
+    val size = cellSize - inset * 2f
+    rect.set(x, y, x + size, y + size)
+
+    fillPaint.color = color
+    fillPaint.alpha = alpha
+    canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), fillPaint)
+
+    strokePaint.color = Color.argb(90, 255, 255, 255)
+    strokePaint.strokeWidth = 1f
+    canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), strokePaint)
+}
+
+internal fun FallingBlocksView.boardcanvasview_drawGhostCell(view: BoardCanvasView, canvas: Canvas,
+            originX: Float,
+            originY: Float,
+            cellSize: Float,
+            row: Int,
+            col: Int,
+            color: Int) = with(view) {
+    val inset = 2f
+    val x = originX + col * cellSize + inset
+    val y = originY + row * cellSize + inset
+    val size = cellSize - inset * 2f
+    rect.set(x, y, x + size, y + size)
+
+    fillPaint.color = color
+    fillPaint.alpha = 55
+    canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), fillPaint)
+
+    strokePaint.color = Color.argb(140, Color.red(color), Color.green(color), Color.blue(color))
+    strokePaint.strokeWidth = 1.5f
+    canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), strokePaint)
+}

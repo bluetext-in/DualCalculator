@@ -5,69 +5,10 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.content.edit
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.File
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.UUID
-
-data class VaultNote(
-    val id: String = UUID.randomUUID().toString(),
-    var title: String,
-    var body: String,
-    var updatedAt: Long = System.currentTimeMillis()
-)
-
-data class VaultPassword(
-    val id: String = UUID.randomUUID().toString(),
-    var title: String,
-    var username: String,
-    var password: String,
-    var note: String = ""
-)
-
-data class VaultContact(
-    val id: String = UUID.randomUUID().toString(),
-    var name: String,
-    var phone: String,
-    var email: String = "",
-    var note: String = ""
-)
-
-data class VaultMessage(
-    val id: String = UUID.randomUUID().toString(),
-    var sender: String,
-    var body: String,
-    var timestamp: Long = System.currentTimeMillis()
-)
-
-data class VaultFolder(
-    val id: String = UUID.randomUUID().toString(),
-    var name: String,
-    val createdAt: Long = System.currentTimeMillis()
-)
-
-data class VaultFile(
-    val id: String = UUID.randomUUID().toString(),
-    var displayName: String,
-    val mimeType: String,
-    val sizeBytes: Long,
-    val storedFileName: String,
-    val addedAt: Long = System.currentTimeMillis(),
-    var folderId: String? = null,
-    var trashedAt: Long? = null,
-    var isEncrypted: Boolean = false
-)
-
-data class VaultData(
-    val notes: MutableList<VaultNote> = mutableListOf(),
-    val passwords: MutableList<VaultPassword> = mutableListOf(),
-    val contacts: MutableList<VaultContact> = mutableListOf(),
-    val messages: MutableList<VaultMessage> = mutableListOf(),
-    val files: MutableList<VaultFile> = mutableListOf(),
-    val folders: MutableList<VaultFolder> = mutableListOf()
-)
 
 class VaultStorage(private val context: Context) {
 
@@ -80,13 +21,8 @@ class VaultStorage(private val context: Context) {
     fun hasPassword(): Boolean = !prefs.getString(KEY_PWD_HASH, null).isNullOrEmpty()
 
     fun setPassword(password: String) {
-        val saltBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val salt = saltBytes.toHex()
-        val hash = sha256("$salt:$password")
-        prefs.edit {
-            putString(KEY_PWD_SALT, salt)
-            putString(KEY_PWD_HASH, hash)
-        }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }.toHex()
+        prefs.edit { putString(KEY_PWD_SALT, salt); putString(KEY_PWD_HASH, sha256("$salt:$password")) }
     }
 
     fun verifyPassword(password: String): Boolean {
@@ -98,21 +34,11 @@ class VaultStorage(private val context: Context) {
     fun hasDecoyPassword(): Boolean = !prefs.getString(KEY_DECOY_HASH, null).isNullOrEmpty()
 
     fun setDecoyPassword(password: String) {
-        val saltBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
-        val salt = saltBytes.toHex()
-        val hash = sha256("$salt:$password")
-        prefs.edit {
-            putString(KEY_DECOY_SALT, salt)
-            putString(KEY_DECOY_HASH, hash)
-        }
+        val salt = ByteArray(16).also { SecureRandom().nextBytes(it) }.toHex()
+        prefs.edit { putString(KEY_DECOY_SALT, salt); putString(KEY_DECOY_HASH, sha256("$salt:$password")) }
     }
 
-    fun clearDecoyPassword() {
-        prefs.edit {
-            remove(KEY_DECOY_SALT)
-            remove(KEY_DECOY_HASH)
-        }
-    }
+    fun clearDecoyPassword() { prefs.edit { remove(KEY_DECOY_SALT); remove(KEY_DECOY_HASH) } }
 
     fun verifyDecoyPassword(password: String): Boolean {
         val salt = prefs.getString(KEY_DECOY_SALT, null) ?: return false
@@ -143,9 +69,7 @@ class VaultStorage(private val context: Context) {
     fun matchesSecretCode(expression: String): Boolean {
         val code = secretCode.trim()
         if (code.isEmpty()) return false
-        val normalizedInput = expression.trim().replace(" ", "")
-        val normalizedCode = code.replace(" ", "")
-        return normalizedInput == normalizedCode
+        return expression.trim().replace(" ", "") == code.replace(" ", "")
     }
 
     fun purgeExpiredTrash(data: VaultData, days: Long = 30L): Int {
@@ -156,172 +80,9 @@ class VaultStorage(private val context: Context) {
         return expired.size
     }
 
-    fun load(): VaultData {
-        val raw = prefs.getString(KEY_VAULT_DATA, null) ?: return VaultData()
-        return try {
-            val root = JSONObject(raw)
-            val data = VaultData()
+    fun load(): VaultData = prefs.getString(KEY_VAULT_DATA, null)?.let(VaultJsonCodec::decode) ?: VaultData()
 
-            root.optJSONArray("notes")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    data.notes.add(
-                        VaultNote(
-                            id = o.optString("id", UUID.randomUUID().toString()),
-                            title = o.optString("title", ""),
-                            body = o.optString("body", ""),
-                            updatedAt = o.optLong("updatedAt", System.currentTimeMillis())
-                        )
-                    )
-                }
-            }
-            root.optJSONArray("passwords")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    data.passwords.add(
-                        VaultPassword(
-                            id = o.optString("id", UUID.randomUUID().toString()),
-                            title = o.optString("title", ""),
-                            username = o.optString("username", ""),
-                            password = o.optString("password", ""),
-                            note = o.optString("note", "")
-                        )
-                    )
-                }
-            }
-            root.optJSONArray("contacts")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    data.contacts.add(
-                        VaultContact(
-                            id = o.optString("id", UUID.randomUUID().toString()),
-                            name = o.optString("name", ""),
-                            phone = o.optString("phone", ""),
-                            email = o.optString("email", ""),
-                            note = o.optString("note", "")
-                        )
-                    )
-                }
-            }
-            root.optJSONArray("messages")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    data.messages.add(
-                        VaultMessage(
-                            id = o.optString("id", UUID.randomUUID().toString()),
-                            sender = o.optString("sender", ""),
-                            body = o.optString("body", ""),
-                            timestamp = o.optLong("timestamp", System.currentTimeMillis())
-                        )
-                    )
-                }
-            }
-            root.optJSONArray("files")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    data.files.add(
-                        VaultFile(
-                            id = o.optString("id", UUID.randomUUID().toString()),
-                            displayName = o.optString("displayName", "file"),
-                            mimeType = o.optString("mimeType", "application/octet-stream"),
-                            sizeBytes = o.optLong("sizeBytes", 0L),
-                            storedFileName = o.optString("storedFileName", ""),
-                            addedAt = o.optLong("addedAt", System.currentTimeMillis()),
-                            folderId = o.optString("folderId", "").ifBlank { null },
-                            trashedAt = if (o.has("trashedAt") && !o.isNull("trashedAt")) o.optLong("trashedAt") else null,
-                            isEncrypted = o.optBoolean("isEncrypted", false)
-                        )
-                    )
-                }
-            }
-            root.optJSONArray("folders")?.let { arr ->
-                for (i in 0 until arr.length()) {
-                    val o = arr.getJSONObject(i)
-                    data.folders.add(
-                        VaultFolder(
-                            id = o.optString("id", UUID.randomUUID().toString()),
-                            name = o.optString("name", "Folder"),
-                            createdAt = o.optLong("createdAt", System.currentTimeMillis())
-                        )
-                    )
-                }
-            }
-            data
-        } catch (_: Exception) {
-            VaultData()
-        }
-    }
-
-    fun save(data: VaultData) {
-        val root = JSONObject()
-        root.put("notes", JSONArray().apply {
-            data.notes.forEach { n ->
-                put(JSONObject().apply {
-                    put("id", n.id)
-                    put("title", n.title)
-                    put("body", n.body)
-                    put("updatedAt", n.updatedAt)
-                })
-            }
-        })
-        root.put("passwords", JSONArray().apply {
-            data.passwords.forEach { p ->
-                put(JSONObject().apply {
-                    put("id", p.id)
-                    put("title", p.title)
-                    put("username", p.username)
-                    put("password", p.password)
-                    put("note", p.note)
-                })
-            }
-        })
-        root.put("contacts", JSONArray().apply {
-            data.contacts.forEach { c ->
-                put(JSONObject().apply {
-                    put("id", c.id)
-                    put("name", c.name)
-                    put("phone", c.phone)
-                    put("email", c.email)
-                    put("note", c.note)
-                })
-            }
-        })
-        root.put("messages", JSONArray().apply {
-            data.messages.forEach { m ->
-                put(JSONObject().apply {
-                    put("id", m.id)
-                    put("sender", m.sender)
-                    put("body", m.body)
-                    put("timestamp", m.timestamp)
-                })
-            }
-        })
-        root.put("files", JSONArray().apply {
-            data.files.forEach { f ->
-                put(JSONObject().apply {
-                    put("id", f.id)
-                    put("displayName", f.displayName)
-                    put("mimeType", f.mimeType)
-                    put("sizeBytes", f.sizeBytes)
-                    put("storedFileName", f.storedFileName)
-                    put("addedAt", f.addedAt)
-                    put("folderId", f.folderId ?: JSONObject.NULL)
-                    put("trashedAt", f.trashedAt ?: JSONObject.NULL)
-                    put("isEncrypted", f.isEncrypted)
-                })
-            }
-        })
-        root.put("folders", JSONArray().apply {
-            data.folders.forEach { fld ->
-                put(JSONObject().apply {
-                    put("id", fld.id)
-                    put("name", fld.name)
-                    put("createdAt", fld.createdAt)
-                })
-            }
-        })
-        prefs.edit { putString(KEY_VAULT_DATA, root.toString()) }
-    }
+    fun save(data: VaultData) { prefs.edit { putString(KEY_VAULT_DATA, VaultJsonCodec.encode(data)) } }
 
     fun importFile(uri: Uri): VaultFile? {
         return try {
@@ -329,55 +90,35 @@ class VaultStorage(private val context: Context) {
             val mimeType = resolver.getType(uri) ?: "application/octet-stream"
             var displayName = "file_${System.currentTimeMillis()}"
             var sizeBytes = 0L
-
             resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
                 if (c.moveToFirst()) {
-                    val nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
-                    val sizeIdx = c.getColumnIndex(OpenableColumns.SIZE)
-                    if (nameIdx >= 0 && !c.isNull(nameIdx)) displayName = c.getString(nameIdx)
-                    if (sizeIdx >= 0 && !c.isNull(sizeIdx)) sizeBytes = c.getLong(sizeIdx)
+                    val nIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sIdx = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (nIdx >= 0 && !c.isNull(nIdx)) displayName = c.getString(nIdx)
+                    if (sIdx >= 0 && !c.isNull(sIdx)) sizeBytes = c.getLong(sIdx)
                 }
             }
-
             val storedName = "${UUID.randomUUID()}.bin"
             val dest = File(filesDir, storedName)
-            resolver.openInputStream(uri)?.use { input ->
-                dest.outputStream().use { output ->
-                    input.copyTo(output)
-                }
-            } ?: return null
-
+            resolver.openInputStream(uri)?.use { input -> dest.outputStream().use { output -> input.copyTo(output) } } ?: return null
             if (sizeBytes <= 0L) sizeBytes = dest.length()
-            VaultFile(
-                displayName = displayName,
-                mimeType = mimeType,
-                sizeBytes = sizeBytes,
-                storedFileName = storedName
-            )
+            VaultFile(displayName = displayName, mimeType = mimeType, sizeBytes = sizeBytes, storedFileName = storedName)
         } catch (_: Exception) {
             null
         }
     }
 
-    fun tryDeleteOriginal(uri: Uri): Boolean {
-        return try {
-            DocumentsContract.deleteDocument(context.contentResolver, uri)
-        } catch (_: Exception) {
-            false
-        }
+    fun tryDeleteOriginal(uri: Uri): Boolean = try {
+        DocumentsContract.deleteDocument(context.contentResolver, uri)
+    } catch (_: Exception) {
+        false
     }
 
     fun getStoredFile(vaultFile: VaultFile): File = File(filesDir, vaultFile.storedFileName)
 
-    fun deleteStoredFile(vaultFile: VaultFile) {
-        val f = getStoredFile(vaultFile)
-        if (f.exists()) f.delete()
-    }
+    fun deleteStoredFile(vaultFile: VaultFile) { getStoredFile(vaultFile).takeIf { it.exists() }?.delete() }
 
-    private fun sha256(input: String): String {
-        val bytes = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
-        return bytes.toHex()
-    }
+    private fun sha256(input: String): String = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8)).toHex()
 
     private fun ByteArray.toHex(): String = joinToString("") { "%02x".format(it) }
 
