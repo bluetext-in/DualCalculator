@@ -6,9 +6,10 @@ import android.graphics.Paint
 import android.os.SystemClock
 import kotlin.math.sin
 
-internal class BoardArt(private val juice: GameJuice) {
+internal class BoardArt(private val owner: BoardGame, private val juice: GameJuice) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private val surface = BoardSurface()
+    private val surface = BoardSurface(owner)
+    private val artist = boardArtist(owner.gameId)
     private val blue = 0xff172643.toInt()
     private val gold = 0xffffda70.toInt()
     private var lastFrame = 0L
@@ -23,6 +24,8 @@ internal class BoardArt(private val juice: GameJuice) {
         val mode = round.rules
         val before = round.previous ?: return
         lastFrame = now
+        artist.onMove(owner,juice)
+        effectEnd = now + 700
         if (mode is DotsRules) {
             val step = 560f / mode.width
             for (i in mode.boxes) {
@@ -38,19 +41,21 @@ internal class BoardArt(private val juice: GameJuice) {
     }
 
     fun draw(game: BoardGame, c: Canvas) = with(game) {
-        viewport.beginFrame(c, blue, 0xff101727.toInt())
+        viewport.beginFrame(c, 0xff0b1220.toInt(), 0xff05070d.toInt())
         val now = SystemClock.uptimeMillis()
         val elapsed = now - changed
         val t = if (active) (elapsed.toFloat() / duration).coerceIn(0f, 1f) else 1f
         ui.draw(c, paint, game)
         c.translate(0f, ui.boardShift)
+        artist.background(game,c,t)
         surface.draw(c, material)
         val mode = rules
-        when {
+        if (!artist.draw(game,c,t)) when {
             mode is DotsRules -> drawBoxes(game, c, mode, t)
             gameId == "gomoku" -> surface.gomoku(c, game, t)
             else -> drawPieces(game, c, t)
         }
+        artist.finish(game,c,elapsed)
         if (board.result != 0) {
             paint.color = gold
             paint.strokeWidth = 8f + 5f * sin(elapsed * .015f)
@@ -158,13 +163,6 @@ internal class BoardArt(private val juice: GameJuice) {
                     (y - 135f) * (1f - t * t / .64f)
                 } else r * .35f * sin((t - .8f) * 15.708f)
                 c.drawCircle(x, y - drop, radius, paint)
-            } else if (piece > 0) {
-                c.drawLine(x-radius, y-radius, x+radius, y+radius, paint)
-                c.drawLine(x-radius, y+radius, x+radius, y-radius, paint)
-            } else {
-                paint.style = Paint.Style.STROKE
-                c.drawCircle(x, y, radius, paint)
-                paint.style = Paint.Style.FILL
             }
         }
     }

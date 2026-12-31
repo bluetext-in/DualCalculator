@@ -7,6 +7,14 @@ import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 
 class BoardTest {
+    @Test fun sweepFollowsWinningAntiDiagonalAndNotADraw() {
+        val rules = LineRules(3)
+        var p = rules.initial()
+        for (move in listOf(6, 1, 4, 3)) p = rules.play(p, move)
+        assertNull(rules.winningLine(p))
+        assertArrayEquals(intArrayOf(6, 4, 2), rules.winningLine(rules.play(p, 2)))
+        assertNull(rules.winningLine(p.copy(result = 2)))
+    }
     @Test fun gomokuBlocksAGapButTakesAWinFirst() {
         val rules = BoardRound("gomoku", 0, false).rules
         val cells = IntArray(225)

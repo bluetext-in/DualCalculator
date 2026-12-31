@@ -32,6 +32,17 @@ internal class LineRules(
 
     override fun moves(p: Position) = order.filter { legal(p, it) }
 
+    /** The returned window is precomputed and read-only. */
+    fun winningLine(p: Position): IntArray? {
+        if (p.last < 0 || p.result == 0 || p.result == 2) return null
+        val windows = through[p.last]
+        for (index in windows.indices) {
+            val window = windows[index]
+            if (window.all { p.cells[it] == p.result }) return window
+        }
+        return null
+    }
+
     override fun play(p: Position, move: Int): Position {
         val cells = p.cells.copyOf()
         cells[move] = p.turn

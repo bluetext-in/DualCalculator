@@ -13,9 +13,9 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
         private set
     var viewport = GameViewport(ui.width, ui.height)
         private set
-    private val art = BoardArt(ctx.juice as GameJuice)
-    val materials = arrayOf("wood", "stone", "felt")
-    var material = 0
+    private val art = BoardArt(this,ctx.juice as GameJuice)
+    val materials = arrayOf("wood", "stone", "felt", "glass")
+    var material = if (gameId == "tictac") 3 else 0
     val options = boardOptions(gameId)
     var round = BoardRound(gameId, 0, false)
         private set
@@ -138,8 +138,6 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
 
     private fun play(move: Int) {
         round.play(move)
-        ctx.audio.playMaterial(materials[material])
-        ctx.haptics.light()
         refresh()
         art.onMove(round, changed)
     }

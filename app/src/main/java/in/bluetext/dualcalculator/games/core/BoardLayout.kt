@@ -3,6 +3,7 @@ package `in`.bluetext.dualcalculator.games.core
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import `in`.bluetext.dualcalculator.games.ui.GameTheme as T
 
 internal class BoardLayout(val wide: Boolean) {
     val width = if (wide) 1120f else 600f
@@ -22,22 +23,30 @@ internal class BoardLayout(val wide: Boolean) {
         fun contains(px: Float, py: Float) = px >= left && px < right && py >= y - 48 && py < y + 48
         fun draw(c: Canvas, p: Paint, label: String, enabled: Boolean = true) {
             if (label.isEmpty()) return
-            p.color = if (enabled) 0xff304564.toInt() else 0xff202f45.toInt()
-            c.drawRoundRect(left, y - 43, right, y + 43, 19f, 19f, p)
+            p.color = if (enabled) T.Glass else 0x09ffffff
+            c.drawRoundRect(left+3, y - 43, right-3, y + 43, 29f, 29f, p)
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = 1.5f
+            p.color = T.Border
+            c.drawRoundRect(left+3, y - 43, right-3, y + 43, 29f, 29f, p)
+            p.style = Paint.Style.FILL
             p.color = if (enabled) Color.WHITE else 0xffacb8ce.toInt()
             c.drawText(label, x, y + p.textSize * .35f, p)
         }
     }
 
     fun draw(c: Canvas, p: Paint, game: BoardGame) {
-        p.color = Color.WHITE
-        p.textSize = if (wide) 32f else 26f
+        p.color = T.Ink
+        p.typeface = T.bold
+        p.textSize = if (wide) 32f else 30f
         c.drawText(game.status, if (wide) 860f else 300f, if (wide) 78f else 65f, p)
-        p.color = 0xffffda70.toInt()
+        p.color = T.Amber
+        p.typeface = T.medium
+        p.textSize = if (wide) 26f else 22f
         c.drawText(game.session.level.name, if (wide) 860f else 300f, if (wide) 140f else 110f, p)
         p.textSize = if (wide) 30f else 23f
         undo.draw(c, p, "Undo", game.round.previous != null)
-        hint.draw(c, p, game.hintLabel)
+        hint.draw(c, p, game.hintLabel.ifEmpty { "Hint" }, game.hintLabel.isNotEmpty())
         surface.draw(c, p, game.materials[game.material])
         variant.draw(c, p, game.options[game.round.variant], game.round.previous == null)
     }
