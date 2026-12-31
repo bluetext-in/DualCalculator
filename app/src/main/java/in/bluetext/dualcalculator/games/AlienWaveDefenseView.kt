@@ -85,8 +85,8 @@ class AlienWaveDefenseView(
         val h = if (boss) 46f else 18f
         var flash = 0f
     }
-    internal data class Laser(var x: Float, var y: Float, val vx: Float = 0f)
-    internal data class Bomb(var x: Float, var y: Float, val speed: Float)
+    internal data class Laser(var x: Float, var y: Float, var vx: Float = 0f)
+    internal data class Bomb(var x: Float, var y: Float, var speed: Float)
     internal data class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val col: Int)
     internal inner class FieldView(context: Context) : View(context) {
         internal val W = 600f
@@ -102,8 +102,14 @@ class AlienWaveDefenseView(
         internal val p = Paint(Paint.ANTI_ALIAS_FLAG)
         internal val digits = ArcadeDigits()
         internal val aliens = mutableListOf<Alien>()
-        internal val lasers = mutableListOf<Laser>()
-        internal val bombs = mutableListOf<Bomb>()
+        internal val lasers = ArcadePool(96) { Laser(0f, 0f) }
+        internal val bombs = ArcadePool(64) { Bomb(0f, 0f, 0f) }
+        internal fun shoot(velocity: Float) {
+            val laser = lasers.acquire()
+            laser.x = shipX + 16f
+            laser.y = 380f
+            laser.vx = velocity
+        }
         internal val particles = mutableListOf<Particle>()
         internal var state = 0 // 0=title, 1=playing, 2=paused, 3=gameover
         internal var shipX = 280f

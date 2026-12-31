@@ -43,28 +43,30 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
 
     laserCooldown -= dt
     if (holdFire && laserCooldown <= 0f) {
-        lasers.add(Laser(shipX + 16f, 380f))
+        shoot(0f)
         if (spread > 0f) {
-            lasers.add(Laser(shipX + 16f, 380f, -95f))
-            lasers.add(Laser(shipX + 16f, 380f, 95f))
+            shoot(-95f)
+            shoot(95f)
         }
         muzzle = 0.08f
         laserCooldown = if (rapid > 0f) 0.13f else 0.4f
         playBeep(ToneGenerator.TONE_PROP_BEEP, 40)
     }
 
-    for (i in lasers.indices) {
+    for (i in lasers.lastIndex downTo 0) {
         val laser = lasers[i]
         laser.y -= 360f * dt
         laser.x += laser.vx * dt
+        if (laser.y < 0f) lasers.removeAt(i)
     }
-    lasers.removeAll { it.y < 0f }
 
-    val activeCount = aliens.count { it.active }
+    var activeCount = 0
+    for (i in aliens.indices) if (aliens[i].active) activeCount++
     val af = if (aliens.isEmpty()) 1f else activeCount.toFloat() / aliens.size
     val spd = levelSpeed(level, af)
     var bounce = false
-    for (al in aliens) {
+    for (i in aliens.indices) {
+        val al = aliens[i]
         if (!al.active) continue
         al.x += dir * spd * dt
         al.flash = max(0f, al.flash - dt)
@@ -72,13 +74,16 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
     }
     if (bounce) {
         dir = -dir
-        for (al in aliens) {
+        for (i in aliens.indices) {
+            val al = aliens[i]
             if (!al.active) continue
             al.x = al.x.coerceIn(15f, 585f - al.w)
             al.y += 12f
         }
     }
-    if (aliens.any { it.active && it.y + it.h >= 380f }) {
+    for (i in aliens.indices) {
+        val al = aliens[i]
+        if (!al.active || al.y + al.h < 380f) continue
         lives = 0
         gameOver()
         return@with
@@ -90,20 +95,23 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
         var index = 0
         while (!aliens[index].active || skip-- > 0) index++
         val shooter = aliens[index]
-        bombs.add(Bomb(shooter.x + shooter.w / 2f, shooter.y + shooter.h, bombSpeed(level)))
+        val bomb = bombs.acquire()
+        bomb.x = shooter.x + shooter.w / 2f
+        bomb.y = shooter.y + shooter.h
+        bomb.speed = bombSpeed(level)
         bombTimer = bombInterval(level) * (0.6f + Random.nextFloat() * 0.8f)
     }
 
     invuln = max(0f, invuln - dt)
 
-    val bit = bombs.iterator()
-    while (bit.hasNext()) {
-        val b = bit.next()
+    var bi = 0
+    while (bi < bombs.size) {
+        val b = bombs[bi++]
         b.y += b.speed * dt
         if (b.y > 410f) {
-            bit.remove()
+            bombs.removeAt(--bi)
         } else if (invuln <= 0f && b.x < shipX + 32f && b.x + 4f > shipX && b.y < 394f && b.y + 10f > 380f) {
-            bit.remove()
+            bombs.removeAt(--bi)
             lives--
             ctx.haptics.heavy()
             invuln = 1.5f
@@ -121,14 +129,19 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
 
     var kills = 0
     var pts = 0
-    val lit = lasers.iterator()
-    while (lit.hasNext()) {
-        val l = lit.next()
-        val hitAlien = aliens.firstOrNull {
-            it.active && l.x > it.x && l.x < it.x + it.w && l.y > it.y && l.y < it.y + it.h
+    var li = 0
+    while (li < lasers.size) {
+        val l = lasers[li++]
+        var hitAlien: Alien? = null
+        for (i in aliens.indices) {
+            val a = aliens[i]
+            if (a.active && l.x > a.x && l.x < a.x + a.w && l.y > a.y && l.y < a.y + a.h) {
+                hitAlien = a
+                break
+            }
         }
         if (hitAlien != null) {
-            lit.remove()
+            lasers.removeAt(--li)
             hitAlien.flash = 0.1f
             if (hitAlien.boss) {
                 hitStop = 0.055f
@@ -156,7 +169,7 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
         if (kills >= 2) { shake = 0.25f; hitStop = 0.05f }
     }
 
-    if (aliens.none { it.active }) {
+    if (activeCount == kills) {
         if (level == session.level.target) {
             state = 3
             session.event("alien_boss")

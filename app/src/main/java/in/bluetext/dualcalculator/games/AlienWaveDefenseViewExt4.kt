@@ -70,10 +70,16 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
         }
         // Lasers
         p.color = 0xFFF1FA8C.toInt()
-        for (l in lasers) canvas.drawRect(l.x - 1f, l.y, l.x + 1f, l.y + 8f, p)
+        for (i in 0 until lasers.size) {
+            val l = lasers[i]
+            canvas.drawRect(l.x - 1f, l.y, l.x + 1f, l.y + 8f, p)
+        }
         // Bombs
         p.color = 0xFFFF5555.toInt()
-        for (b in bombs) canvas.drawRect(b.x, b.y, b.x + 4f, b.y + 10f, p)
+        for (i in 0 until bombs.size) {
+            val b = bombs[i]
+            canvas.drawRect(b.x, b.y, b.x + 4f, b.y + 10f, p)
+        }
         // Aliens
         p.color = 0xFFFF79C6.toInt()
         for (i in aliens.indices) {

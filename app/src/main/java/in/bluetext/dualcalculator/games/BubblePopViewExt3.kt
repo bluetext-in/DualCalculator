@@ -46,29 +46,30 @@ internal fun BubblePopView.bubblecanvasview_snapAndResolve(view: BubbleCanvasVie
         }
     }
     val bomb = flyColor == 6
-    val neighbors = getNeighbors(bestR, bestC).filter { grid[it.row][it.col] >= 0 }
-    if (flyColor >= 6) flyColor = neighbors.firstOrNull()?.let { grid[it.row][it.col] } ?: pickAvailableColor()
+    val start = bestR * cols + bestC
+    if (flyColor >= 6) {
+        val first = flood.firstNeighbor(start)
+        flyColor = if (first < 0) pickAvailableColor() else first
+    }
     grid[bestR][bestC] = flyColor
     hintTarget = null
 
-    val cluster = if (bomb) neighbors + GridPos(bestR, bestC) else findCluster(bestR, bestC, flyColor)
+    val cluster = flood.cluster(start, bomb)
     if (bomb) session.event("bubble_bomb")
     var gained = 0
-    if (bomb || cluster.size >= 3) {
-        for (pos in cluster) {
-            val (cx, cy) = cellCenter(pos.row, pos.col)
-            cascade.add(cx, cy, grid[pos.row][pos.col], false)
-            grid[pos.row][pos.col] = -1
-            gained += 10
-        }
-        val floating = findFloatingBubbles()
-        if (floating.size >= 5) session.event("bubble_drop")
-        for (pos in floating) {
-            val colorIdx = grid[pos.row][pos.col]
-            val (cx, cy) = cellCenter(pos.row, pos.col)
-            cascade.add(cx, cy, colorIdx, true)
-            grid[pos.row][pos.col] = -1
-            gained += 20
+    if (bomb || cluster >= 3) {
+        for (pass in 0..1) {
+            val falling = pass == 1
+            val count = if (falling) flood.floating() else cluster
+            if (falling && count >= 5) session.event("bubble_drop")
+            for (i in 0 until count) {
+                val r = flood.queue[i] / cols
+                val c = flood.queue[i] % cols
+                val (cx, cy) = cellCenter(r, c)
+                cascade.add(cx, cy, grid[r][c], falling)
+                grid[r][c] = -1
+                gained += if (falling) 20 else 10
+            }
         }
         ctx.haptics.light()
     } else {
@@ -99,54 +100,6 @@ internal fun BubblePopView.bubblecanvasview_snapAndResolve(view: BubbleCanvasVie
         }
     }
     updateStatus()
-}
-
-internal fun BubblePopView.bubblecanvasview_findCluster(view: BubbleCanvasView, startR: Int, startC: Int, color: Int): List<GridPos> = with(view) {
-    val visited = HashSet<GridPos>()
-    val queue = ArrayDeque<GridPos>()
-    val start = GridPos(startR, startC)
-    queue.add(start)
-    visited.add(start)
-    while (queue.isNotEmpty()) {
-        val cur = queue.removeFirst()
-        for (n in getNeighbors(cur.row, cur.col)) {
-            if (n !in visited && grid[n.row][n.col] == color) {
-                visited.add(n)
-                queue.add(n)
-            }
-        }
-    }
-    return@with visited.toList()
-}
-
-internal fun BubblePopView.bubblecanvasview_findFloatingBubbles(view: BubbleCanvasView): List<GridPos> = with(view) {
-    val anchored = HashSet<GridPos>()
-    val queue = ArrayDeque<GridPos>()
-    for (c in 0 until cols) {
-        if (grid[0][c] != -1) {
-            val p = GridPos(0, c)
-            anchored.add(p)
-            queue.add(p)
-        }
-    }
-    while (queue.isNotEmpty()) {
-        val cur = queue.removeFirst()
-        for (n in getNeighbors(cur.row, cur.col)) {
-            if (n !in anchored && grid[n.row][n.col] != -1) {
-                anchored.add(n)
-                queue.add(n)
-            }
-        }
-    }
-    val floating = mutableListOf<GridPos>()
-    for (r in 0 until rows) {
-        for (c in 0 until cols) {
-            if (grid[r][c] != -1 && GridPos(r, c) !in anchored) {
-                floating.add(GridPos(r, c))
-            }
-        }
-    }
-    return@with floating
 }
 
 internal fun BubblePopView.bubblecanvasview_dropCeiling(view: BubbleCanvasView) = with(view) {
