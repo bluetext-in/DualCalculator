@@ -1,5 +1,6 @@
 package `in`.bluetext.dualcalculator.games
 import android.content.Context
+import `in`.bluetext.dualcalculator.games.core.BubbleStages
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
@@ -75,7 +76,7 @@ internal fun BubblePopView.initView() {
     btnRow.addView(makeBtn("Swap") { gameCanvas.swapColors() })
     btnRow.addView(makeBtn("Hint") { gameCanvas.showHint() })
     btnRow.addView(makeBtn("Shuffle") { gameCanvas.shuffleBoard() })
-    btnRow.addView(makeBtn("Restart") { gameCanvas.restart() })
+    btnRow.addView(makeBtn("Pause") { session.pauseCard() })
 
     addView(
         btnRow,
@@ -84,11 +85,7 @@ internal fun BubblePopView.initView() {
 }
 
 internal fun BubblePopView.playTone(tone: Int, durationMs: Int = 55) {
-    if (!isSoundOn()) return
-    try {
-        toneGen?.startTone(tone, durationMs)
-    } catch (_: Throwable) {
-    }
+    ctx.audio.playMaterial(if (tone == ToneGenerator.TONE_PROP_ACK) "bubble" else "click")
 }
 
 internal fun BubblePopView.bubblecanvasview_stopLoop(view: BubbleCanvasView) = with(view) {
@@ -102,11 +99,11 @@ internal fun BubblePopView.bubblecanvasview_restart(view: BubbleCanvasView) = wi
             grid[r][c] = -1
         }
     }
-    for (r in 0 until 5) {
-        for (c in 0 until cols) {
-            grid[r][c] = Random.nextInt(palette.size)
-        }
-    }
+    val id = session.level.id
+    moves = BubbleStages.moves(id)
+    cascade.reset()
+    for (c in 0 until cols) for (r in 0 until BubbleStages.depth(id, c))
+        grid[r][c] = BubbleStages.color(id, r, c)
     particles.clear()
     score = 0
     shotsUntilDrop = shotsPerDrop
@@ -184,6 +181,6 @@ internal fun BubblePopView.bubblecanvasview_updateStatus(view: BubbleCanvasView)
     statusText.text = if (gameOver) {
         "Game Over  |  Score: $score"
     } else {
-        "Score: $score  |  Drop in: $shotsUntilDrop"
+        "$score / ${session.level.target}  |  Shots: $moves  |  Drop: $shotsUntilDrop"
     }
 }

@@ -30,13 +30,11 @@ internal fun BubblePopView.bubblecanvasview_onDrawImpl(view: BubbleCanvasView, c
     val vh = height.toFloat()
     if (vw <= 0f || vh <= 0f) return@with
 
-    scale = minOf(vw / fieldW, vh / fieldH)
-    offsetX = (vw - fieldW * scale) / 2f
-    offsetY = (vh - fieldH * scale) / 2f
-
-    canvas.save()
-    canvas.translate(offsetX, offsetY)
-    canvas.scale(scale, scale)
+    if (viewport.viewWidth != vw || viewport.viewHeight != vh) viewport.updateSize(width, height)
+    scale = viewport.scale
+    offsetX = viewport.offsetX
+    offsetY = viewport.offsetY
+    viewport.beginFrame(canvas, Color.BLACK, Color.BLACK)
 
     // Field background & border
     canvas.drawRect(0f, 0f, fieldW, fieldH, bgPaint)
@@ -73,7 +71,9 @@ internal fun BubblePopView.bubblecanvasview_onDrawImpl(view: BubbleCanvasView, c
     }
 
     // Particles
-    for (p in particles) {
+    cascade.draw(view, canvas)
+    for (i in particles.indices) {
+        val p = particles[i]
         bubblePaint.color = p.color
         bubblePaint.alpha = (p.life / 0.7f * 255f).roundToInt().coerceIn(0, 255)
         canvas.drawCircle(p.x, p.y, p.radius, bubblePaint)
@@ -96,14 +96,5 @@ internal fun BubblePopView.bubblecanvasview_onDrawImpl(view: BubbleCanvasView, c
     subTextPaint.textSize = 11f
     canvas.drawText("NEXT", 54f, 508f, subTextPaint)
 
-    if (gameOver) {
-        bgPaint.color = Color.parseColor("#CC050714")
-        canvas.drawRect(0f, 0f, fieldW, fieldH, bgPaint)
-        bgPaint.color = Color.parseColor("#070A1F")
-        canvas.drawText("GAME OVER", fieldW / 2f, fieldH / 2f - 12f, textPaint)
-        subTextPaint.textSize = 14f
-        canvas.drawText("Score: $score", fieldW / 2f, fieldH / 2f + 18f, subTextPaint)
-    }
-
-    canvas.restore()
+    viewport.endFrame(canvas)
 }

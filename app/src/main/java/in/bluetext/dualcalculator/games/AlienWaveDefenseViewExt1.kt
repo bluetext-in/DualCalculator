@@ -52,6 +52,7 @@ internal fun AlienWaveDefenseView.initView() {
         }
     }
     levelChip = TextView(context).apply {
+        setOnClickListener { session.pauseCard() }
         textSize = 13f
         setTypeface(null, Typeface.BOLD)
         setTextColor(Color.WHITE)
@@ -178,6 +179,6 @@ internal fun AlienWaveDefenseView.updateChips(level: Int) {
         bestLevel = level
         prefs.edit { putInt("best_level", bestLevel) }
     }
-    levelChip.text = "Level $level · Best $bestLevel"
+    levelChip.text = "Wave $level · Pause"
     shieldBadge.text = "$shieldStock"
 }

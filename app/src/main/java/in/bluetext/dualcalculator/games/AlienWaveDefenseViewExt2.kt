@@ -44,12 +44,11 @@ internal fun AlienWaveDefenseView.showScorePop(msg: String) {
 }
 
 internal fun AlienWaveDefenseView.playBeep(tone: Int, durMs: Int = 60) {
-    if (!isSoundOn()) return
-    try {
-        val tg = ToneGenerator(AudioManager.STREAM_MUSIC, 30)
-        tg.startTone(tone, durMs)
-        postDelayed({ tg.release() }, durMs + 60L)
-    } catch (_: Exception) {}
+    ctx.audio.playMaterial(when (tone) {
+        ToneGenerator.TONE_SUP_ERROR -> "explosion"
+        ToneGenerator.TONE_PROP_ACK -> "coin"
+        else -> "laser"
+    })
 }
 
 internal fun AlienWaveDefenseView.fieldview_levelSpeed(view: FieldView, lv: Int, aliveFrac: Float): Float = with(view) {
@@ -59,7 +58,11 @@ internal fun AlienWaveDefenseView.fieldview_levelSpeed(view: FieldView, lv: Int,
 
 internal fun AlienWaveDefenseView.fieldview_spawnWave(view: FieldView) = with(view) {
     aliens.clear()
-    for (r in 0 until 4) {
+    banner = 1.25f
+    waveTitle = if (level % 5 == 0) "BOSS · $level" else "WAVE $level"
+    if (level % 5 == 0) {
+        aliens.add(Alien(252f, 55f, hp = 10 + level / 2, boss = true))
+    } else for (r in 0 until 4) {
         for (c in 0 until 8) {
             aliens.add(Alien(60f + 45f * c, 50f + 33f * r, true))
         }
@@ -81,14 +84,7 @@ internal fun AlienWaveDefenseView.fieldview_ensureStarted(view: FieldView) = wit
 }
 
 internal fun AlienWaveDefenseView.fieldview_togglePause(view: FieldView) = with(view) {
-    if (state == 1) {
-        state = 2
-        holdLeft = false; holdRight = false; holdFire = false
-    } else if (state == 2) {
-        state = 1
-        lastFrameMs = 0L
-        invalidate()
-    }
+    if (state == 1) session.pauseCard()
 }
 
 internal fun AlienWaveDefenseView.fieldview_activateShield(view: FieldView) = with(view) {
@@ -109,7 +105,8 @@ internal fun AlienWaveDefenseView.fieldview_activateShield(view: FieldView) = wi
 }
 
 internal fun AlienWaveDefenseView.fieldview_startNewGame(view: FieldView) = with(view) {
-    score = 0; level = 1; lives = 3; shipX = 280f
+    score = 0; level = session.level.target - 4; lives = 3; shipX = 280f
+    spread = 0f; rapid = 0f; muzzle = 0f; defeated = 0
     laserCooldown = 0f; invuln = 0f; newHigh = false
     hitStop = 0f; shake = 0f; flashAlpha = 0f
     particles.clear()
@@ -136,7 +133,7 @@ internal fun AlienWaveDefenseView.fieldview_gameOver(view: FieldView) = with(vie
         newHigh = true
         prefs.edit { putInt("best", bestScore) }
     }
-    onScore(gameKey, score)
+    session.finish(score, false)
     shake = 0.8f
     burst(shipX + 16f, 380f, intArrayOf(0xFF50FA7B.toInt(), 0xFFFF5555.toInt()), 32)
     playBeep(ToneGenerator.TONE_SUP_ERROR, 260)
@@ -150,9 +147,7 @@ internal fun AlienWaveDefenseView.fieldview_onTouchEvent(view: FieldView, event:
         }
     }
     if (state == 1 && (event.actionMasked == MotionEvent.ACTION_MOVE || event.actionMasked == MotionEvent.ACTION_DOWN)) {
-        val scale = min(width / W, height / H)
-        val ox = (width - W * scale) / 2f
-        val lx = (event.x - ox) / scale
+        val lx = viewport.screenToLogicalX(event.x)
         shipX = (lx - 16f).coerceIn(10f, 558f)
     }
     return@with true

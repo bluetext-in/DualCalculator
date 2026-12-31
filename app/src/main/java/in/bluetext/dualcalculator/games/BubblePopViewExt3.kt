@@ -45,48 +45,58 @@ internal fun BubblePopView.bubblecanvasview_snapAndResolve(view: BubbleCanvasVie
             }
         }
     }
+    val bomb = flyColor == 6
+    val neighbors = getNeighbors(bestR, bestC).filter { grid[it.row][it.col] >= 0 }
+    if (flyColor >= 6) flyColor = neighbors.firstOrNull()?.let { grid[it.row][it.col] } ?: pickAvailableColor()
     grid[bestR][bestC] = flyColor
     hintTarget = null
 
-    val cluster = findCluster(bestR, bestC, flyColor)
+    val cluster = if (bomb) neighbors + GridPos(bestR, bestC) else findCluster(bestR, bestC, flyColor)
+    if (bomb) session.event("bubble_bomb")
     var gained = 0
-    if (cluster.size >= 3) {
+    if (bomb || cluster.size >= 3) {
         for (pos in cluster) {
             val (cx, cy) = cellCenter(pos.row, pos.col)
-            spawnPopFx(cx, cy, palette[flyColor])
+            cascade.add(cx, cy, grid[pos.row][pos.col], false)
             grid[pos.row][pos.col] = -1
             gained += 10
         }
         val floating = findFloatingBubbles()
+        if (floating.size >= 5) session.event("bubble_drop")
         for (pos in floating) {
             val colorIdx = grid[pos.row][pos.col]
             val (cx, cy) = cellCenter(pos.row, pos.col)
-            spawnPopFx(cx, cy, palette[colorIdx], drop = true)
+            cascade.add(cx, cy, colorIdx, true)
             grid[pos.row][pos.col] = -1
             gained += 20
         }
-        playTone(ToneGenerator.TONE_PROP_ACK, 70)
+        ctx.haptics.light()
     } else {
         playTone(ToneGenerator.TONE_PROP_BEEP, 30)
     }
 
     if (gained > 0) {
         score += gained
-        onScore(gameKey, score)
     }
 
+    moves--
+    val won = score >= session.level.target || grid.all { row -> row.all { it < 0 } }
     shotsUntilDrop--
-    if (shotsUntilDrop <= 0) {
+    if (!won && shotsUntilDrop <= 0) {
         shotsUntilDrop = shotsPerDrop
         dropCeiling()
     }
 
-    if (checkGameOver()) {
+    if (won || moves <= 0 || checkGameOver()) {
         gameOver = true
-        playTone(ToneGenerator.TONE_SUP_ERROR, 180)
+        cascade.outcome = if (won) 1 else -1
     } else {
         curColor = nextColor
-        nextColor = pickAvailableColor()
+        nextColor = when (moves % 7) {
+            1 -> 6
+            4 -> 7
+            else -> pickAvailableColor()
+        }
     }
     updateStatus()
 }

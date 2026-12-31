@@ -1,6 +1,7 @@
 package `in`.bluetext.dualcalculator.games
 
 import android.content.Context
+import `in`.bluetext.dualcalculator.games.core.StageSession
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.DashPathEffect
@@ -30,24 +31,18 @@ internal data class GridPos(val row: Int, val col: Int)
 internal data class PopFx(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Int, var life: Float, val radius: Float)
 class BubblePopView(
     context: Context,
-    internal val gameKey: String = "bubble_pop",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
 ) : LinearLayout(context), PausableGame {
-    internal val toneGen: ToneGenerator? = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-    } catch (_: Throwable) {
-        null
-    }
+    internal val session: StageSession = StageSession(ctx,
+        "Match three. B blasts neighbors; R copies a nearby color. Clear the board or reach the goal.",
+        { gameCanvas.restart() }, ::pauseGame, ::resumeGame)
+    internal val cascade = BubbleCascade(ctx)
+    internal var moves = 0
     internal lateinit var statusText: TextView
     internal lateinit var gameCanvas: BubbleCanvasView
     init { initView() }
     override fun onDetachedFromWindow() {
         gameCanvas.stopLoop()
-        try {
-            toneGen?.release()
-        } catch (_: Throwable) {
-        }
         super.onDetachedFromWindow()
     }
     override fun pauseGame() {
@@ -84,6 +79,8 @@ class BubblePopView(
             Color.parseColor("#FF8C42")  // 5: X
         )
         internal val grid = Array(rows) { IntArray(cols) { -1 } }
+        internal val centers = Array(rows) { r -> Array(cols) { c -> bubblecanvasview_cellCenter(this, r, c) } }
+        internal val viewport = `in`.bluetext.dualcalculator.games.core.GameViewport(fieldW, fieldH)
         internal val particles = mutableListOf<PopFx>()
         internal var curColor = 0
         internal var nextColor = 1
@@ -171,8 +168,7 @@ class BubblePopView(
             }
         }
         init {
-            restart()
-            postOnAnimation(ticker)
+            running = false
         }
         internal fun stopLoop() = this@BubblePopView.bubblecanvasview_stopLoop(this)
         internal fun restart() = this@BubblePopView.bubblecanvasview_restart(this)
@@ -181,7 +177,7 @@ class BubblePopView(
         internal fun shuffleBoard() = this@BubblePopView.bubblecanvasview_shuffleBoard(this)
         internal fun updateStatus() = this@BubblePopView.bubblecanvasview_updateStatus(this)
         internal fun pickAvailableColor(): Int = this@BubblePopView.bubblecanvasview_pickAvailableColor(this)
-        internal fun cellCenter(row: Int, col: Int): Pair<Float, Float> = this@BubblePopView.bubblecanvasview_cellCenter(this, row, col)
+        internal fun cellCenter(row: Int, col: Int) = centers[row][col]
         internal fun getNeighbors(row: Int, col: Int): List<GridPos> = this@BubblePopView.bubblecanvasview_getNeighbors(this, row, col)
         internal fun clampAim(angle: Float): Float = this@BubblePopView.bubblecanvasview_clampAim(this, angle)
         internal fun update(dt: Float) = this@BubblePopView.bubblecanvasview_update(this, dt)

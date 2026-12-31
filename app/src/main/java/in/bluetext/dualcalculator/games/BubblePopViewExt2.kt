@@ -83,17 +83,24 @@ internal fun BubblePopView.bubblecanvasview_clampAim(view: BubbleCanvasView, ang
 }
 
 internal fun BubblePopView.bubblecanvasview_update(view: BubbleCanvasView, dt: Float) = with(view) {
+    if (cascade.busy) cascade.tick(dt)
+    if (!cascade.busy && cascade.outcome != 0) {
+        val won = cascade.outcome > 0
+        cascade.outcome = 0
+        if (won && session.level.id == 60) session.event("bubble_final")
+        session.finish(score, won, moves + 1)
+        return@with
+    }
     if (hintTimer > 0f) {
         hintTimer -= dt
         if (hintTimer <= 0f) hintTarget = null
     }
 
-    val it = particles.iterator()
-    while (it.hasNext()) {
-        val p = it.next()
+    for (i in particles.lastIndex downTo 0) {
+        val p = particles[i]
         p.life -= dt
         if (p.life <= 0f) {
-            it.remove()
+            particles.removeAt(i)
         } else {
             p.x += p.vx * dt
             p.y += p.vy * dt

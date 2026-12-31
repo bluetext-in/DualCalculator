@@ -28,11 +28,11 @@ import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.AlienWaveDefenseView.*
 
 internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canvas) = with(view) {
-    val now = System.currentTimeMillis()
-    val dt = if (lastFrameMs == 0L) 1f / 60f else ((now - lastFrameMs) / 1000f).coerceIn(0f, 0.05f)
+    val now = android.os.SystemClock.uptimeMillis()
+    val dt = if (pausedByHost) 0f else if (lastFrameMs == 0L) 1f / 60f else ((now - lastFrameMs) / 1000f).coerceIn(0f, 0.033f)
     lastFrameMs = now
 
-    if (state == 1) update(dt)
+    if (!pausedByHost && state == 1) update(dt)
 
     if (shake > 0.01f) shake = (shake - dt * 1.8f).coerceAtLeast(0f)
     if (flashAlpha > 0.01f) flashAlpha = (flashAlpha - dt * 1.2f).coerceAtLeast(0f)
@@ -44,20 +44,23 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
         if (pt.life <= 0f) pit.remove()
     }
 
-    val scale = min(width / W, height / H)
-    val ox = (width - W * scale) / 2f
-    val oy = (height - H * scale) / 2f
-
-    canvas.drawColor(0xFF090E1A.toInt())
-    canvas.save()
+    if (viewport.viewWidth != width.toFloat() || viewport.viewHeight != height.toFloat()) viewport.updateSize(width, height)
+    viewport.beginFrame(canvas, 0xFF090E1A.toInt(), Color.BLACK)
     val sx = if (shake > 0f) (Random.nextFloat() * 2f - 1f) * 14f * shake * shake else 0f
     val sy = if (shake > 0f) (Random.nextFloat() * 2f - 1f) * 14f * shake * shake else 0f
-    canvas.translate(ox + sx, oy + sy)
-    canvas.scale(scale, scale)
+    canvas.translate(sx, sy)
 
     // Field background
     p.color = Color.BLACK
     canvas.drawRect(0f, 0f, W, H, p)
+    for (i in 1..80) {
+        val depth = 1 + i % 3
+        p.color = 0xFF8BE9FD.toInt()
+        p.alpha = 50 * depth
+        canvas.drawCircle((i * 197 % 600).toFloat(), (i * 79 + stars * depth) % H, depth * 0.5f, p)
+    }
+    p.alpha = 255
+    if (muzzle > 0f) canvas.drawCircle(shipX + 16f, 372f, 8f, p)
 
     if (state == 1 || state == 2 || state == 3) {
         // Ship
@@ -74,7 +77,16 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
         for (b in bombs) canvas.drawRect(b.x, b.y, b.x + 4f, b.y + 10f, p)
         // Aliens
         p.color = 0xFFFF79C6.toInt()
-        for (al in aliens) if (al.active) canvas.drawRect(al.x, al.y, al.x + 30f, al.y + 18f, p)
+        for (i in aliens.indices) {
+            val al = aliens[i]
+            if (!al.active) continue
+            p.color = if (al.flash > 0f) Color.WHITE else if (al.boss) Color.RED else 0xFFFF79C6.toInt()
+            canvas.drawRect(al.x, al.y, al.x + al.w, al.y + al.h, p)
+            if (al.boss) {
+                p.color = Color.YELLOW
+                canvas.drawRect(al.x, al.y - 7f, al.x + al.w * al.hp / (10 + level / 2), al.y - 3f, p)
+            }
+        }
 
         // Particles
         for (pt in particles) {
@@ -92,6 +104,14 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
         canvas.drawText("Score: $score  (Best: ${max(bestScore, score)})", 20f, 25f, p)
         canvas.drawText("Level: $level", 300f, 25f, p)
         canvas.drawText("Lives: $lives", 420f, 25f, p)
+        p.textAlign = Paint.Align.CENTER
+        if (banner > 0f) {
+            p.textSize = 28f
+            canvas.drawText(waveTitle, 300f, 225f, p)
+        }
+        if (spread > 0f || rapid > 0f || invuln > 0f) {
+            canvas.drawText(if (rapid > 0f) "RAPID" else if (spread > 0f) "SPREAD" else "SHIELD", 300f, 430f, p)
+        }
     }
 
     if (flashAlpha > 0f) {
@@ -133,7 +153,7 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
         }
     }
 
-    canvas.restore()
+    viewport.endFrame(canvas)
     if (!pausedByHost && (state == 1 || particles.isNotEmpty() || shake > 0f || flashAlpha > 0f)) {
         postInvalidateOnAnimation()
     }

@@ -32,6 +32,11 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
         hitStop -= dt
         return@with
     }
+    stars = (stars + dt * 24f) % 450f
+    banner = max(0f, banner - dt)
+    rapid = max(0f, rapid - dt)
+    spread = max(0f, spread - dt)
+    muzzle = max(0f, muzzle - dt)
     if (holdLeft) shipX -= 300f * dt
     if (holdRight) shipX += 300f * dt
     shipX = shipX.coerceIn(10f, 558f)
@@ -39,11 +44,20 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
     laserCooldown -= dt
     if (holdFire && laserCooldown <= 0f) {
         lasers.add(Laser(shipX + 16f, 380f))
-        laserCooldown = 0.4f
+        if (spread > 0f) {
+            lasers.add(Laser(shipX + 16f, 380f, -95f))
+            lasers.add(Laser(shipX + 16f, 380f, 95f))
+        }
+        muzzle = 0.08f
+        laserCooldown = if (rapid > 0f) 0.13f else 0.4f
         playBeep(ToneGenerator.TONE_PROP_BEEP, 40)
     }
 
-    lasers.forEach { it.y -= 360f * dt }
+    for (i in lasers.indices) {
+        val laser = lasers[i]
+        laser.y -= 360f * dt
+        laser.x += laser.vx * dt
+    }
     lasers.removeAll { it.y < 0f }
 
     val activeCount = aliens.count { it.active }
@@ -53,17 +67,18 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
     for (al in aliens) {
         if (!al.active) continue
         al.x += dir * spd * dt
-        if ((dir > 0f && al.x + 30f > 585f) || (dir < 0f && al.x < 15f)) bounce = true
+        al.flash = max(0f, al.flash - dt)
+        if ((dir > 0f && al.x + al.w > 585f) || (dir < 0f && al.x < 15f)) bounce = true
     }
     if (bounce) {
         dir = -dir
         for (al in aliens) {
             if (!al.active) continue
-            al.x = al.x.coerceIn(15f, 555f)
+            al.x = al.x.coerceIn(15f, 585f - al.w)
             al.y += 12f
         }
     }
-    if (aliens.any { it.active && it.y + 18f >= 380f }) {
+    if (aliens.any { it.active && it.y + it.h >= 380f }) {
         lives = 0
         gameOver()
         return@with
@@ -72,7 +87,7 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
     bombTimer -= dt
     if (bombTimer <= 0f && activeCount > 0) {
         val shooter = aliens.filter { it.active }.random()
-        bombs.add(Bomb(shooter.x + 13f, shooter.y + 18f, bombSpeed(level)))
+        bombs.add(Bomb(shooter.x + shooter.w / 2f, shooter.y + shooter.h, bombSpeed(level)))
         bombTimer = bombInterval(level) * (0.6f + Random.nextFloat() * 0.8f)
     }
 
@@ -87,6 +102,7 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
         } else if (invuln <= 0f && b.x < shipX + 32f && b.x + 4f > shipX && b.y < 394f && b.y + 10f > 380f) {
             bit.remove()
             lives--
+            ctx.haptics.heavy()
             invuln = 1.5f
             shake = 0.55f
             hitStop = 0.09f
@@ -106,11 +122,25 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
     while (lit.hasNext()) {
         val l = lit.next()
         val hitAlien = aliens.firstOrNull {
-            it.active && l.x > it.x && l.x < it.x + 30f && l.y > it.y && l.y < it.y + 18f
+            it.active && l.x > it.x && l.x < it.x + it.w && l.y > it.y && l.y < it.y + it.h
         }
         if (hitAlien != null) {
-            hitAlien.active = false
             lit.remove()
+            hitAlien.flash = 0.1f
+            if (hitAlien.boss) {
+                hitStop = 0.055f
+                ctx.haptics.light()
+                ctx.audio.playMaterial("metal")
+            }
+            if (--hitAlien.hp > 0) continue
+            hitAlien.active = false
+            if (++defeated % 8 == 0) {
+                when (defeated / 8 % 3) {
+                    1 -> spread = 7f
+                    2 -> rapid = 7f
+                    else -> invuln = 5f
+                }
+            }
             kills++
             pts += 20 * max(1, level)
             burst(hitAlien.x + 15f, hitAlien.y + 9f, intArrayOf(0xFFFF79C6.toInt(), 0xFFF1FA8C.toInt()), 12)
@@ -124,6 +154,14 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
     }
 
     if (aliens.none { it.active }) {
+        if (level == session.level.target) {
+            state = 3
+            session.event("alien_boss")
+            if (level == 50) session.event("alien_final")
+            if (lives == 3) session.event("alien_clean")
+            session.finish(score, true, lives)
+            return@with
+        }
         level++
         spawnWave()
         updateChips(level)

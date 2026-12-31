@@ -29,7 +29,7 @@ import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.BubblePopView.*
 
 internal fun BubblePopView.bubblecanvasview_onTouchEvent(view: BubbleCanvasView, event: MotionEvent): Boolean = with(view) {
-    if (gameOver || flying) return@with true
+    if (gameOver || flying || cascade.busy) return@with true
     val lx = (event.x - offsetX) / scale
     val ly = (event.y - offsetY) / scale
 
@@ -68,15 +68,20 @@ internal fun BubblePopView.bubblecanvasview_drawAimGuide(view: BubbleCanvasView,
     var dist = 0f
     var nextDot = 24f
 
-    while (dist < 480f) {
+    var bounced = false
+    while (dist < 900f) {
         gx += gvx * step
         gy += gvy * step
         dist += step
 
         if (gx - bubbleR <= 0f) {
+            if (bounced) break
+            bounced = true
             gx = bubbleR
             gvx = abs(gvx)
         } else if (gx + bubbleR >= fieldW) {
+            if (bounced) break
+            bounced = true
             gx = fieldW - bubbleR
             gvx = -abs(gvx)
         }
@@ -97,6 +102,11 @@ internal fun BubblePopView.bubblecanvasview_drawBubble(view: BubbleCanvasView, c
     bubblePaint.color = palette[colorIdx % palette.size]
     canvas.drawCircle(cx, cy, r, bubblePaint)
     canvas.drawCircle(cx, cy, r, bubbleStrokePaint)
+    if (colorIdx >= 6) {
+        subTextPaint.textSize = r
+        canvas.drawText(if (colorIdx == 6) "B" else "R", cx, cy + r * 0.35f, subTextPaint)
+        return@with
+    }
 
     val s = r * 0.42f
     when (colorIdx % 6) {

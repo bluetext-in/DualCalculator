@@ -86,12 +86,12 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.MERGE2048 -> wrap2048Showcase(g, ctx)
         GameEngine.TTT -> TicTacToeView(this, g.id, ctx.onScore)
         GameEngine.MEMORY -> MemoryView(this, g.id, ctx.onScore)
-        GameEngine.SHOOTER -> AlienWaveDefenseView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.SHOOTER -> AlienWaveDefenseView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.REFLEX -> ArrowDuelView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.GOMOKU -> GomokuView(this, g.id, ctx.onScore)
         GameEngine.PIANO -> PianoTilesView(this, g.id, ctx.onScore)
         GameEngine.WATERSORT -> WaterSortView(this, g.id, ctx.onScore)
-        GameEngine.BUBBLE -> BubblePopView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.BUBBLE -> BubblePopView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.CAT -> ChattyCatView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.CONNECT4 -> ConnectFourView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.MINESWEEPER -> MinesweeperView(this, g.id, ctx.isSoundOn, ctx.onScore)

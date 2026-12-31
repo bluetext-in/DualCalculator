@@ -73,6 +73,10 @@ object LevelRegistry {
         })
         register("pong", listOf("Pip", "Echo", "Flux", "Nova", "Dash", "Volt", "Luna", "Orbit", "Jet", "Zenith")
             .mapIndexed { i, name -> LevelDef(i + 1, name, target = 7, star1 = 1, star2 = 3, star3 = 5) })
+        register("bubble", BubbleStages.levels())
+        register("alienwave", (1..10).map { id ->
+            LevelDef(id, "Waves ${id * 5 - 4}-${id * 5}", target = id * 5, star1 = 1, star2 = 2, star3 = 3)
+        })
         register("tower", listOf(
             LevelDef(1, "Skyscraper", GameDifficulty.EASY, 15, 5, 10, 15, mapOf("speed" to 0.44f)),
             LevelDef(2, "Cloud Line", GameDifficulty.EASY, 25, 10, 18, 25, mapOf("speed" to 0.52f)),

@@ -53,6 +53,12 @@ object AchievementRegistry {
         AchievementDef("pong_zenith", "Pong", "Summit", "Beat Zenith", 1, 40, "event_pong_zenith"),
         AchievementDef("pong_rally", "Pong", "Keep It Going", "Reach a rally of 20", 1, 20, "event_pong_rally"),
         AchievementDef("pong_hard", "Pong", "Hard Hitter", "Win on Hard", 1, 30, "event_pong_hard"),
+        AchievementDef("bubble_drop", "Bubble Shooter", "Avalanche", "Detach five bubbles", 1, 15, "event_bubble_drop"),
+        AchievementDef("bubble_bomb", "Bubble Shooter", "Blast", "Pop a bomb", 1, 10, "event_bubble_bomb"),
+        AchievementDef("bubble_final", "Bubble Shooter", "Last Light", "Beat level 60", 1, 40, "event_bubble_final"),
+        AchievementDef("alien_boss", "Alien Wave", "Boss Down", "Destroy a boss", 1, 15, "event_alien_boss"),
+        AchievementDef("alien_clean", "Alien Wave", "Untouched", "Finish with three lives", 1, 25, "event_alien_clean"),
+        AchievementDef("alien_final", "Alien Wave", "Sector Clear", "Beat wave 50", 1, 40, "event_alien_final"),
         // Tower Stacker (4)
         AchievementDef("tower_50", "Tower Stacker", "First Floors", "Score 50+ in Tower Stacker", 50, 15, "best_tower"),
         AchievementDef("tower_150", "Tower Stacker", "High Rise", "Score 150+ in Tower Stacker", 150, 25, "best_tower"),

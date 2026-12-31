@@ -2,6 +2,7 @@ package `in`.bluetext.dualcalculator.games
 
 import android.annotation.SuppressLint
 import android.content.Context
+import `in`.bluetext.dualcalculator.games.core.StageSession
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -34,12 +35,16 @@ import `in`.bluetext.dualcalculator.games.core.PausableGame
 @SuppressLint("ViewConstructor")
 class AlienWaveDefenseView(
     context: Context,
-    internal val gameKey: String = "alien_wave",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
 ) : LinearLayout(context), PausableGame {
+    internal val session: StageSession = StageSession(ctx,
+        "Clear five waves. Every eighth kill grants spread, rapid fire or a shield.",
+        { fieldView.startNewGame() }, ::pauseGame, ::resumeGame)
     internal var pausedByHost = false
-    override fun pauseGame() { pausedByHost = true }
+    override fun pauseGame() {
+        pausedByHost = true
+        holdLeft = false; holdRight = false; holdFire = false
+    }
     override fun resumeGame() {
         pausedByHost = false
         fieldView.lastFrameMs = android.os.SystemClock.uptimeMillis()
@@ -75,13 +80,25 @@ class AlienWaveDefenseView(
         }
         return super.onKeyUp(keyCode, event)
     }
-    internal data class Alien(var x: Float, var y: Float, var active: Boolean = true)
-    internal data class Laser(var x: Float, var y: Float)
+    internal data class Alien(var x: Float, var y: Float, var active: Boolean = true, var hp: Int = 1, val boss: Boolean = false) {
+        val w = if (boss) 96f else 30f
+        val h = if (boss) 46f else 18f
+        var flash = 0f
+    }
+    internal data class Laser(var x: Float, var y: Float, val vx: Float = 0f)
     internal data class Bomb(var x: Float, var y: Float, val speed: Float)
     internal data class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val col: Int)
     internal inner class FieldView(context: Context) : View(context) {
         internal val W = 600f
         internal val H = 450f
+        internal val viewport = `in`.bluetext.dualcalculator.games.core.GameViewport(W, H)
+        internal var spread = 0f
+        internal var rapid = 0f
+        internal var muzzle = 0f
+        internal var banner = 0f
+        internal var stars = 0f
+        internal var defeated = 0
+        internal var waveTitle = ""
         internal val p = Paint(Paint.ANTI_ALIAS_FLAG)
         internal val aliens = mutableListOf<Alien>()
         internal val lasers = mutableListOf<Laser>()

@@ -1,6 +1,7 @@
 package `in`.bluetext.dualcalculator
 
 import `in`.bluetext.dualcalculator.games.core.GameDifficulty
+import `in`.bluetext.dualcalculator.games.core.BubbleStages
 import `in`.bluetext.dualcalculator.games.core.GameEasing
 import `in`.bluetext.dualcalculator.games.core.GameLoop
 import `in`.bluetext.dualcalculator.games.core.GameViewport
@@ -13,6 +14,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameCoreTest {
+    @Test
+    fun bubbleStagesStayAboveLossRowAndUsePlayableColors() {
+        val levels = LevelRegistry.getLevels("bubble")
+        assertEquals(60, levels.size)
+        levels.forEach { level ->
+            for (col in 0..8) {
+                val depth = BubbleStages.depth(level.id, col)
+                assertTrue(depth in 1..11)
+                for (row in 0 until depth) assertTrue(BubbleStages.color(level.id, row, col) in 0..5)
+            }
+            assertEquals(1, level.starsForScore(1))
+            assertEquals(3, level.starsForScore(BubbleStages.moves(level.id)))
+        }
+    }
     @Test
     fun pongLadderAwardsStarsOnlyForWinningMargins() {
         val ladder = LevelRegistry.getLevels("pong")
