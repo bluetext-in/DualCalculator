@@ -14,7 +14,6 @@ import `in`.bluetext.dualcalculator.games.BubblePopView
 import `in`.bluetext.dualcalculator.games.ChattyCatView
 import `in`.bluetext.dualcalculator.games.CheckersView
 import `in`.bluetext.dualcalculator.games.ConnectFourView
-import `in`.bluetext.dualcalculator.games.DotsAndBoxesView
 import `in`.bluetext.dualcalculator.games.FallingBlocksView
 import `in`.bluetext.dualcalculator.games.FlappySkyView
 import `in`.bluetext.dualcalculator.games.GomokuView
@@ -105,7 +104,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.SCRAMBLE -> WordScrambleView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.BLACKJACK -> BlackjackView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.CHECKERS -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.DOTSBOXES -> DotsAndBoxesView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.DOTSBOXES -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.WHACKMOLE -> WhackAMoleView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.WORDGUESS -> WordGuessView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.PONG -> PongView(this, ctx).host { disposeActiveSession(); showHub() }

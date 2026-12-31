@@ -24,7 +24,7 @@ internal class StageSession(
     private var playing = false
     var saveRound: (() -> String)? = null
     var loadRound: ((String) -> Unit)? = null
-    private var pendingRound = ""
+    private var restoredRound = false
     private var levelId = 1
     val level get() = ctx.levels()[levelId - 1]
 
@@ -44,10 +44,9 @@ internal class StageSession(
     }
 
     override fun start() {
-        if (pendingRound.isNotEmpty() && loadRound != null) {
+        if (restoredRound) {
             playing = true
-            loadRound?.invoke(pendingRound)
-            pendingRound = ""
+            restoredRound = false
             pauseCard()
             return
         }
@@ -77,7 +76,7 @@ internal class StageSession(
 
     fun event(key: String) = AchievementRegistry.recordEvent(prefs, key)
 
-    fun finish(score: Int, won: Boolean, metric: Int = score) {
+    fun finish(score: Int, won: Boolean, metric: Int = score, title: String = if (won) "Stage clear" else "Game over") {
         if (!playing) return
         dispose()
         val lower = game.scoreType == ScoreType.TIME || game.scoreType == ScoreType.MOVES
@@ -90,7 +89,7 @@ internal class StageSession(
         ctx.audio.playMaterial(if (won) "win" else "over")
         ctx.saveStore.saveSession(game.id, this)
         show(GameOverlays.createEndCard(activity, EndSummary(
-            if (won) "Stage clear" else "Game over", "Score", score, best, improved,
+            title, "Score", score, best, improved,
             stars, reward.coins, reward.xp, next
         ), onRetry = ::restart, onNextLevel = if (next) ({ levelId++; restart() }) else null,
             onHome = exit, ads = ctx.ads, onDoubleCoinsEarned = { progression.grantBonus(0, it) }))
@@ -101,8 +100,13 @@ internal class StageSession(
     override fun restoreState(state: String) {
         if (state.isBlank()) return
         val saved = JSONObject(state)
-        pendingRound = saved.optString("round", "")
         levelId = saved.optInt("levelId", 1).coerceIn(1, ctx.levels().size)
         if (best == 0) best = saved.optInt("best", 0)
+        val round = saved.optString("round", "")
+        val restore = loadRound ?: return
+        if (round.isNotEmpty()) {
+            restore(round)
+            restoredRound = true
+        }
     }
 }
