@@ -90,7 +90,12 @@ object AchievementRegistry {
         )
     }
 
-    fun all(): List<AchievementDef> = coreDefs + puzzleDefs + extra
+    private val boards = boardTitles.flatMap { (id, title) ->
+        listOf("win" to "Beat the computer", "clean" to "Win without help", "hard" to "Beat Hard").map { (key, text) ->
+            AchievementDef("${id}_board_$key", title, text, "$title: $text", metricKey = "event_${id}_board_$key")
+        }
+    }
+    fun all(): List<AchievementDef> = coreDefs + puzzleDefs + boards + extra
 
     fun grouped(): Map<String, List<AchievementDef>> = all().groupBy { it.group }
 

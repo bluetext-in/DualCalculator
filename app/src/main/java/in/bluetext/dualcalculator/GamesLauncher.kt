@@ -43,6 +43,7 @@ import `in`.bluetext.dualcalculator.games.core.GameHaptics
 import `in`.bluetext.dualcalculator.games.core.GameJuice
 import `in`.bluetext.dualcalculator.games.core.GameProgressionPort
 import `in`.bluetext.dualcalculator.games.core.GameSession
+import `in`.bluetext.dualcalculator.games.core.BoardGame
 import `in`.bluetext.dualcalculator.games.core.GameSettings
 import `in`.bluetext.dualcalculator.games.core.LegacyGameSessionAdapter
 import `in`.bluetext.dualcalculator.games.core.ScoreType
@@ -84,7 +85,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.SWAT -> SwatView(this, g.id, g.icon, g.speedScale, ctx.onScore)
         GameEngine.SNAKE -> SnakeView(this, g.id, g.primary, g.speedScale, ctx.onScore)
         GameEngine.MERGE2048 -> wrap2048Showcase(g, ctx)
-        GameEngine.TTT -> TicTacToeView(this, g.id, ctx.onScore)
+        GameEngine.TTT -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.MEMORY -> MemoryView(this, g.id, ctx.onScore)
         GameEngine.SHOOTER -> AlienWaveDefenseView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.REFLEX -> ArrowDuelView(this, g.id, ctx.isSoundOn, ctx.onScore)

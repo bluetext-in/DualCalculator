@@ -19,7 +19,7 @@ internal object GameAudioMaterials {
 
     val PRELOAD_KEYS = listOf(
         "click", "coin", "jump", "pop", "hit", "level", "win", "over",
-        "wood", "stone", "glass", "water", "card", "chip", "metal",
+        "wood", "stone", "felt", "glass", "water", "card", "chip", "metal",
         "laser", "explosion", "bubble", "pencil", "rolling"
     )
 
@@ -51,6 +51,10 @@ internal object GameAudioMaterials {
         "hit" -> GameAudioSynth.mix(
             GameAudioSynth.sweep(220.0, 75.0, 0.14, "sawtooth", 0.22),
             GameAudioSynth.noise(0.09, 0.22, 2.2)
+        )
+        "felt" -> GameAudioSynth.mix(
+            GameAudioSynth.tone(180.0, 0.05, "sine", 0.22),
+            GameAudioSynth.noise(0.025, 0.08, 5.0)
         )
         "wood" -> GameAudioSynth.mix(
             GameAudioSynth.sweep(340.0, 160.0, 0.065, "triangle", 0.28),

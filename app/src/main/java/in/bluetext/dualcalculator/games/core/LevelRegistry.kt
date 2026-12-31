@@ -33,6 +33,10 @@ object LevelRegistry {
     private val packs = mutableMapOf<String, List<LevelDef>>()
 
     init {
+        for (id in boardTitles.keys) register(id, listOf(
+            LevelDef(1, "Easy", GameDifficulty.EASY), LevelDef(2, "Medium"),
+            LevelDef(3, "Hard", GameDifficulty.HARD), LevelDef(4, "Two players")
+        ))
         register("flappy", (1..5).map { i ->
             val names = listOf("Day", "Sunset", "Night", "Storm", "Space")
             LevelDef(

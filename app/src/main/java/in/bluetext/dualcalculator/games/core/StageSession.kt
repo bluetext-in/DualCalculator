@@ -22,6 +22,9 @@ internal class StageSession(
     private lateinit var exit: () -> Unit
     private var best = progression.getBestScore(game.id)
     private var playing = false
+    var saveRound: (() -> String)? = null
+    var loadRound: ((String) -> Unit)? = null
+    private var pendingRound = ""
     private var levelId = 1
     val level get() = ctx.levels()[levelId - 1]
 
@@ -41,6 +44,13 @@ internal class StageSession(
     }
 
     override fun start() {
+        if (pendingRound.isNotEmpty() && loadRound != null) {
+            playing = true
+            loadRound?.invoke(pendingRound)
+            pendingRound = ""
+            pauseCard()
+            return
+        }
         playing = false
         freeze()
         show(GameOverlays.createStartCard(activity, game.title, game.icon, best, ctx.levels(), levelId,
@@ -86,10 +96,12 @@ internal class StageSession(
             onHome = exit, ads = ctx.ads, onDoubleCoinsEarned = { progression.grantBonus(0, it) }))
     }
 
-    override fun saveState() = JSONObject().put("levelId", levelId).put("best", best).toString()
+    override fun saveState() = JSONObject().put("levelId", levelId).put("best", best)
+        .put("round", if (playing) saveRound?.invoke() else null).toString()
     override fun restoreState(state: String) {
         if (state.isBlank()) return
         val saved = JSONObject(state)
+        pendingRound = saved.optString("round", "")
         levelId = saved.optInt("levelId", 1).coerceIn(1, ctx.levels().size)
         if (best == 0) best = saved.optInt("best", 0)
     }
