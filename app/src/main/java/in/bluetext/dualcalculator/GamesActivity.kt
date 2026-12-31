@@ -41,7 +41,7 @@ class GamesActivity : AppCompatActivity() {
     internal val games: List<GameDef> by lazy { loadCatalogGames() }
     internal val saveStore by lazy { GameSaveStore(this) }
 
-    internal val audioEngine by lazy { GameAudioEngine(::isSoundOn, ::isMusicOn) }
+    internal val audioEngine by lazy { GameAudioEngine(::isSoundOn, ::isMusicOn, this) }
 
     internal fun prefs() = getSharedPreferences("dc_native_games", Context.MODE_PRIVATE)
     internal fun getBest(key: String) = prefs().getInt("best_$key", 0)
@@ -95,7 +95,7 @@ class GamesActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         disposeActiveSession()
-        audioEngine.stopMusic()
+        audioEngine.release()
         super.onDestroy()
     }
 

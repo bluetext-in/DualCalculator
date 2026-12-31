@@ -60,12 +60,12 @@ class LegacyGameSessionAdapter(
 }
 
 class DefaultGameAudioPort(private val engine: GameAudioEngine) : GameAudioPort {
-    override fun playSfx(name: String, combo: Int) = engine.playSfx(name)
-    override fun playMaterial(material: String, intensity: Float) = engine.playSfx("click")
-    override fun playNote(freqHz: Double, durationSec: Double) = engine.playSfx("click")
-    override fun startMusic(category: String, tension: Boolean) = engine.startMusic()
+    override fun playSfx(name: String, combo: Int) = engine.playSfx(name, combo)
+    override fun playMaterial(material: String, intensity: Float) = engine.playSfx(material)
+    override fun playNote(freqHz: Double, durationSec: Double) = engine.playNote(freqHz, durationSec)
+    override fun startMusic(category: String, tension: Boolean) = engine.startMusic(category, tension)
     override fun stopMusic() = engine.stopMusic()
-    override fun duckMusic(durationMs: Long) {}
+    override fun duckMusic(durationMs: Long) = engine.duckMusic(durationMs)
 }
 
 object NoOpHapticsPort : GameHapticsPort {
