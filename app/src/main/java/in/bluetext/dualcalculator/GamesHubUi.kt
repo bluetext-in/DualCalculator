@@ -27,10 +27,8 @@ internal fun GamesActivity.showHub() {
     val density = resources.displayMetrics.density
     fun dp(v: Int) = (v * density).toInt()
     val favs = getFavorites()
-    val filtered = games.filter { g ->
-        (selectedCategory == "All" || g.category == selectedCategory) &&
-            (searchQuery.isBlank() || g.title.contains(searchQuery, ignoreCase = true))
-    }
+    if (currentTab != 1) searchQuery = ""
+    val filtered = games.gamesForTab(currentTab, selectedCategory, searchQuery, favs)
 
     val outerCol = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
@@ -106,7 +104,7 @@ private fun GamesActivity.buildHubStatusBar(count: Int, dp: (Int) -> Int): Linea
     })
     bar.addView(xpPill, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
     bar.addView(TextView(this).apply {
-        text = "$count GAMES"
+        text = if (count == 1) "1 GAME" else "$count GAMES"
         textSize = 10f
         letterSpacing = 0.14f
         setTypeface(null, Typeface.BOLD)
@@ -172,7 +170,12 @@ private fun GamesActivity.buildBottomNavPill(dp: (Int) -> Int): LinearLayout {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
-            setOnClickListener { audioEngine.playSfx("click"); currentTab = idx; showHub() }
+            setOnClickListener {
+                audioEngine.playSfx("click")
+                if (currentTab != idx) selectedCategory = "All"
+                currentTab = idx
+                showHub()
+            }
         }
         tab.addView(TextView(this).apply {
             text = icon; textSize = 18f; gravity = Gravity.CENTER

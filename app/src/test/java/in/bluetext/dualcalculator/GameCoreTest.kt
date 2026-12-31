@@ -14,6 +14,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameCoreTest {
+    @Test fun libraryFilterDoesNotLeakIntoOtherTabs() {
+        val games = loadCatalogGames()
+        val saved = setOf("gomoku")
+        assertEquals(0, games.gamesForTab(1, "All", "nothing matches", saved).size)
+        assertEquals(games, games.gamesForTab(0, "All", "nothing matches", saved))
+        assertEquals(games, games.gamesForTab(3, "Sort", "nothing matches", saved))
+        assertEquals("gomoku", games.gamesForTab(2, "Sort", "nothing matches", saved).single().id)
+        assertEquals("pong", games.gamesForTab(1, "All", " PONG ", saved).single().id)
+    }
+
     @Test
     fun bubbleStagesStayAboveLossRowAndUsePlayableColors() {
         val levels = LevelRegistry.getLevels("bubble")

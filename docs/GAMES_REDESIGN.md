@@ -107,3 +107,4 @@ Start now with Phase A and continue through FINAL without stopping.
 - A1: Start is an input boundary, not a decorative overlay. Gate attachment, simulation, touches and resumes. A rewarded continuation retains its round credit; Retry creates a new one. Flight and runner cards remained open for 7/8 seconds before input.
 - A2: Profile and daily progress share the same preferences edit. Count a new play once, then only improvements in wins, stars and best on a continuation. A local win is eligible when Profile counts it as a win.
 - A3: Build the first brick field after both tactical booster controls exist. Check construction with a real Android host, not just a JVM mock.
+- A4: Library owns the search term. Tab transitions reset filters, Saved counts favorites and Profile counts the full collection. Dismiss the IME on submit to protect the play surface.

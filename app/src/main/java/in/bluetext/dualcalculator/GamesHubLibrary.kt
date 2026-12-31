@@ -29,11 +29,17 @@ internal fun GamesActivity.populateLibraryOrFavTab(
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { setMargins(dp(14), dp(4), dp(14), dp(6)) }
-            setOnEditorActionListener { _, _, _ -> searchQuery = text?.toString().orEmpty(); showHub(); true }
+            setOnEditorActionListener { _, _, _ ->
+                context.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(windowToken, 0)
+                searchQuery = text.toString().trim()
+                showHub()
+                true
+            }
         })
         body.addView(buildCategoryRow(dp))
     }
-    val gridItems = if (currentTab == 2) games.filter { favs.contains(it.id) } else filtered
+    val gridItems = filtered
     if (gridItems.isEmpty()) {
         body.addView(TextView(this).apply {
             text = if (currentTab == 2) "No favorites yet.\nTap ☆ on any game card to pin it here." else "No games match your filter."

@@ -27,6 +27,13 @@ internal data class GameDef(
 
 internal val gameCategories = listOf("All", "Board", "Puzzle", "Sort", "Word", "Card", "Arcade")
 
+internal fun List<GameDef>.gamesForTab(tab: Int, category: String, search: String, saved: Set<String>) = when (tab) {
+    2 -> filter { it.id in saved }
+    3 -> this
+    else -> filter { (category == "All" || it.category == category) &&
+        (tab != 1 || it.title.contains(search.trim(), ignoreCase = true)) }
+}
+
 internal fun loadCatalogGames(): List<GameDef> = listOf(
     GameDef("gomoku", "Gomoku", "Board", "⚫", GameEngine.GOMOKU, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.WINS),
     GameDef("woodblock", "Wood Block", "Puzzle", "🪵", GameEngine.WOODBLOCK, 0xFF92400E.toInt(), 0xFF451A03.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.POINTS),
