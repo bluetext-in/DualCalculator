@@ -1,21 +1,19 @@
 package `in`.bluetext.dualcalculator
 
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
-import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.LinearLayout.LayoutParams
 import android.widget.ScrollView
-import android.widget.TextView
+import `in`.bluetext.dualcalculator.games.ui.*
+import `in`.bluetext.dualcalculator.games.ui.GameTheme as T
 
 internal object GamesHubColors {
-    const val PRIMARY = 0xFF6750A4.toInt()
-    const val BG = 0xFFFAF8F4.toInt()
-    const val CARD = 0xFFEBF5F0.toInt()
-    const val STROKE = 0xFFC8D8D2.toInt()
+    const val BG = T.Night
+    const val CARD = T.Panel
+    const val STROKE = T.Border
+    const val PRIMARY = T.Cyan
 }
 
 internal fun GamesActivity.showHub() {
@@ -24,174 +22,83 @@ internal fun GamesActivity.showHub() {
     settingsOverlay = null
     bindHeader(null)
     content.removeAllViews()
-
-    val density = resources.displayMetrics.density
-    fun dp(v: Int) = (v * density).toInt()
     val favs = getFavorites()
     if (currentTab != 1) searchQuery = ""
-    val filtered = games.gamesForTab(currentTab, selectedCategory, searchQuery, favs)
-
-    val outerCol = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setBackgroundColor(GamesHubColors.BG)
-        layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        )
-    }
-    val rootFrame = FrameLayout(this).apply {
-        setBackgroundColor(GamesHubColors.BG)
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            0,
-            1f
-        )
-    }
-    val mainCol = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.MATCH_PARENT
-        )
-    }
-
-    mainCol.addView(buildHubStatusBar(filtered.size, ::dp))
-
-    val bodyScroll = ScrollView(this).apply {
-        isVerticalScrollBarEnabled = false
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-    }
+    val filtered = games.gamesForTab(currentTab,selectedCategory,searchQuery,favs)
+    val last = games.find { it.id == prefs().getString("last_game",null) }
+    atmosphere = ConsoleSky(this,T.accent(last?.category ?: "Puzzle"))
+    content.addView(atmosphere)
+    val column = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    content.addView(column)
+    val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false }
     val body = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(0, 0, 0, dp(96))
+        setPadding(0,0,0,dp(16))
     }
-
+    body.addView(buildHubStatusBar(filtered.size))
     when (currentTab) {
-        0 -> populateHomeTab(body, filtered, favs, ::dp)
-        1, 2 -> populateLibraryOrFavTab(body, filtered, favs, ::dp)
-        3 -> populateProfileTab(body, ::dp)
+        0 -> populateHomeTab(body,last,favs)
+        1,2 -> populateLibraryOrFavTab(body,filtered,favs)
+        3 -> renderProfileTab(body)
     }
-
-    bodyScroll.addView(body)
-    mainCol.addView(bodyScroll)
-    rootFrame.addView(mainCol)
-    rootFrame.addView(buildBottomNavPill(::dp))
-    outerCol.addView(rootFrame)
-    outerCol.addView(buildReservedHubBanner(::dp))
-    content.addView(outerCol)
+    scroll.addView(body)
+    column.addView(scroll,LayoutParams(-1,0,1f))
+    column.addView(buildBottomNav(),-1,dp(62))
+    column.addView(buildReservedHubBanner(::dp))
 }
 
-private fun GamesActivity.buildHubStatusBar(count: Int, dp: (Int) -> Int): LinearLayout {
-    val bar = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(16), dp(8), dp(16), dp(6))
-    }
-    val xpPill = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(12), dp(6), dp(12), dp(6))
-        background = GradientDrawable().apply {
-            cornerRadius = dp(99).toFloat()
-            setColor(GamesHubColors.CARD)
-            setStroke(dp(1), GamesHubColors.STROKE)
-        }
-    }
-    xpPill.addView(TextView(this).apply {
-        text = "🪙 ${getCoins()}   LVL ${getLevel()}   ${getXp()} XP"
-        textSize = 11f
-        setTypeface(null, Typeface.BOLD)
-        setTextColor(0xFF003733.toInt())
-    })
-    bar.addView(xpPill, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-    bar.addView(TextView(this).apply {
-        text = if (count == 1) "1 GAME" else "$count GAMES"
-        textSize = 10f
-        letterSpacing = 0.14f
-        setTypeface(null, Typeface.BOLD)
-        setTextColor(GamesHubColors.PRIMARY)
-        setPadding(dp(10), 0, 0, 0)
-    })
-    return bar
+private fun GamesActivity.buildHubStatusBar(count: Int) = LinearLayout(this).apply {
+    gravity = Gravity.CENTER_VERTICAL
+    setPadding(dp(16),dp(10),dp(16),dp(8))
+    addView(CoinXpPill(context,getCoins(),getXp()))
+    addView(context.gameText(if (count == 1) "1 GAME" else "$count GAMES",13,T.Muted).apply {
+        gravity = Gravity.END
+    },LayoutParams(0,-2,1f))
 }
 
-internal fun GamesActivity.buildCategoryRow(dp: (Int) -> Int): HorizontalScrollView {
-    val tabScroll = HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false
-        setPadding(dp(14), dp(4), dp(14), dp(8))
-    }
-    val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+internal fun GamesActivity.buildCategoryRow(): HorizontalScrollView {
+    val tabs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+    val row = LinearLayout(this).apply { setPadding(dp(16),dp(4),dp(8),dp(8)) }
     for (cat in gameCategories) {
-        val sel = cat == selectedCategory
-        tabRow.addView(TextView(this).apply {
-            text = cat
-            textSize = 11.5f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(if (sel) 0xFFFFFFFF.toInt() else 0xFF14211E.toInt())
-            setPadding(dp(16), dp(7), dp(16), dp(7))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(99).toFloat()
-                setColor(if (sel) GamesHubColors.PRIMARY else GamesHubColors.CARD)
-                setStroke(dp(1), if (sel) GamesHubColors.PRIMARY else GamesHubColors.STROKE)
-            }
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(8) }
-            setOnClickListener {
-                audioEngine.playSfx("click")
-                selectedCategory = cat
-                showHub()
-            }
-        })
+        val chip = Chip(this,cat,T.accent(cat),selectedCategory == cat) {
+            selectedCategory = cat
+            showHub()
+        }
+        row.addView(chip,LayoutParams(-2,dp(48)).apply { marginEnd = dp(8) })
+        if (selectedCategory == cat && cat != "All") tabs.post { tabs.scrollTo(chip.left - dp(16),0) }
     }
-    tabScroll.addView(tabRow)
-    return tabScroll
+    tabs.addView(row)
+    return tabs
 }
 
-private fun GamesActivity.buildBottomNavPill(dp: (Int) -> Int): LinearLayout {
-    val navPill = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER_VERTICAL
-        setPadding(dp(8), dp(6), dp(8), dp(6))
-        background = GradientDrawable().apply {
-            cornerRadius = dp(28).toFloat()
-            setColor(0xF5EBF5F0.toInt())
-            setStroke(dp(1), GamesHubColors.STROKE)
-        }
-        layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            dp(62),
-            Gravity.BOTTOM
-        ).apply { setMargins(dp(16), 0, dp(16), dp(14)) }
+private fun GamesActivity.buildBottomNav(): LinearLayout {
+    val nav = LinearLayout(this).apply {
+        setBackgroundColor(T.Deep)
+        setPadding(dp(8),dp(4),dp(8),dp(4))
     }
-    listOf("🏠" to "Home", "▦" to "Library", "♡" to "Saved", "🏅" to "Profile").forEachIndexed { idx, (icon, label) ->
+    val labels = arrayOf("Home","Library","Saved","Profile")
+    val icons = arrayOf(Glyph.HOME,Glyph.LIBRARY,Glyph.SAVED,Glyph.PROFILE)
+    for (idx in labels.indices) {
         val active = currentTab == idx
+        val tone = if (active) T.Cyan else T.Muted
         val tab = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            isFocusable = true
+            isSelected = active
+            if (active) background = T.surface(context,T.tint(tone,28),T.tint(tone,64))
+            addView(IconView(context,icons[idx],tone),dp(32),dp(32))
+            addView(context.gameText(labels[idx],12,tone).apply { gravity = Gravity.CENTER })
             setOnClickListener {
-                audioEngine.playSfx("click")
-                if (currentTab != idx) selectedCategory = "All"
-                currentTab = idx
-                showHub()
+                if (currentTab != idx) {
+                    audioEngine.playSfx("click")
+                    selectedCategory = "All"
+                    currentTab = idx
+                    showHub()
+                }
             }
         }
-        tab.addView(TextView(this).apply {
-            text = icon; textSize = 18f; gravity = Gravity.CENTER
-            setTextColor(if (active) GamesHubColors.PRIMARY else 0xFF3F524C.toInt())
-        })
-        tab.addView(TextView(this).apply {
-            text = label; textSize = 10f; gravity = Gravity.CENTER
-            setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
-            setTextColor(if (active) GamesHubColors.PRIMARY else 0xFF3F524C.toInt())
-        })
-        if (active) tab.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(24), dp(3)).apply { topMargin = dp(2) }
-            background = GradientDrawable().apply { cornerRadius = dp(99).toFloat(); setColor(GamesHubColors.PRIMARY) }
-        })
-        navPill.addView(tab)
+        nav.addView(tab,LayoutParams(0,-1,1f))
     }
-    return navPill
+    return nav
 }

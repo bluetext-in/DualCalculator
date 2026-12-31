@@ -85,7 +85,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.MERGE2048 -> wrap2048Showcase(g, ctx)
         GameEngine.TTT, GameEngine.CONNECT4, GameEngine.REVERSI,
         GameEngine.CHECKERS, GameEngine.DOTSBOXES, GameEngine.GOMOKU ->
-            BoardGame(ctx, ::notifyNewAchievements).let { it.session.host(it) { disposeActiveSession(); showHub() } }
+            BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.MEMORY -> MemoryView(this, g.id, ctx.onScore)
         GameEngine.SHOOTER -> AlienWaveDefenseView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.REFLEX -> ArrowDuelView(this, g.id, ctx.isSoundOn, ctx.onScore)

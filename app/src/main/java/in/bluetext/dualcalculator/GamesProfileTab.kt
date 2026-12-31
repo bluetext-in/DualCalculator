@@ -1,179 +1,114 @@
 package `in`.bluetext.dualcalculator
 
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.Toast
-import com.google.android.material.button.MaterialButton
-import `in`.bluetext.dualcalculator.games.core.DailyService
-import `in`.bluetext.dualcalculator.games.core.ProgressionService
+import android.widget.LinearLayout.LayoutParams
+import `in`.bluetext.dualcalculator.games.core.*
+import `in`.bluetext.dualcalculator.games.ui.*
+import `in`.bluetext.dualcalculator.games.ui.GameTheme as T
 
-internal fun GamesActivity.renderProfileTab(body: LinearLayout, dp: (Int) -> Int) {
-    val totalStars = progressionService.getAllTotalStars(games.map { it.id })
-    val streak = DailyService.getLoginStreak(prefs())
-
-    val pCard = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(dp(20), dp(22), dp(20), dp(20))
-        background = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0E1D3B.toInt(), 0xFF1E293B.toInt())
-        ).apply { cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0x4422F5D4) }
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-            .apply { setMargins(dp(16), dp(8), dp(16), dp(12)) }
-    }
-    pCard.addView(TextView(this).apply {
-        text = "LEVEL ${getLevel()}"; textSize = 24f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
-    })
-    pCard.addView(TextView(this).apply {
-        text = "${getXp()} XP  ·  🪙 ${getCoins()}  ·  ⭐ $totalStars  ·  🔥 ${streak}d"
-        textSize = 13f; setTextColor(0xFFCBD5E1.toInt()); setPadding(0, dp(4), 0, dp(2))
-    })
-    pCard.addView(TextView(this).apply {
-        text = "${getGamesPlayed()} games played"
-        textSize = 11.5f; setTextColor(0xFF94A3B8.toInt())
-    })
-    body.addView(pCard)
-
-    body.addView(MaterialButton(this).apply {
-        text = "🏆 View Achievements"; textSize = 14f; setTextColor(Color.WHITE)
-        backgroundTintList = ColorStateList.valueOf(GamesHubColors.PRIMARY)
-        cornerRadius = dp(16)
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48))
-            .apply { setMargins(dp(16), 0, dp(16), dp(12)) }
-        setOnClickListener { showAchievementsScreen() }
-    })
-
-    body.addView(buildRemoveAdsRow(dp))
-
-    // Daily Missions (3 per day, date-seeded)
-    body.addView(sectionLabel("DAILY MISSIONS", dp))
-    val missions = DailyService.getMissions(prefs())
-    missions.forEach { m ->
-        val ready = !m.claimed && m.progress >= m.target
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(if (m.claimed) 0xFFD9F3E8.toInt() else GamesHubColors.CARD)
-                setStroke(dp(1), if (ready) 0xFF0F766E.toInt() else GamesHubColors.STROKE)
-            }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { setMargins(dp(16), 0, dp(16), dp(8)) }
-        }
-        val info = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        info.addView(TextView(this).apply {
-            text = m.title; textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF14211E.toInt())
-        })
-        info.addView(TextView(this).apply {
-            text = "${m.progress}/${m.target} · +${m.rewardCoins} 🪙 +${m.rewardXp} XP"
-            textSize = 11.5f; setTextColor(0xFF475569.toInt())
-        })
-        row.addView(info)
-        row.addView(TextView(this).apply {
-            text = when { m.claimed -> "Done"; ready -> "Claim"; else -> "Active" }
-            textSize = 12f; setTypeface(null, Typeface.BOLD)
-            setTextColor(if (ready) Color.WHITE else 0xFF475569.toInt())
-            setPadding(dp(12), dp(6), dp(12), dp(6))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(12).toFloat()
-                setColor(if (ready) 0xFF0F766E.toInt() else 0x22000000)
-            }
-            if (ready) setOnClickListener {
-                DailyService.claimMission(prefs(), m.index)?.let { (xp, coins) ->
-                    Toast.makeText(this@renderProfileTab, "Claimed +$coins coins, +$xp XP!", Toast.LENGTH_SHORT).show()
-                    audioEngine.playSfx("coin")
-                    notifyNewAchievements()
-                    showHub()
-                }
-            }
-        })
-        body.addView(row)
-    }
-
-    // Cosmetics Wallet (minimal spend UI)
-    body.addView(sectionLabel("COSMETICS SHOP", dp))
-    val shopScroll = HorizontalScrollView(this).apply {
-        isHorizontalScrollBarEnabled = false; setPadding(dp(16), 0, dp(16), dp(10)); clipToPadding = false
-    }
-    val shopRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-    ProgressionService.DEFAULT_COSMETICS.forEach { item ->
-        val owned = progressionService.ownsCosmetic(item.id)
-        val equipped = progressionService.selectedSkin(item.slot) == item.id
-        val chip = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            background = GradientDrawable().apply {
-                cornerRadius = dp(14).toFloat()
-                setColor(if (equipped) 0xFFD9F3E8.toInt() else GamesHubColors.CARD)
-                setStroke(dp(1), if (equipped) 0xFF0F766E.toInt() else GamesHubColors.STROKE)
-            }
-            layoutParams = LinearLayout.LayoutParams(dp(110), ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) }
-            setOnClickListener {
-                if (!owned) {
-                    if (progressionService.buyCosmetic(item)) {
-                        progressionService.selectSkin(item.slot, item.id)
-                        audioEngine.playSfx("coin")
-                        Toast.makeText(this@renderProfileTab, "Unlocked ${item.label}!", Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(this@renderProfileTab, "Need ${item.cost} coins", Toast.LENGTH_SHORT).show()
-                    }
-                } else {
-                    progressionService.selectSkin(item.slot, item.id)
-                }
-                showHub()
-            }
-        }
-        chip.addView(TextView(this).apply { text = item.icon; textSize = 24f })
-        chip.addView(TextView(this).apply {
-            text = item.label; textSize = 11.5f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF14211E.toInt())
-        })
-        chip.addView(TextView(this).apply {
-            text = when { equipped -> "Equipped"; owned -> "Equip"; else -> "${item.cost} 🪙" }
-            textSize = 10.5f; setTextColor(if (equipped) 0xFF0F766E.toInt() else 0xFF475569.toInt())
-        })
-        shopRow.addView(chip)
-    }
-    shopScroll.addView(shopRow)
-    body.addView(shopScroll)
-
-    // Per-game stats
-    body.addView(sectionLabel("PER-GAME STATS", dp))
-    games.forEach { g ->
-        val st = progressionService.getGameStats(g.id)
-        if (st.played == 0 && st.best == 0 && st.totalStars == 0) return@forEach
-        val mins = st.timePlayedSec / 60L
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(8), dp(14), dp(8))
-            background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(GamesHubColors.CARD) }
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                .apply { setMargins(dp(16), 0, dp(16), dp(6)) }
-        }
-        row.addView(TextView(this).apply { text = g.icon; textSize = 18f; setPadding(0, 0, dp(10), 0) })
-        row.addView(TextView(this).apply {
-            text = g.title; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(0xFF14211E.toInt())
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        row.addView(TextView(this).apply {
-            text = "Best ${st.best} · W ${st.wins} · ⭐${st.totalStars} · P ${st.played} · ${mins}m"
-            textSize = 11f; setTextColor(0xFF475569.toInt())
-        })
-        body.addView(row)
-    }
+internal fun GamesActivity.section(name: String) = gameText(name,22).apply {
+    setPadding(dp(16),dp(18),dp(16),dp(12))
 }
 
-private fun GamesActivity.sectionLabel(label: String, dp: (Int) -> Int): TextView = TextView(this).apply {
-    text = label; textSize = 11f; letterSpacing = 0.14f
-    setTypeface(null, Typeface.BOLD); setTextColor(GamesHubColors.PRIMARY)
-    setPadding(dp(18), dp(8), dp(16), dp(6))
+internal fun GamesActivity.panel() = LinearLayout(this).apply {
+    orientation = LinearLayout.HORIZONTAL
+    gravity = Gravity.CENTER_VERTICAL
+    setPadding(dp(14),dp(12),dp(14),dp(12))
+    background = T.surface(context)
+    layoutParams = LayoutParams(-1,-2).apply { setMargins(dp(16),0,dp(16),dp(8)) }
+}
+
+internal fun GamesActivity.renderProfileTab(body: LinearLayout) {
+    val totalStars = progressionService.getAllTotalStars(games.map { it.id })
+    val streak = DailyService.getLoginStreak(prefs())
+    val xp = getXp() % 100
+    body.addView(panel().apply {
+        background = T.surface(context,T.mix(T.Deep,T.Cyan,.09f),T.tint(T.Cyan,83),T.LargeRadius)
+        addView(RankMeter(context,getLevel(),xp),dp(86),dp(86))
+        val info = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12),0,0,0)
+            addView(context.gameText("LEVEL ${getLevel()}    /    $xp XP",13,T.Cyan))
+            addView(Meter(context,xp/100f,T.Cyan),LayoutParams(-1,dp(6)).apply { setMargins(0,dp(8),0,dp(8)) })
+            addView(context.gameText("$totalStars stars   ·   ${streak}d streak"))
+            addView(context.gameText("${getGamesPlayed()} rounds played",14,T.Muted))
+        }
+        addView(info,LayoutParams(0,-2,1f))
+    })
+    val badges = AchievementRegistry.all().count { AchievementRegistry.unlockDate(it,prefs()) != null }
+    body.addView(ConsoleButton(this,"Achievements   ·   $badges earned",T.Amber,true,Glyph.TROPHY) {
+        showAchievementsScreen()
+    },LayoutParams(-1,dp(50)).apply { setMargins(dp(16),0,dp(16),dp(10)) })
+    body.addView(buildRemoveAdsRow(::dp))
+    body.addView(section("Daily missions"))
+    for (mission in DailyService.getMissions(prefs())) {
+        val ready = !mission.claimed && mission.progress >= mission.target
+        val row = panel()
+        val label = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(context.gameText(mission.title))
+            addView(context.gameText("${mission.progress}/${mission.target}   ·   +${mission.rewardXp} XP   ·   ${mission.rewardCoins} coins",12,T.Muted))
+            addView(Meter(context,mission.progress.toFloat()/mission.target,T.Emerald),
+                LayoutParams(-1,dp(5)).apply { topMargin = dp(8) })
+        }
+        row.addView(label,LayoutParams(0,-2,1f).apply { marginEnd = dp(8) })
+        val name = if (mission.claimed) "Done" else if (ready) "Claim" else "Active"
+        row.addView(ConsoleButton(this,name,T.Emerald,ready) {
+            DailyService.claimMission(prefs(),mission.index)?.let { (points,coins) ->
+                audioEngine.playSfx("reward")
+                showHub()
+                consoleToast("+$coins coins   ·   +$points XP")
+                notifyNewAchievements()
+            }
+        }.apply { isEnabled = ready },dp(76),dp(48))
+        body.addView(row)
+    }
+
+    body.addView(section("Cosmetics"))
+    val shelf = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+    val row = LinearLayout(this).apply { setPadding(dp(16),0,dp(4),0) }
+    for (item in ProgressionService.DEFAULT_COSMETICS) {
+        val owned = progressionService.ownsCosmetic(item.id)
+        val active = progressionService.selectedSkin(item.slot) == item.id
+        val color = if (active) T.Emerald else T.Ink
+        val chip = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            isFocusable = true
+            background = T.surface(context,T.Glass,if (active) color else T.Border)
+            addView(context.gameText(item.slot.uppercase(),12,T.Muted))
+            addView(context.gameText(item.label,16,color).apply { setPadding(0,dp(6),0,dp(6)) })
+            addView(context.gameText(if (active) "Equipped" else if (owned) "Equip" else "${item.cost} coins",12,T.Amber))
+            setOnClickListener {
+                if (owned || progressionService.buyCosmetic(item)) {
+                    progressionService.selectSkin(item.slot,item.id)
+                    audioEngine.playSfx(if (owned) "click" else "reward")
+                    showHub()
+                    consoleToast("${item.label} equipped")
+                } else consoleToast("Need ${item.cost} coins")
+            }
+        }
+        row.addView(chip,LayoutParams(dp(120),dp(104)).apply { marginEnd = dp(12) })
+    }
+    shelf.addView(row)
+    body.addView(shelf)
+
+    body.addView(section("Game stats"))
+    for (game in games) {
+        val stats = progressionService.getGameStats(game.id)
+        if (stats.played == 0 && stats.best == 0 && stats.totalStars == 0) continue
+        body.addView(panel().apply {
+            addView(GameCoverArt(context,game),dp(72),dp(45))
+            val label = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12),0,0,0)
+                addView(context.gameText("${game.title}   /   ${stats.best}"))
+                addView(context.gameText("${stats.wins} wins · ${stats.totalStars} stars · ${stats.played} plays · ${stats.timePlayedSec/60}m",12,T.Muted))
+            }
+            addView(label,LayoutParams(0,-2,1f))
+            setOnClickListener { launchGame(game) }
+        })
+    }
 }

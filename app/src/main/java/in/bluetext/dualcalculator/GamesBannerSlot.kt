@@ -9,7 +9,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import android.widget.Switch
+import `in`.bluetext.dualcalculator.games.ui.ConsoleButton
+import `in`.bluetext.dualcalculator.games.ui.GameTheme
 import android.widget.TextView
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdRequest
@@ -88,20 +89,18 @@ internal fun GamesActivity.buildRemoveAdsRow(dp: (Int) -> Int): LinearLayout {
         text = "Remove ads (placeholder)"
         textSize = 13.5f
         setTypeface(null, Typeface.BOLD)
-        setTextColor(0xFF14211E.toInt())
+        setTextColor(GameTheme.Ink)
     })
     textCol.addView(TextView(this).apply {
         text = "Hides banner & interstitials; rewarded stays optional"
         textSize = 11f
-        setTextColor(0xFF475569.toInt())
+        setTextColor(GameTheme.Muted)
     })
     row.addView(textCol)
-    row.addView(Switch(this).apply {
-        isChecked = adsService.isRemoveAdsEnabled()
-        setOnCheckedChangeListener { _, checked ->
-            adsService.setRemoveAdsEnabled(checked)
-            showHub()
-        }
-    })
+    val removed = adsService.isRemoveAdsEnabled()
+    row.addView(ConsoleButton(this,if (removed) "On" else "Off",primary = removed) {
+        adsService.setRemoveAdsEnabled(!removed)
+        showHub()
+    },dp(68),dp(48))
     return row
 }

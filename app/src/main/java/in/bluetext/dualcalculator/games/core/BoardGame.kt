@@ -6,7 +6,7 @@ import android.view.View
 import org.json.JSONObject
 import java.util.concurrent.Future
 
-internal class BoardGame(val ctx: GameContext, private val onResult: () -> Unit) : View(ctx.activity) {
+internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
     val gameId = ctx.gameId
     val session = StageSession(ctx, boardInstructions(gameId), ::reset, ::freeze, ::resume)
     var ui = BoardLayout(false)
@@ -152,7 +152,6 @@ internal class BoardGame(val ctx: GameContext, private val onResult: () -> Unit)
         }
         if ((win || hardDraw) && session.level.id == 3) session.event("${gameId}_board_hard")
         session.finish(if (win) 1 else 0, win, round.starMetric, status, levelCompleted = win || hardDraw)
-        onResult()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {

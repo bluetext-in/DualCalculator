@@ -90,7 +90,8 @@ internal object ConsoleIcon {
     }
 }
 
-internal class IconView(ctx: Context, private val glyph: Glyph, private val ink: Int) : View(ctx) {
+internal class IconView(ctx: Context, private val glyph: Glyph, private var ink: Int) : View(ctx) {
+    fun setInk(color: Int) { ink = color; invalidate() }
     override fun onDraw(canvas: Canvas) =
         ConsoleIcon.draw(canvas, glyph, width*.5f, height*.5f, minOf(width,height)*.62f, ink)
 }

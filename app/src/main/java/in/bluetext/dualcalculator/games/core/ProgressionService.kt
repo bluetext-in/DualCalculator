@@ -9,7 +9,8 @@ import android.content.SharedPreferences
  */
 class ProgressionService(
     context: Context? = null,
-    private val prefs: SharedPreferences = context!!.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val prefs: SharedPreferences = context!!.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE),
+    private val afterResult: () -> Unit = {}
 ) : GameProgressionPort {
 
     init {
@@ -112,6 +113,7 @@ class ProgressionService(
             DailyService.recordActivity(prefs, firstWin, earnedStars, firstBest, firstPlay = first, editor = this)
             apply()
         }
+        afterResult()
         return reward
     }
 

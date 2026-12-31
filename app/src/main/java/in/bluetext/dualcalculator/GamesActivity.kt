@@ -40,6 +40,7 @@ class GamesActivity : AppCompatActivity() {
     internal var activeContext: GameContext? = null
     internal var activeGameId: String? = null
     internal var settingsOverlay: View? = null
+    internal lateinit var atmosphere: `in`.bluetext.dualcalculator.games.ui.ConsoleSky
     internal var pausedForResume = false
     internal var suppressFocusPause = false
     internal var hubPreferredLandscape = false
@@ -49,7 +50,7 @@ class GamesActivity : AppCompatActivity() {
     internal var searchQuery = ""
     internal val games: List<GameDef> by lazy { loadCatalogGames() }
     internal val saveStore by lazy { GameSaveStore(this) }
-    internal val progressionService by lazy { ProgressionService(this) }
+    internal val progressionService by lazy { ProgressionService(this, afterResult = ::notifyNewAchievements) }
     internal var hubBannerView: AdView? = null
     internal val adsService by lazy {
         AdsService(
@@ -141,7 +142,6 @@ class GamesActivity : AppCompatActivity() {
             scoreType = scoreType,
             won = scoreType == ScoreType.WINS && score > 0
         )
-        notifyNewAchievements()
         audioEngine.playSfx(if (score > prevBest) "win" else "coin")
     }
 
@@ -180,6 +180,7 @@ class GamesActivity : AppCompatActivity() {
         root.addView(content)
         setContentView(root)
         DailyService.updateLoginStreak(prefs())
+        AchievementRegistry.checkAndUnlock(prefs())
         adsService.preloadAll()
         showHub()
         val today = Calendar.getInstance().let { "${it.get(Calendar.YEAR)}-${it.get(Calendar.DAY_OF_YEAR)}" }

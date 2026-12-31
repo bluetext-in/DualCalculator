@@ -61,7 +61,7 @@ internal fun GamesActivity.playBootIntro() {
         )
     }
     logo.addView(TextView(this).apply {
-        text = "⚡ GAME TURBO"
+        text = "GAME CENTER"
         textSize = 28f
         letterSpacing = 0.16f
         setTypeface(null, Typeface.BOLD)
@@ -69,7 +69,7 @@ internal fun GamesActivity.playBootIntro() {
         gravity = Gravity.CENTER
     })
     logo.addView(TextView(this).apply {
-        text = "PERFORMANCE BOOST  •  ${games.size} GAMES"
+        text = "LIBRARY   /   ${games.size} GAMES"
         textSize = 11f
         letterSpacing = 0.22f
         setTextColor(0xFF22F5D4.toInt())
