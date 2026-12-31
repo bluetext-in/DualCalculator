@@ -17,6 +17,7 @@ class GameContext internal constructor(
     val saveStore: GameSaveStore,
     val settings: () -> GameSettings
 ) {
+    val round = RoundCredit()
     val gameId: String get() = gameDef.id
     val category: String get() = gameDef.category
     val scoreType: ScoreType get() = gameDef.scoreType

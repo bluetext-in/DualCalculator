@@ -67,7 +67,8 @@ class ProgressionService(
         levelId: Int = 1,
         starsEarned: Int = -1,
         won: Boolean = false,
-        levelCompleted: Boolean = false
+        levelCompleted: Boolean = false,
+        round: RoundCredit? = null
     ): RewardResult {
         val prevBest = getBestScore(gameId)
         val isNewBest = if (scoreType == ScoreType.TIME || scoreType == ScoreType.MOVES)
@@ -76,14 +77,18 @@ class ProgressionService(
         val resolvedStars = if (starsEarned >= 0) starsEarned.coerceIn(0, 3)
         else RewardCalculator.inferStars(scoreType, score, lvlDef, won)
 
-        val reward = RewardCalculator.calculate(
+        val winning = won || (scoreType == ScoreType.WINS && score > 0)
+        val first = round?.played != true
+        val firstWin = winning && round?.won != true
+        val total = RewardCalculator.calculate(
             scoreType = scoreType,
             score = score,
             starsEarned = resolvedStars,
-            won = won || (scoreType == ScoreType.WINS && score > 0),
+            won = winning,
             levelCompleted = levelCompleted || resolvedStars > 0,
-            isNewBest = isNewBest
+            isNewBest = isNewBest || round?.best == true
         )
+        val reward = round?.settle(total, winning, isNewBest) ?: total
 
         val prevStars = getStars(gameId, levelId)
         val deltaStars = (reward.stars - prevStars).coerceAtLeast(0)
@@ -91,9 +96,11 @@ class ProgressionService(
             if (isNewBest) putInt("best_$gameId", score)
             putInt("xp", getXp() + reward.xp)
             putInt("coins", getCoins() + reward.coins)
-            putInt("played", getGamesPlayed() + 1)
-            putInt("played_$gameId", prefs.getInt("played_$gameId", 0) + 1)
-            if (won || (scoreType == ScoreType.WINS && score > 0)) {
+            if (first) {
+                putInt("played", getGamesPlayed() + 1)
+                putInt("played_$gameId", prefs.getInt("played_$gameId", 0) + 1)
+            }
+            if (firstWin) {
                 putInt("wins_$gameId", prefs.getInt("wins_$gameId", 0) + 1)
             }
             if (deltaStars > 0) {

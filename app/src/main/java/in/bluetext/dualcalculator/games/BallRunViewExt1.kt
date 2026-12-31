@@ -147,6 +147,7 @@ internal fun BallRunView.resetWorld() {
 }
 
 internal fun BallRunView.startGame() {
+    gameContext?.round?.reset()
     resetWorld()
     state = GameState.PLAYING
     playSfx(ToneGenerator.TONE_PROP_ACK, 80)
@@ -183,7 +184,7 @@ internal fun BallRunView.endGame(reason: String, levelWon: Boolean = false) {
     val lvl = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)
     val stars = lvl?.starsForScore(finalScore) ?: when { finalScore >= 250 -> 3; finalScore >= 120 -> 2; finalScore >= 50 -> 1; else -> 0 }
     val prog = gameContext?.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService
-    val reward = prog?.recordResultWithReward(gameKey, finalScore, `in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, currentLevelId, stars, levelWon || stars > 0, levelWon || stars > 0)
+    val reward = prog?.recordResultWithReward(gameKey, finalScore, `in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, currentLevelId, stars, levelWon || stars > 0, levelWon || stars > 0, gameContext?.round)
         ?: run { onScore(gameKey, finalScore); `in`.bluetext.dualcalculator.games.core.RewardCalculator.calculate(`in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, finalScore, stars, levelWon, levelWon, isNewBest) }
     onEndCallback?.invoke(
         `in`.bluetext.dualcalculator.games.core.EndSummary(

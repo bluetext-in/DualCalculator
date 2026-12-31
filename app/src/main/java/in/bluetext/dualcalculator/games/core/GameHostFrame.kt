@@ -25,7 +25,10 @@ class GameHostFrame(
     }
 
     fun showOverlay(overlay: View) {
+        delegateSession.pause()
         clearOverlay()
+        overlay.isClickable = true
+        contentView.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
         activeOverlay = overlay
         addView(overlay)
     }
@@ -33,13 +36,14 @@ class GameHostFrame(
     fun clearOverlay() {
         activeOverlay?.let { removeView(it) }
         activeOverlay = null
+        contentView.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_AUTO
     }
 
     fun hasOverlay(): Boolean = activeOverlay != null
 
-    override fun start() = delegateSession.start()
+    override fun start() { if (!hasOverlay()) delegateSession.start() }
     override fun pause() = delegateSession.pause()
-    override fun resume() = delegateSession.resume()
+    override fun resume() { if (!hasOverlay()) delegateSession.resume() }
     override fun restart() { clearOverlay(); delegateSession.restart() }
     override fun dispose() { clearOverlay(); delegateSession.dispose() }
     override fun saveState(): String = delegateSession.saveState()

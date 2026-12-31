@@ -140,12 +140,12 @@ class FlappySkyView(
                 lastFrameNanos = now
                 update(dt)
                 invalidate()
-                postOnAnimation(this)
+                if (isRunning) postOnAnimation(this)
             }
         }
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
-            startLoop()
+            if (onEndCallback == null) startLoop()
         }
         override fun onDetachedFromWindow() {
             super.onDetachedFromWindow()

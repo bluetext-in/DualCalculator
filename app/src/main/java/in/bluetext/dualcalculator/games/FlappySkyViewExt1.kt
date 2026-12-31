@@ -43,6 +43,7 @@ internal fun FlappySkyView.flappycanvasview_resetWorld(view: FlappyCanvasView) =
 }
 
 internal fun FlappySkyView.flappycanvasview_startGame(view: FlappyCanvasView) = with(view) {
+    gameContext?.round?.reset()
     resetWorld()
     val lvl = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)
     val speedMult = lvl?.params?.get("speed") ?: 1f
@@ -50,6 +51,7 @@ internal fun FlappySkyView.flappycanvasview_startGame(view: FlappyCanvasView) = 
     FlappyWorlds.applyTheme(this, FlappyWorlds.forLevel(currentLevelId))
     appliedWorldId = currentLevelId
     state = GameState.PLAYING
+    startLoop()
     birdVelocity = flapImpulse
     spawnPipe(1080f + pipeWidth * 0.5f)
     gameContext?.audio?.playSfx("jump") ?: playTone(ToneGenerator.TONE_PROP_BEEP, 55)

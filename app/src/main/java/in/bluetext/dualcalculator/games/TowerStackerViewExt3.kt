@@ -31,7 +31,7 @@ internal fun TowerStackerView.stackercanvas_onSizeChangedImpl(view: StackerCanva
             resetGame()
             initialized = true
         }
-        startLoop()
+        if (onEndCallback == null) startLoop()
     }
 }
 

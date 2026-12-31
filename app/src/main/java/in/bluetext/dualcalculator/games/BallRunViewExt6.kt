@@ -31,7 +31,7 @@ internal fun BallRunView.gamecanvasview_onDrawImpl(view: GameCanvasView, canvas:
     val now = SystemClock.uptimeMillis()
     val dt = if (lastFrameMs == 0L) 0.016f else (now - lastFrameMs) / 1000f
     lastFrameMs = now
-    update(dt)
+    if (!pausedByHost) update(dt)
 
     val palette = zones[zoneIndex]
     ensureShaders(palette)

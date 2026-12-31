@@ -103,6 +103,7 @@ internal fun FallingBlocksView.makeControlButton(label: String, bgHex: String, o
 }
 
 internal fun FallingBlocksView.restartGame() {
+    gameContext?.round?.reset()
     handler.removeCallbacksAndMessages(null)
     for (r in 0 until FallingBlocksViewConsts.ROWS) {
         for (c in 0 until FallingBlocksViewConsts.COLS) {

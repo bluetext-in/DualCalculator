@@ -80,6 +80,7 @@ internal fun TowerStackerView.stackercanvas_stopLoop(view: StackerCanvas) = with
 }
 
 internal fun TowerStackerView.stackercanvas_resetGame(view: StackerCanvas) = with(view) {
+    gameContext?.round?.reset()
     blocks.clear(); slices.clear(); popRings.clear(); juice.clear()
     score = 0; combo = 0; isGameOver = false; cameraY = 0f; targetCameraY = 0f
     feedbackText = ""; feedbackAlpha = 0f; updateScoreText()

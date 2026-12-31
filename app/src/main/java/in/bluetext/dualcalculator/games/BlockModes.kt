@@ -57,6 +57,7 @@ internal fun FallingBlocksView.tickMode() {
 }
 
 internal fun FallingBlocksView.finishMode(completed: Boolean) {
+    if (gameOver) return
     gameOver = true
     pauseGame()
     val improved = score > bestScore
@@ -68,7 +69,7 @@ internal fun FallingBlocksView.finishMode(completed: Boolean) {
         else -> def.starsForScore(linesCleared)
     }
     val reward = (gameContext?.progression as? ProgressionService)?.recordResultWithReward(
-        gameKey, score, ScoreType.POINTS, mode, stars, completed, completed)
+        gameKey, score, ScoreType.POINTS, mode, stars, completed, completed, gameContext?.round)
     if (reward == null) onScore(gameKey, score)
     onEndCallback?.invoke(EndSummary(if (completed) "COMPLETE" else "GAME OVER", "Score",
         score, bestScore, improved, stars, reward?.coins ?: 0, reward?.xp ?: 0))

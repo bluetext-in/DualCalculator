@@ -75,8 +75,8 @@ class Merge2048View(
         for (r in 0 until side) for (c in 0 until side) if (popScale[r][c] > 1f) return true
         return false
     }
-
     fun resetBoard() {
+        gameContext?.round?.reset()
         grid.size = level.params.getValue("size").toInt()
         goalTile = level.target
         heading = level.name
@@ -134,7 +134,7 @@ class Merge2048View(
                 pause()
                 val stars = level.starsForScore(grid.highest)
                 val progress = gameContext?.progression as? ProgressionService
-                val reward = progress?.recordResultWithReward(gameKey, score, ScoreType.POINTS, levelId, stars, wonGoal, wonGoal)
+                val reward = progress?.recordResultWithReward(gameKey, score, ScoreType.POINTS, levelId, stars, wonGoal, wonGoal, gameContext?.round)
                 if (progress == null) onScore(gameKey, score)
                 onEndCallback?.invoke(EndSummary(if (wonGoal) "YOU WIN!" else "NO MOVES", "Score", score,
                     bestScore, score >= bestScore && score > 0, stars, reward?.coins ?: 0, reward?.xp ?: 0))

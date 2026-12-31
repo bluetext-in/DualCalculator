@@ -5,6 +5,7 @@ import `in`.bluetext.dualcalculator.games.core.AchievementRegistry
 import `in`.bluetext.dualcalculator.games.core.DailyService
 import `in`.bluetext.dualcalculator.games.core.ProgressionService
 import `in`.bluetext.dualcalculator.games.core.RewardCalculator
+import `in`.bluetext.dualcalculator.games.core.RoundCredit
 import `in`.bluetext.dualcalculator.games.core.ScoreType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -15,6 +16,25 @@ import org.junit.Test
  * Unit tests covering Batch 3 requirements: reward calculation, migration safety, and daily seeding.
  */
 class ProgressionTest {
+    @Test fun continuedRunPaysOnlyTheImprovementAndRetryCountsSeparately() {
+        val service = ProgressionService(prefs = InMemoryPrefs(mutableMapOf()))
+        val round = RoundCredit()
+        fun result(score: Int, stars: Int) = service.recordResultWithReward(
+            "flappy", score, starsEarned = stars, won = stars > 0, round = round)
+        val first = result(1, 0)
+        val extra = result(16, 3)
+        assertEquals(0, result(16, 3).coins)
+        assertEquals(0, result(16, 3).xp)
+        val expected = RewardCalculator.calculate(ScoreType.POINTS, 16, 3, true, true, true)
+        assertEquals(expected.coins, first.coins + extra.coins)
+        assertEquals(expected.xp, service.getXp())
+        assertEquals(1, service.getGameStats("flappy").wins)
+        assertEquals(1, service.getGamesPlayed())
+        round.reset()
+        result(16, 3)
+        assertEquals(2, service.getGamesPlayed())
+    }
+
     @Test
     fun cleanHardBoardWinCreditsAllSimultaneousAchievementsOnce() {
         val prefs = InMemoryPrefs(mutableMapOf("coins" to 7))

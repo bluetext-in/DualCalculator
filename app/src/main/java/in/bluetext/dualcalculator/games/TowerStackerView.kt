@@ -160,13 +160,13 @@ class TowerStackerView(
                 lastFrameNanos = now
                 update(dt)
                 invalidate()
-                postOnAnimation(this)
+                if (running) postOnAnimation(this)
             }
         }
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { super.onSizeChanged(w, h, oldw, oldh); this@TowerStackerView.stackercanvas_onSizeChangedImpl(this, w, h, oldw, oldh) }
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
-            if (initialized) startLoop()
+            if (initialized && onEndCallback == null) startLoop()
         }
         internal fun startLoop() = this@TowerStackerView.stackercanvas_startLoop(this)
         internal fun stopLoop() = this@TowerStackerView.stackercanvas_stopLoop(this)

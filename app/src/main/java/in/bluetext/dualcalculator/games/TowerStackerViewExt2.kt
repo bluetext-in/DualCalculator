@@ -75,7 +75,7 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
         val lvl = LevelRegistry.getLevel(gameKey, currentLevelId)
         val stars = lvl?.starsForScore(floors) ?: when { floors >= 20 -> 3; floors >= 10 -> 2; floors >= 5 -> 1; else -> 0 }
         val prog = gameContext?.progression as? ProgressionService
-        val reward = prog?.recordResultWithReward(gameKey, score, ScoreType.POINTS, currentLevelId, stars, stars > 0, stars > 0)
+        val reward = prog?.recordResultWithReward(gameKey, score, ScoreType.POINTS, currentLevelId, stars, stars > 0, stars > 0, gameContext?.round)
             ?: run { onScore(gameKey, score); RewardCalculator.calculate(ScoreType.POINTS, score, stars, stars > 0, stars > 0, isNewBest) }
         onEndCallback?.invoke(EndSummary("GAME OVER", "Score", score, bestScore, isNewBest && score > 0, reward.stars, reward.coins, reward.xp, reward.stars >= 1 && currentLevelId < 5))
         return@with
