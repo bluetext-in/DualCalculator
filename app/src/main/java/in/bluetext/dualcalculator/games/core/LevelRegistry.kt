@@ -74,6 +74,16 @@ object LevelRegistry {
         register("pong", listOf("Pip", "Echo", "Flux", "Nova", "Dash", "Volt", "Luna", "Orbit", "Jet", "Zenith")
             .mapIndexed { i, name -> LevelDef(i + 1, name, target = 7, star1 = 1, star2 = 3, star3 = 5) })
         register("bubble", BubbleStages.levels())
+        register("pianotiles", listOf(LevelDef(1, "Ode to Joy"), LevelDef(2, "Für Elise"),
+            LevelDef(3, "Twinkle Twinkle"), LevelDef(4, "Endless", target = 15, star1 = 15, star2 = 40, star3 = 80)))
+        register("whackmole", (1..15).map {
+            val goal = 60 + it * 20
+            LevelDef(it, "$goal points", target = goal, star1 = goal, star2 = goal + 80, star3 = goal + 160)
+        })
+        register("chattycat", listOf("Easy", "Normal", "Hard").mapIndexed { index, name ->
+            val goal = 20 + index * 15
+            LevelDef(index + 1, "$name · $goal fish points", target = goal, star1 = goal, star2 = goal + 15, star3 = goal + 30)
+        })
         register("alienwave", (1..10).map { id ->
             LevelDef(id, "Waves ${id * 5 - 4}-${id * 5}", target = id * 5, star1 = 1, star2 = 2, star3 = 3)
         })

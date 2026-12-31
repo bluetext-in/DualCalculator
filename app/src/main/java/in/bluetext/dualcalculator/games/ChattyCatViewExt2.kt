@@ -34,7 +34,9 @@ internal fun ChattyCatView.endFishGame() {
     energy = (energy - 10).coerceAtLeast(0)
     moodText = "Caught $fishScore coins!"
     fishBtn.text = "Catch Fish (60s)"
-    onScore(gameKey, coins)
+    val won = fishScore >= session.level.target
+    if (won && session.level.id == 3) session.event("cat_hard")
+    session.finish(fishScore, won)
     saveState()
     updateHud()
 }
@@ -57,7 +59,7 @@ internal fun ChattyCatView.updateFishGame(dt: Float) {
             FallingItem(
                 x = 50f + Random.nextFloat() * 500f,
                 y = -20f,
-                speed = 180f + Random.nextFloat() * 140f,
+                speed = 140f + 60f * session.level.id + Random.nextFloat() * 140f,
                 kind = kind
             )
         )
@@ -69,15 +71,18 @@ internal fun ChattyCatView.updateFishGame(dt: Float) {
         val item = it.next()
         item.y += item.speed * dt
         if (item.y in 495f..545f && kotlin.math.abs(item.x - basketX) < 58f) {
+            streak = if (item.kind == 2) 0 else streak + 1
+            if (streak == 5) session.event("cat_combo")
+            val bonus = streak >= 5
             when (item.kind) {
                 0 -> {
-                    fishScore += 2
-                    spawnParticles(item.x, item.y, "+2", Color.parseColor("#2196F3"), 1)
+                    fishScore += if (bonus) 4 else 2
+                    spawnParticles(item.x, item.y, if (bonus) "+4" else "+2", 0xFF2196F3.toInt(), 1)
                     playTone(ToneGenerator.TONE_PROP_ACK, 55)
                 }
                 1 -> {
-                    fishScore += 5
-                    spawnParticles(item.x, item.y, "+5", Color.parseColor("#FFC107"), 1)
+                    fishScore += if (bonus) 10 else 5
+                    spawnParticles(item.x, item.y, if (bonus) "+10" else "+5", 0xFFFFC107.toInt(), 1)
                     playTone(ToneGenerator.TONE_PROP_BEEP2, 90)
                 }
                 else -> {
@@ -88,10 +93,11 @@ internal fun ChattyCatView.updateFishGame(dt: Float) {
             }
             it.remove()
         } else if (item.y > 630f) {
+            if (item.kind != 2) streak = 0
             it.remove()
         }
     }
-    statusView.text = "Fish: ${fishTimeLeft.toInt()}s | Score: $fishScore"
+    statusView.text = "${fishTimeLeft.toInt()}s | $fishScore / ${session.level.target} | Streak $streak"
 }
 
 internal fun ChattyCatView.spawnParticles(x: Float, y: Float, symbol: String, color: Int, count: Int) {
@@ -132,20 +138,14 @@ internal fun ChattyCatView.saveState() {
 }
 
 internal fun ChattyCatView.playTone(tone: Int, durationMs: Int) {
-    if (!isSoundOn()) return
-    try {
-        toneGen?.startTone(tone, durationMs)
-    } catch (_: Throwable) {
-    }
+    ctx.audio.playMaterial(if (tone == ToneGenerator.TONE_SUP_ERROR) "wood" else "water")
+    ctx.haptics.light()
 }
 
 internal fun ChattyCatView.petcanvasview_onTouchEvent(view: PetCanvasView, event: MotionEvent): Boolean = with(view) {
     if (width <= 0 || height <= 0) return@with false
-    val scale = minOf(width / 600f, height / 600f)
-    val ox = (width - 600f * scale) / 2f
-    val oy = (height - 600f * scale) / 2f
-    val lx = (event.x - ox) / scale
-    val ly = (event.y - oy) / scale
+    val lx = viewport.screenToLogicalX(event.x)
+    val ly = viewport.screenToLogicalY(event.y)
 
     if (playingFishGame) {
         if (event.action == MotionEvent.ACTION_DOWN || event.action == MotionEvent.ACTION_MOVE) {
@@ -157,6 +157,7 @@ internal fun ChattyCatView.petcanvasview_onTouchEvent(view: PetCanvasView, event
     if (event.action == MotionEvent.ACTION_DOWN && lx in 170f..430f && ly in 190f..510f) {
         sleeping = false
         purrTimer = 2.0f
+        session.event("cat_pet")
         funLevel = (funLevel + 6).coerceAtMost(100)
         spawnParticles(lx, ly - 20f, "❤", Color.parseColor("#E91E63"), 4)
         moodText = "Pip: Meow! ♥"

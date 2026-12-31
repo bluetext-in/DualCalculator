@@ -129,6 +129,12 @@ internal fun ChattyCatView.buildUi() {
     }
     btnRow2.addView(sleepBtn)
     btnRow2.addView(fishBtn)
+    btnRow2.addView(makeActionBtn("Style") {
+        style = (style + 1) % 4
+        prefs.edit().putInt("style", style).apply()
+        petCanvas.invalidate()
+    })
+    btnRow2.addView(makeActionBtn("Pause") { session.pauseCard() })
     addView(btnRow2)
 }
 
@@ -177,6 +183,7 @@ internal fun ChattyCatView.startFishGame() {
     sleeping = false
     fishTimeLeft = 60f
     fishScore = 0
+    streak = 0
     basketX = 300f
     fishSpawnTimer = 0.2f
     fallingItems.clear()

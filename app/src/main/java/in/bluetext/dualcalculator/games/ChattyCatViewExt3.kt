@@ -173,6 +173,14 @@ internal fun ChattyCatView.petcanvasview_drawPip(view: PetCanvasView, canvas: Ca
     canvas.drawLine(348f, headY + 22f, 388f, headY + 22f, paint)
     paint.style = Paint.Style.FILL
 
+    if (style != 0) {
+        paint.color = when (style) { 1 -> 0xFF00695C.toInt(); 2 -> 0xFF6A1B9A.toInt(); else -> 0xFFB71C1C.toInt() }
+        canvas.drawRoundRect(250f, headY + 74f, 350f, headY + 85f, 5f, 5f, paint)
+        canvas.drawRoundRect(237f, headY - 79f, 363f, headY - 67f, 6f, 6f, paint)
+        canvas.drawRoundRect(258f, headY - 94f - style * 8f, 342f, headY - 75f, 10f, 10f, paint)
+        paint.color = Color.YELLOW
+        canvas.drawCircle(300f, headY + 86f, 9f, paint)
+    }
     // Purr indicator
     if (purrTimer > 0f && !sleeping) {
         paint.color = Color.parseColor("#D81B60")

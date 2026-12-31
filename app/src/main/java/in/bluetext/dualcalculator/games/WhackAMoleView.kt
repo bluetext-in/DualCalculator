@@ -50,12 +50,16 @@ enum class MoleKind {
 @SuppressLint("ViewConstructor")
 class WhackAMoleView(
     context: Context,
-    internal val gameKey: String = "whack_mole",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
 ) : LinearLayout(context), PausableGame {
+    internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Hit gold for extra points. Avoid bombs and keep your combo.", { startGame() }, ::pauseGame, ::resumeGame)
+    internal val juice = ctx.juice as `in`.bluetext.dualcalculator.games.core.GameJuice
+    internal var hammerX = 0f
+    internal var hammerY = 0f
+    internal var swing = 0f
+    internal val viewport = `in`.bluetext.dualcalculator.games.core.GameViewport(1f, 1f)
     internal val handler = Handler(Looper.getMainLooper())
-    internal var toneGenerator: ToneGenerator? = null
     internal var score = 0
     internal var combo = 0
     internal var timeLeftMs = WhackAMoleViewConsts.GAME_DURATION_MS
@@ -78,6 +82,8 @@ class WhackAMoleView(
             lastTickMs = now
 
             updateGame(dt)
+            juice.update(dt * 0.001f)
+            swing = (swing - dt * 0.005f).coerceAtLeast(0f)
             boardView.invalidate()
 
             if (isRunning) {
@@ -100,12 +106,6 @@ class WhackAMoleView(
         super.onDetachedFromWindow()
         isRunning = false
         handler.removeCallbacksAndMessages(null)
-        try {
-            toneGenerator?.release()
-        } catch (_: RuntimeException) {
-            // Ignore release errors.
-        }
-        toneGenerator = null
     }
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     internal inner class MoleBoardView(context: Context) : View(context) {

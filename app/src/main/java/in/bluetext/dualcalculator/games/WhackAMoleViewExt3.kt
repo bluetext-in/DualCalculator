@@ -26,7 +26,8 @@ internal fun WhackAMoleView.moleboardview_onDrawImpl(view: MoleBoardView, canvas
     val h = height.toFloat()
     if (w <= 0f || h <= 0f) return@with
 
-    val boardSize = min(w, h)
+    if (viewport.viewWidth != w || viewport.viewHeight != h) viewport.updateSize(width, height)
+    val boardSize = viewport.scale
     val left = (w - boardSize) / 2f
     val top = (h - boardSize) / 2f
     val cellSize = boardSize / 3f
@@ -54,6 +55,8 @@ internal fun WhackAMoleView.moleboardview_onDrawImpl(view: MoleBoardView, canvas
                 moleRect.set(cx - mw, mTop, cx + mw, cy + ry * 0.25f)
 
                 canvas.save()
+                val stretch = 0.16f * kotlin.math.sin(slot.progress * 3.14159f)
+                canvas.scale(1f - stretch, 1f + stretch, cx, cy)
                 canvas.clipRect(cx - cellSize * 0.4f, top + row * cellSize, cx + cellSize * 0.4f, cy + ry * 0.35f)
                 when (slot.kind) {
                     MoleKind.BROWN -> {
@@ -77,7 +80,19 @@ internal fun WhackAMoleView.moleboardview_onDrawImpl(view: MoleBoardView, canvas
         }
     }
 
-    for (popup in popups) {
+    juice.draw(canvas, w, h)
+    if (swing > 0f) {
+        canvas.save()
+        canvas.translate(hammerX, hammerY)
+        canvas.rotate(-60f * kotlin.math.abs(swing * 2f - 1f), cellSize * 0.32f, cellSize * 0.32f)
+        canvas.rotate(-40f)
+        val unit = cellSize * 0.1f
+        canvas.drawRect(-unit * 0.3f, 0f, unit * 0.3f, unit * 5f, brownMolePaint)
+        canvas.drawRect(-unit * 1.8f, -unit, unit * 1.8f, unit, bombPaint)
+        canvas.restore()
+    }
+    for (i in popups.indices) {
+        val popup = popups[i]
         val frac = (popup.ageMs.toFloat() / popup.maxAgeMs.toFloat()).coerceIn(0f, 1f)
         popupPaint.color = popup.color
         popupPaint.alpha = ((1f - frac) * 255f).toInt()

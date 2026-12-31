@@ -31,12 +31,6 @@ internal fun WhackAMoleView.initView() {
     val pad = dp(12)
     setPadding(pad, pad, pad, pad)
 
-    toneGenerator = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-    } catch (_: RuntimeException) {
-        null
-    }
-
     val hudRow = LinearLayout(context).apply {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
@@ -62,17 +56,16 @@ internal fun WhackAMoleView.initView() {
     addView(boardView)
 
     restartButton = Button(context).apply {
-        text = "Restart"
+        text = "Pause"
         setTextColor(Color.WHITE)
         setBackgroundColor(Color.parseColor("#16A34A"))
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
             topMargin = dp(10)
         }
-        setOnClickListener { startGame() }
+        setOnClickListener { session.pauseCard() }
     }
     addView(restartButton)
 
-    startGame()
 }
 
 internal fun WhackAMoleView.createHudLabel(initial: String, colorHex: String): TextView {
@@ -85,6 +78,8 @@ internal fun WhackAMoleView.createHudLabel(initial: String, colorHex: String): T
 }
 
 internal fun WhackAMoleView.startGame() {
+    juice.clear()
+    swing = 0f
     handler.removeCallbacks(tickRunnable)
     score = 0
     combo = 0
@@ -120,7 +115,7 @@ internal fun WhackAMoleView.updateGame(dt: Long) {
         val progressFactor = 1f - (timeLeftMs.toFloat() / WhackAMoleViewConsts.GAME_DURATION_MS.toFloat())
         val minDelay = (380L - (progressFactor * 140L).toLong()).coerceAtLeast(220L)
         val maxDelay = (820L - (progressFactor * 300L).toLong()).coerceAtLeast(420L)
-        spawnCooldownMs = Random.nextLong(minDelay, maxDelay)
+        spawnCooldownMs = Random.nextLong(minDelay, maxDelay) * (101 - session.level.id * 2) / 100
     }
 
     for (slot in slots) {

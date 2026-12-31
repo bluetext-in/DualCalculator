@@ -27,9 +27,7 @@ import `in`.bluetext.dualcalculator.games.core.PausableGame
 
 class ChattyCatView(
     context: Context,
-    internal val gameKey: String = "chatty_cat",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
 ) : LinearLayout(context), PausableGame {
     data class FloatingParticle(
         var x: Float,
@@ -46,8 +44,14 @@ class ChattyCatView(
         val kind: Int // 0 = fish, 1 = gold fish, 2 = boot
     )
     internal val prefs = context.getSharedPreferences("dc_cat_prefs", Context.MODE_PRIVATE)
+    internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Care for Pip, then catch fish. A streak of five doubles points.",
+        { if (fishTimeLeft <= 0f || playingFishGame) startFishGame() }, ::pauseGame, ::resumeGame)
+    internal var style = prefs.getInt("style", 0)
+    internal var streak = 0
+    internal val viewport = `in`.bluetext.dualcalculator.games.core.GameViewport(600f, 600f)
     internal val handler = Handler(Looper.getMainLooper())
-    internal var toneGen: ToneGenerator? = null
+    internal var active = false
     internal var food = prefs.getInt("food", 80)
     internal var clean = prefs.getInt("clean", 80)
     internal var funLevel = prefs.getInt("fun", 80)
@@ -128,7 +132,7 @@ class ChattyCatView(
             }
 
             petCanvas.invalidate()
-            handler.postDelayed(this, 33L)
+            if (active) handler.postDelayed(this, 33L)
         }
     }
     init {
@@ -136,20 +140,18 @@ class ChattyCatView(
         setBackgroundColor(Color.parseColor("#FFF8EE"))
         setPadding(dp(12), dp(12), dp(12), dp(12))
 
-        try { toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 60) } catch (_: Throwable) { toneGen = null }
         buildUi(); updateHud()
     }
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    override fun onAttachedToWindow() { super.onAttachedToWindow(); handler.post(frameRunnable); handler.postDelayed(decayRunnable, 6000L) }
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow(); pauseGame()
-        try { toneGen?.release() } catch (_: Throwable) {}
-        toneGen = null
     }
     override fun pauseGame() {
+        active = false
         handler.removeCallbacksAndMessages(null)
     }
     override fun resumeGame() {
+        active = true
         handler.removeCallbacksAndMessages(null)
         handler.post(frameRunnable)
         handler.postDelayed(decayRunnable, 6000L)
@@ -163,13 +165,9 @@ class ChattyCatView(
             super.onDraw(canvas)
             if (width <= 0 || height <= 0) return
 
-            val scale = minOf(width / 600f, height / 600f)
-            val ox = (width - 600f * scale) / 2f
-            val oy = (height - 600f * scale) / 2f
-
-            canvas.save()
-            canvas.translate(ox, oy)
-            canvas.scale(scale, scale)
+            if (viewport.viewWidth != width.toFloat() || viewport.viewHeight != height.toFloat())
+                viewport.updateSize(width, height)
+            viewport.beginFrame(canvas, 0xFFFFF8EE.toInt(), 0xFFFFF8EE.toInt())
 
             drawRoom(canvas)
             if (playingFishGame) {
@@ -179,7 +177,7 @@ class ChattyCatView(
             }
             drawParticles(canvas)
 
-            canvas.restore()
+            viewport.endFrame(canvas)
         }
         internal fun drawRoom(canvas: Canvas) = this@ChattyCatView.petcanvasview_drawRoom(this, canvas)
         internal fun drawPip(canvas: Canvas) = this@ChattyCatView.petcanvasview_drawPip(this, canvas)

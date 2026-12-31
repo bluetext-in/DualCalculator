@@ -3,7 +3,7 @@
 Running list of items deferred to their target batches. Updated after every batch.
 
 ## Batch 5 (Arcade)
-- 5C: Piano Tiles (public-domain melodies only), Whack-A-Mole, Chatty Cat.
+- Follow-up: rewarded Bubble hint and remaining frame allocation cleanup in the arcade games.
 
 ## Batch 6 (Puzzle & Sort)
 - Falling Blocks: real `LevelDef` packs & stars (marathon, sprint 40 lines, ultra 2 min), Hold, next-3 preview, 7-bag randomiser.
@@ -20,6 +20,7 @@ Running list of items deferred to their target batches. Updated after every batc
 - Enable & upgrade Brick Breaker, Asteroids Field, Arrow Duel, Snake, Swat, and Memory in `GamesCatalog.kt` (33 total games).
 
 ## Decisions
+- Piano uses public-domain melody excerpts with two miss retries. Mole targets increase every level. Cat styles are free and saved locally.
 - Bubble Shooter: 30 column layouts then 30 generated boards. Win by clearing or hitting the score goal; stars use shots remaining.
 - Alien Wave: five waves per stage, stars for surviving lives. Every eighth kill rotates the power-up.
 - Pong: AI wins unlock the next rival. Margins 1/3/5 earn 1/2/3 stars; local matches do not advance the ladder.
@@ -27,6 +28,9 @@ Running list of items deferred to their target batches. Updated after every batc
 - 5A: reserve short gestures for lane swipes; longer drags steer continuously. Use the metal sample for steel. Keep the existing non-test main banner ID.
 
 ## Pending device checks
+- Piano Tiles: listen to all three melodies, check holds, two miss replays, endless and pause.
+- Whack-A-Mole: compare levels 1 and 15, combo, gold, bombs, hammer impact and timer.
+- Chatty Cat: pet reactions, needs, hat/collar persistence, all three fishing speeds, streak and pause.
 - Bubble Shooter: levels 1/30/31/60, wall guide, swap, bomb, rainbow, cascade sounds, falling groups and shot limits.
 - Alien Wave: wave banners, boss health and hit-stop, spread, rapid fire, shield, stars, pause and stage transitions.
 - Pong: check cards, saved unlocks, Hard/Zenith/rally achievements, margin stars, audio, haptics, spin, flashes, two touches and landscape insets.

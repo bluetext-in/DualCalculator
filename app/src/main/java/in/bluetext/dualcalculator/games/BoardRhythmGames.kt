@@ -79,45 +79,6 @@ internal class GomokuView(ctx: Context, val gameKey: String, val onScore: (Strin
     }
 }
 
-internal class PianoTilesView(ctx: Context, val gameKey: String, val onScore: (String, Int) -> Unit) : View(ctx), PausableGame {
-    private var paused = false
-    override fun pauseGame() { paused = true }
-    override fun resumeGame() { paused = false; invalidate() }
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private data class Tile(val lane: Int, var y: Float, var hit: Boolean = false)
-    private val tiles = mutableListOf<Tile>()
-    private var score = 0; private var alive = true; private var speed = 10f; private val tileH = 220f
-
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (e.actionMasked != MotionEvent.ACTION_DOWN) return true
-        if (!alive) { tiles.clear(); score = 0; speed = 10f; alive = true; invalidate(); return true }
-        val lane = (e.x / (width / 4f)).toInt().coerceIn(0, 3)
-        val target = tiles.firstOrNull { !it.hit && it.lane == lane && e.y in it.y..(it.y + tileH + 40f) }
-        if (target != null) { target.hit = true; score++; speed = 10f + (score / 10f); playSoundEffect(SoundEffectConstants.CLICK) }
-        else { alive = false; onScore(gameKey, score) }
-        return true
-    }
-
-    override fun onDraw(c: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat(); if (w <= 0f) return
-        c.drawColor(0xFF0F172A.toInt()); val lw = w / 4f
-        p.color = 0xFF1E293B.toInt(); p.strokeWidth = 3f
-        for (i in 1..3) c.drawLine(lw * i, 0f, lw * i, h, p)
-        if (alive) {
-            if (tiles.isEmpty() || tiles.last().y > 0f) tiles.add(Tile(Random.nextInt(4), -tileH))
-            val it = tiles.iterator()
-            while (it.hasNext()) {
-                val t = it.next(); t.y += speed
-                if (!t.hit && t.y > h) { alive = false; onScore(gameKey, score) }
-                if (t.y > h + tileH) it.remove()
-            }
-        }
-        for (t in tiles) { p.color = if (t.hit) 0xFF334155.toInt() else 0xFF000000.toInt(); c.drawRect(t.lane * lw + 4f, t.y, (t.lane + 1) * lw - 4f, t.y + tileH, p) }
-        drawClassicHud(c, p, w, h, score, alive)
-        if (alive && !paused) postInvalidateOnAnimation()
-    }
-}
-
 internal class WaterSortView(ctx: Context, val gameKey: String, val onScore: (String, Int) -> Unit) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val palette = intArrayOf(0xFFEF4444.toInt(), 0xFF3B82F6.toInt(), 0xFF22C55E.toInt(), 0xFFFBBF24.toInt())

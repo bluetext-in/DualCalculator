@@ -30,6 +30,11 @@ internal fun WhackAMoleView.onSlotTapped(index: Int, tapX: Float, tapY: Float) {
     if (slot.kind == MoleKind.NONE || slot.progress < 0.2f || slot.hit) return
 
     slot.hit = true
+    hammerX = tapX
+    hammerY = tapY
+    swing = 1f
+    juice.burst(tapX, tapY, 0xFF996633.toInt(), 12)
+    if (slot.kind == MoleKind.BOMB) ctx.haptics.heavy() else ctx.haptics.light()
     when (slot.kind) {
         MoleKind.BROWN -> {
             combo++
@@ -40,6 +45,7 @@ internal fun WhackAMoleView.onSlotTapped(index: Int, tapX: Float, tapY: Float) {
             playTone(ToneGenerator.TONE_PROP_BEEP, 70)
         }
         MoleKind.GOLDEN -> {
+            session.event("mole_gold")
             combo++
             val mult = comboMultiplier(combo)
             val pts = 25 * mult
@@ -55,6 +61,7 @@ internal fun WhackAMoleView.onSlotTapped(index: Int, tapX: Float, tapY: Float) {
         }
         MoleKind.NONE -> Unit
     }
+    if (combo == 10) session.event("mole_combo")
     slot.kind = MoleKind.NONE
     slot.progress = 0f
     updateHud()
@@ -71,7 +78,7 @@ internal fun WhackAMoleView.comboMultiplier(currentCombo: Int): Int {
 
 internal fun WhackAMoleView.updateHud() {
     val secondsLeft = ((timeLeftMs + 999L) / 1000L).toInt()
-    scoreTextView.text = "Score: $score"
+    scoreTextView.text = "$score / ${session.level.target}"
     val mult = comboMultiplier(combo)
     comboTextView.text = if (combo > 1) "Combo x$mult ($combo)" else "x1"
     timerTextView.text = "${secondsLeft}s"
@@ -84,16 +91,17 @@ internal fun WhackAMoleView.finishGame() {
     updateHud()
     playTone(ToneGenerator.TONE_PROP_NACK, 180)
     boardView.invalidate()
-    onScore(gameKey, score)
+    val won = score >= session.level.target
+    if (won && session.level.id == 15) session.event("mole_final")
+    session.finish(score, won)
 }
 
 internal fun WhackAMoleView.playTone(toneType: Int, durationMs: Int) {
-    if (!isSoundOn()) return
-    try {
-        toneGenerator?.startTone(toneType, durationMs)
-    } catch (_: RuntimeException) {
-        // Ignore audio errors on devices without tone support.
-    }
+    ctx.audio.playMaterial(when (toneType) {
+        ToneGenerator.TONE_SUP_ERROR -> "explosion"
+        ToneGenerator.TONE_PROP_ACK -> "coin"
+        else -> "wood"
+    })
 }
 
 internal fun WhackAMoleView.moleboardview_drawMoleFace(view: MoleBoardView, canvas: Canvas, cx: Float, y: Float, mw: Float) = with(view) {
