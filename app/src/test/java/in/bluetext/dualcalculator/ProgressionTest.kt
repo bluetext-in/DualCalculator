@@ -16,6 +16,21 @@ import org.junit.Test
  * Unit tests covering Batch 3 requirements: reward calculation, migration safety, and daily seeding.
  */
 class ProgressionTest {
+    @Test fun profileAndDailyMissionsShareOneResultIncludingContinues() {
+        val prefs = InMemoryPrefs(mutableMapOf())
+        val service = ProgressionService(prefs = prefs)
+        val round = RoundCredit()
+        service.recordResultWithReward("flappy", 0, starsEarned = 0, round = round)
+        repeat(2) { service.recordResultWithReward("flappy", 18, starsEarned = 3, won = true, round = round) }
+        val stats = service.getGameStats("flappy")
+        assertEquals(1, stats.played)
+        assertEquals(1, stats.wins)
+        for (mission in DailyService.getMissions(prefs)) {
+            val expected = if (mission.kind == "star") mission.target else 1
+            assertEquals(mission.kind, expected, mission.progress)
+        }
+    }
+
     @Test fun continuedRunPaysOnlyTheImprovementAndRetryCountsSeparately() {
         val service = ProgressionService(prefs = InMemoryPrefs(mutableMapOf()))
         val round = RoundCredit()

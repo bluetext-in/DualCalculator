@@ -133,13 +133,12 @@ class GamesActivity : AppCompatActivity() {
         val def = games.firstOrNull { it.id == key }
         val scoreType = def?.scoreType ?: ScoreType.POINTS
         val prevBest = progressionService.getBestScore(key)
-        val reward = progressionService.recordResultWithReward(
+        progressionService.recordResultWithReward(
             gameId = key,
             score = score,
             scoreType = scoreType,
             won = scoreType == ScoreType.WINS && score > 0
         )
-        DailyService.recordActivity(prefs(), scoreType == ScoreType.WINS && score > 0, reward.stars, score > prevBest)
         notifyNewAchievements()
         audioEngine.playSfx(if (score > prevBest) "win" else "coin")
     }

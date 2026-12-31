@@ -76,14 +76,16 @@ object DailyService {
         won: Boolean,
         starsEarned: Int,
         isNewBest: Boolean,
-        dateKey: String = todayKey()
+        dateKey: String = todayKey(),
+        firstPlay: Boolean = true,
+        editor: SharedPreferences.Editor? = null
     ) {
         val templates = missionTemplatesForDate(dateKey)
-        val edit = prefs.edit()
+        val edit = editor ?: prefs.edit()
         templates.forEachIndexed { idx, (_, target, kind) ->
             val key = "mission_prog_${dateKey}_$idx"
             val inc = when (kind) {
-                "play" -> 1
+                "play" -> if (firstPlay) 1 else 0
                 "win" -> if (won) 1 else 0
                 "star" -> starsEarned.coerceAtLeast(0)
                 "best" -> if (isNewBest) 1 else 0
@@ -94,7 +96,7 @@ object DailyService {
                 edit.putInt(key, (cur + inc).coerceAtMost(target))
             }
         }
-        edit.apply()
+        if (editor == null) edit.apply()
     }
 
     fun claimMission(prefs: SharedPreferences, index: Int, dateKey: String = todayKey()): Pair<Int, Int>? {

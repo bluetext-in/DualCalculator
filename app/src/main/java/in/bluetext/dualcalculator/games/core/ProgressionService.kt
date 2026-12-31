@@ -88,6 +88,8 @@ class ProgressionService(
             levelCompleted = levelCompleted || resolvedStars > 0,
             isNewBest = isNewBest || round?.best == true
         )
+        val earnedStars = (total.stars - (round?.stars ?: 0)).coerceAtLeast(0)
+        val firstBest = isNewBest && round?.best != true
         val reward = round?.settle(total, winning, isNewBest) ?: total
 
         val prevStars = getStars(gameId, levelId)
@@ -107,6 +109,7 @@ class ProgressionService(
                 putInt("stars_${gameId}_$levelId", reward.stars)
                 putInt("total_stars_$gameId", getTotalStars(gameId) + deltaStars)
             }
+            DailyService.recordActivity(prefs, firstWin, earnedStars, firstBest, firstPlay = first, editor = this)
             apply()
         }
         return reward
