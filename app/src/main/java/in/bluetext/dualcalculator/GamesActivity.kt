@@ -8,6 +8,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.addCallback
+import androidx.core.view.WindowCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import `in`.bluetext.dualcalculator.games.GameAudioEngine
@@ -32,12 +34,12 @@ class GamesActivity : AppCompatActivity() {
 
     internal lateinit var root: LinearLayout
     internal lateinit var content: FrameLayout
-    internal lateinit var tvTitle: TextView
+    internal lateinit var header: `in`.bluetext.dualcalculator.games.ui.HudBar
     internal var inGame = false
     internal var activeSession: GameSession? = null
     internal var activeContext: GameContext? = null
     internal var activeGameId: String? = null
-    internal var pauseOverlay: View? = null
+    internal var settingsOverlay: View? = null
     internal var pausedForResume = false
     internal var suppressFocusPause = false
     internal var hubPreferredLandscape = false
@@ -145,8 +147,9 @@ class GamesActivity : AppCompatActivity() {
 
     internal fun notifyNewAchievements() {
         val newly = AchievementRegistry.checkAndUnlock(prefs())
-        newly.forEach { ach ->
-            consoleToast("Unlocked: ${ach.title}  ·  +${ach.rewardCoins} coins")
+        if (newly.isNotEmpty()) {
+            val title = if (newly.size == 1) newly.first().title else "${newly.size} achievements"
+            consoleToast("Unlocked: $title  ·  +${newly.sumOf { it.rewardCoins }} coins")
             audioEngine.playSfx("level")
             activeContext?.haptics?.success()
         }
@@ -154,6 +157,8 @@ class GamesActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window,false)
+        onBackPressedDispatcher.addCallback(this) { navigateBack() }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF090E1A.toInt())
@@ -163,11 +168,12 @@ class GamesActivity : AppCompatActivity() {
                 WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
             )
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            insets
+            WindowInsetsCompat.Builder(insets).setInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout(),
+                androidx.core.graphics.Insets.NONE).build()
         }
-        val d = resources.displayMetrics.density
-        fun dp(v: Int) = (v * d).toInt()
-        root.addView(buildTopBar(::dp))
+        header = `in`.bluetext.dualcalculator.games.ui.HudBar(this)
+        root.addView(header)
         content = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
         }
@@ -182,5 +188,11 @@ class GamesActivity : AppCompatActivity() {
             prefs().edit().putString("last_intro_day", today).apply()
             playBootIntro()
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        root.requestApplyInsets()
+        if (!inGame) showHub()
     }
 }

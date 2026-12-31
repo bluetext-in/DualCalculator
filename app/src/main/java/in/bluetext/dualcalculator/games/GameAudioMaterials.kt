@@ -15,26 +15,36 @@ internal data class MusicTheme(
  */
 internal object GameAudioMaterials {
 
-    const val SFX_CACHE_VERSION = 2
+    const val SFX_CACHE_VERSION = 3
 
     val PRELOAD_KEYS = listOf(
         "click", "coin", "jump", "pop", "hit", "level", "win", "over",
         "wood", "stone", "felt", "glass", "water", "card", "chip", "metal",
-        "laser", "explosion", "bubble", "pencil", "rolling"
+        "laser", "explosion", "bubble", "pencil", "rolling",
+        "move", "place", "merge", "clear", "combo", "reward", "note", "sustain"
     )
 
     fun buildSfx(name: String): ShortArray = when (name) {
+        "move" -> strike(368.0, .07)
+        "place" -> strike(246.0, .13)
+        "merge" -> strike(523.25, .18)
+        "clear" -> GameAudioSynth.concat(strike(659.25,.09),strike(987.77,.24))
+        "combo" -> strike(783.99,.17)
+        "reward" -> GameAudioSynth.concat(strike(880.0,.12),strike(1318.51,.28))
+        "note" -> strike(523.25,.24)
+        "sustain" -> strike(523.25,.56)
         "rolling" -> ShortArray(GameAudioSynth.SAMPLE_RATE) { i ->
             val phase = 2 * Math.PI * i / GameAudioSynth.SAMPLE_RATE
             ((12000 * Math.sin(96 * phase) + 3600 * Math.sin(192 * phase)) *
                 (0.8 + 0.2 * Math.sin(12 * phase))).toInt().toShort()
         }
         "click" -> GameAudioSynth.mix(
-            GameAudioSynth.tone(920.0, 0.032, "square", 0.14),
+            GameAudioSynth.tone(920.0, 0.032, "sine", 0.14),
+            GameAudioSynth.tone(460.0, 0.08, "triangle", 0.08),
             GameAudioSynth.noise(0.015, 0.08, 3.0)
         )
         "coin" -> GameAudioSynth.concat(
-            GameAudioSynth.tone(988.0, 0.055, "square", 0.16),
+            GameAudioSynth.tone(988.0, 0.055, "triangle", 0.16),
             GameAudioSynth.mix(
                 GameAudioSynth.tone(1319.0, 0.16, "triangle", 0.22),
                 GameAudioSynth.tone(2637.0, 0.10, "sine", 0.07)
@@ -90,7 +100,7 @@ internal object GameAudioMaterials {
         )
         "laser" -> GameAudioSynth.mix(
             GameAudioSynth.sweep(1600.0, 260.0, 0.13, "sawtooth", 0.18),
-            GameAudioSynth.sweep(900.0, 180.0, 0.10, "square", 0.08)
+            GameAudioSynth.sweep(900.0, 180.0, 0.10, "sine", 0.08)
         )
         "explosion" -> GameAudioSynth.mix(
             GameAudioSynth.noise(0.32, 0.30, 1.4),
@@ -108,9 +118,9 @@ internal object GameAudioMaterials {
             GameAudioSynth.tone(1046.0, 0.20, "triangle", 0.24)
         )
         "win" -> GameAudioSynth.concat(
-            GameAudioSynth.tone(523.0, 0.09, "square", 0.15),
-            GameAudioSynth.tone(659.0, 0.09, "square", 0.15),
-            GameAudioSynth.tone(784.0, 0.09, "square", 0.15),
+            GameAudioSynth.tone(523.0, 0.09, "triangle", 0.15),
+            GameAudioSynth.tone(659.0, 0.09, "triangle", 0.15),
+            GameAudioSynth.tone(784.0, 0.09, "triangle", 0.15),
             GameAudioSynth.mix(
                 GameAudioSynth.tone(1046.0, 0.30, "triangle", 0.22),
                 GameAudioSynth.tone(1568.0, 0.22, "sine", 0.10)
@@ -124,6 +134,12 @@ internal object GameAudioMaterials {
         )
         else -> GameAudioSynth.tone(660.0, 0.06, "triangle", 0.18)
     }
+
+    private fun strike(hz: Double, duration: Double) = GameAudioSynth.mix(
+        GameAudioSynth.noise(.012,.05,3.0),
+        GameAudioSynth.tone(hz,duration,"triangle",.24),
+        GameAudioSynth.tone(hz*2.002,duration*1.3,"sine",.075)
+    )
 
     fun themeForCategory(category: String, tension: Boolean): MusicTheme {
         val base = when (category) {

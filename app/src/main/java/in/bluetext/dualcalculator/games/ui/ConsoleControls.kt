@@ -3,6 +3,7 @@ package `in`.bluetext.dualcalculator.games.ui
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.StateListDrawable
 import android.text.TextUtils
 import android.view.Gravity
@@ -44,7 +45,14 @@ internal open class ConsoleButton(
         isFocusable = true
         isSelected = primary
         setTextColor(if (primary) T.Night else T.Ink)
-        if (glyph != null) foreground = GlyphLayer(glyph,currentTextColor,ctx.dp(21).toFloat(),iconOnly)
+        if (glyph != null) {
+            val shape = ConsoleIcon.drawable(glyph,currentTextColor)
+            background = LayerDrawable(arrayOf(background,shape)).apply {
+                setLayerSize(1,ctx.dp(22),ctx.dp(22))
+                setLayerGravity(1,if (iconOnly) Gravity.CENTER else Gravity.START or Gravity.CENTER_VERTICAL)
+                if (!iconOnly) setLayerInsetStart(1,ctx.dp(12))
+            }
+        }
         setOnClickListener {
             (ctx as? GamesActivity)?.audioEngine?.playSfx("click")
             click()

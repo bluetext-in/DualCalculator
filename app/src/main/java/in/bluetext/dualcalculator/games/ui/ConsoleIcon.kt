@@ -71,6 +71,14 @@ internal object ConsoleIcon {
         strokeJoin = Paint.Join.ROUND
         strokeCap = Paint.Cap.ROUND
     }
+    fun drawable(icon: Glyph, color: Int): android.graphics.drawable.ShapeDrawable {
+        val path = android.graphics.drawable.shapes.PathShape(paths[icon.ordinal],24f,24f)
+        return android.graphics.drawable.ShapeDrawable(path).apply {
+            paint.set(pen)
+            paint.color = color
+            paint.style = if (icon == Glyph.PLAY || icon == Glyph.PAUSE) Paint.Style.FILL else Paint.Style.STROKE
+        }
+    }
     fun draw(c: Canvas, icon: Glyph, x: Float, y: Float, size: Float, color: Int, filled: Boolean = false) {
         c.save()
         c.translate(x - size/2, y - size/2)
@@ -85,17 +93,4 @@ internal object ConsoleIcon {
 internal class IconView(ctx: Context, private val glyph: Glyph, private val ink: Int) : View(ctx) {
     override fun onDraw(canvas: Canvas) =
         ConsoleIcon.draw(canvas, glyph, width*.5f, height*.5f, minOf(width,height)*.62f, ink)
-}
-
-internal class GlyphLayer(
-    private val icon: Glyph, private val color: Int, private val side: Float, private val centered: Boolean
-) : android.graphics.drawable.Drawable() {
-    override fun draw(canvas: Canvas) {
-        ConsoleIcon.draw(canvas,icon,if (centered) bounds.exactCenterX() else bounds.left + side,
-            bounds.exactCenterY(),side,color)
-    }
-    override fun setAlpha(alpha: Int) = Unit
-    override fun setColorFilter(filter: android.graphics.ColorFilter?) = Unit
-    @Deprecated("Drawable opacity is no longer used")
-    override fun getOpacity() = android.graphics.PixelFormat.TRANSLUCENT
 }

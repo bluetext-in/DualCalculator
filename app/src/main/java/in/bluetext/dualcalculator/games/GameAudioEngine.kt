@@ -9,9 +9,6 @@ import android.media.AudioTrack
 import android.media.SoundPool
 import android.os.Build
 import java.io.File
-import kotlin.math.PI
-import kotlin.math.exp
-import kotlin.math.sin
 import kotlin.random.Random
 
 /**
@@ -41,7 +38,8 @@ class GameAudioEngine(
     @Volatile private var hasAudioFocus = true
     private var activeCategory = "Arcade"
     private var activeTension = false
-    private var musicTrack: AudioTrack? = null
+    @Volatile private var generation = 0
+    @Volatile private var theme = GameAudioMaterials.themeForCategory(activeCategory,false)
     private var focusRequest: AudioFocusRequest? = null
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
@@ -91,7 +89,7 @@ class GameAudioEngine(
 
     fun playSfx(name: String, combo: Int = 0) {
         if (!isSfxOn() || !isDeviceAudible()) return
-        if (name == "explosion" || name == "win" || name == "level" || name == "over") duckMusic(420L)
+        if (name == "explosion" || name == "win" || name == "level" || name == "over" || name == "reward" || name == "clear") duckMusic(420L)
         val jitter = 0.96f + Random.nextFloat() * 0.08f
         val rate = (jitter + combo.coerceIn(0, 12) * 0.055f).coerceIn(0.5f, 2.0f)
         val vol = (0.88f + Random.nextFloat() * 0.12f).coerceIn(0f, 1f)
@@ -108,6 +106,11 @@ class GameAudioEngine(
 
     fun playNote(freqHz: Double, durationSec: Double = 0.25) {
         if (!isSfxOn() || !isDeviceAudible()) return
+        val sample = soundIds[if (durationSec > .35) "sustain" else "note"]
+        if (sample != null && freqHz in 261.62..1046.5) {
+            soundPool?.play(sample,.95f,.95f,1,0,(freqHz/523.25).toFloat())
+            return
+        }
         Thread {
             runCatching {
                 val samples = GameAudioSynth.mix(
@@ -124,6 +127,7 @@ class GameAudioEngine(
     }
 
     fun startMusic(category: String = activeCategory, tension: Boolean = activeTension) {
+        if (activeCategory != category || activeTension != tension) theme = GameAudioMaterials.themeForCategory(category,tension)
         activeCategory = category
         activeTension = tension
         if (!isMusicOn() || !isDeviceAudible()) return
@@ -131,46 +135,44 @@ class GameAudioEngine(
         requestFocus()
         musicRunning = true
         musicTargetGain = 1f
-        Thread { runMusicLoop(GameAudioMaterials.themeForCategory(category, tension)) }
+        val ticket = ++generation
+        Thread { runMusicLoop(ticket) }
             .apply { isDaemon = true; start() }
     }
 
-    private fun runMusicLoop(theme: MusicTheme) {
+    private fun runMusicLoop(ticket: Int) {
         var fadeGain = 0f
+        var owned: AudioTrack? = null
         try {
-            val stepSec = 60.0 / theme.bpm / 2.0
+            val buf = ShortArray(sampleRate / 2)
             val minBuf = AudioTrack.getMinBufferSize(sampleRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
             val track = AudioTrack.Builder()
                 .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
                 .setAudioFormat(AudioFormat.Builder().setSampleRate(sampleRate).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                 .setBufferSizeInBytes(maxOf(minBuf, sampleRate / 2))
                 .setTransferMode(AudioTrack.MODE_STREAM).build()
-            musicTrack = track; track.play()
+            owned = track
+            track.play()
             var step = 0
-            while (musicRunning && isMusicOn() && isDeviceAudible()) {
+            var voice = theme
+            while (ticket == generation && musicRunning && isMusicOn() && isDeviceAudible()) {
+                if (step % 8 == 0) voice = theme
                 val duckFactor = if (System.currentTimeMillis() < duckUntilMs) 0.35f else 1f
                 val target = if (hasAudioFocus) musicTargetGain * duckFactor else 0f
                 fadeGain += (target - fadeGain) * 0.35f
-                val (offset, tones) = theme.progression[(step / 8) % theme.progression.size]
-                val s = step % 8; val chordRoot = theme.rootMidi + offset; val a = theme.arp[s]
-                val leadFreq = GameAudioSynth.noteFreq(chordRoot + 24 + tones[a % tones.size] + if (a >= tones.size) 12 else 0)
-                val bassFreq = GameAudioSynth.noteFreq(chordRoot - 12)
-                val len = (sampleRate * stepSec).toInt(); val buf = ShortArray(len)
-                val hasBass = (s == 0 || s == 4 || s == 6)
-                for (i in 0 until len) {
-                    val t = i.toDouble() / sampleRate
-                    val wave = if (theme.squareLead) (if (sin(2.0 * PI * leadFreq * t) >= 0) 1.0 else -1.0) else sin(2.0 * PI * leadFreq * t)
-                    val lead = wave * theme.leadVol * exp(-t * 6.0)
-                    val bass = if (hasBass) sin(2.0 * PI * bassFreq * t) * theme.bassVol * exp(-t * 4.0) else 0.0
-                    buf[i] = (((lead + bass) * fadeGain).coerceIn(-0.9, 0.9) * Short.MAX_VALUE).toInt().toShort()
-                }
-                track.write(buf, 0, buf.size); step++
+                val len = voice.renderStep(step,fadeGain,buf)
+                if (track.write(buf, 0, len) < 0) throw IllegalStateException("Audio sink unavailable")
+                step++
             }
-        } catch (_: Exception) {
-        } finally { stopTrackOnly(); musicRunning = false }
+        } catch (failure: RuntimeException) {
+            android.util.Log.w("GameAudio", "Music interrupted", failure)
+        } finally {
+            owned?.release()
+            if (ticket == generation) musicRunning = false
+        }
     }
 
-    fun stopMusic() { musicTargetGain = 0f; musicRunning = false; abandonFocus(); stopTrackOnly() }
+    fun stopMusic() { generation++; musicTargetGain = 0f; musicRunning = false; abandonFocus() }
     fun release() { stopMusic(); runCatching { soundPool?.release() }; soundPool = null; soundIds.clear() }
 
     @Suppress("DEPRECATION")
@@ -192,8 +194,4 @@ class GameAudioEngine(
         else am.abandonAudioFocus(focusListener)
     }
 
-    private fun stopTrackOnly() {
-        runCatching { musicTrack?.pause(); musicTrack?.flush(); musicTrack?.release() }
-        musicTrack = null
-    }
 }

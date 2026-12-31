@@ -8,6 +8,7 @@ import `in`.bluetext.dualcalculator.games.core.GameOverlayTheme.action
 import `in`.bluetext.dualcalculator.games.core.GameOverlayTheme.doubleCoins
 import `in`.bluetext.dualcalculator.games.ui.*
 import `in`.bluetext.dualcalculator.games.ui.GameTheme as T
+import `in`.bluetext.dualcalculator.addConsoleSettings
 
 data class HowToStep(val icon: String, val text: String)
 
@@ -71,6 +72,7 @@ object GameOverlays {
     ): View = GameOverlayTheme.card(ctx,"Paused") { accent ->
         action("Resume",accent,true,Glyph.PLAY,onResume)
         action("Restart",accent,false,Glyph.RETRY,onRestart)
+        addConsoleSettings()
         action("Game options",accent,false,Glyph.SETTINGS,onSettings)
         action("Exit to hub",accent,false,Glyph.BACK,onExit)
     }

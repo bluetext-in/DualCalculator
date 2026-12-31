@@ -21,7 +21,8 @@ internal object GamesHubColors {
 internal fun GamesActivity.showHub() {
     if (inGame) disposeActiveSession()
     inGame = false
-    tvTitle.text = "GAME CENTER"
+    settingsOverlay = null
+    bindHeader(null)
     content.removeAllViews()
 
     val density = resources.displayMetrics.density

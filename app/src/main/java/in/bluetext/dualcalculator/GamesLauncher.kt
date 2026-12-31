@@ -41,7 +41,7 @@ import `in`.bluetext.dualcalculator.games.core.GameSession
 import `in`.bluetext.dualcalculator.games.core.GameSettings
 import `in`.bluetext.dualcalculator.games.core.LegacyGameSessionAdapter
 import `in`.bluetext.dualcalculator.games.core.ScoreType
-import `in`.bluetext.dualcalculator.games.core.createPauseResumeOverlay
+import `in`.bluetext.dualcalculator.games.core.GameHostFrame
 
 internal fun GamesActivity.buildGameContext(g: GameDef): GameContext {
     return GameContext(
@@ -68,7 +68,11 @@ internal fun GamesActivity.launchGame(g: GameDef) {
     disposeActiveSession()
     inGame = true
     activeGameId = g.id
-    tvTitle.text = g.title
+    bindHeader(g)
+    hubBannerView?.destroy()
+    hubBannerView = null
+    prefs().edit().putString("last_game", g.id).apply()
+    audioEngine.startMusic(g.category)
     applyOrientationForGame(g)
     content.removeAllViews()
     val ctx = buildGameContext(g)
@@ -129,24 +133,12 @@ internal fun GamesActivity.pauseActiveGameForInterrupt() {
 
 internal fun GamesActivity.showResumeOverlayIfNeeded() {
     if (!inGame || !pausedForResume || activeSession == null) return
-    if (pauseOverlay != null) return
-    val overlay = createPauseResumeOverlay(content) {
-        hideResumeOverlay()
-        pausedForResume = false
-        activeSession?.resume()
-        if (isMusicOn()) audioEngine.startMusic()
-    }
-    pauseOverlay = overlay
-    content.addView(overlay)
-}
-
-internal fun GamesActivity.hideResumeOverlay() {
-    pauseOverlay?.let { content.removeView(it) }
-    pauseOverlay = null
+    pausedForResume = false
+    (activeSession as? GameHostFrame)?.requestPause()
+    if (isMusicOn()) audioEngine.startMusic()
 }
 
 internal fun GamesActivity.disposeActiveSession() {
-    hideResumeOverlay()
     activeGameId?.let { id ->
         if (activeGameStartMs > 0L) {
             progressionService.recordTimePlayed(id, (System.currentTimeMillis() - activeGameStartMs) / 1000L)
@@ -163,19 +155,12 @@ internal fun GamesActivity.disposeActiveSession() {
 }
 
 internal fun GamesActivity.applyOrientationForGame(g: GameDef) {
-    val orientBtn = root.findViewWithTag<View>("dc_orient_toggle")
-    if (!g.supportsLandscape) {
-        orientBtn?.visibility = View.GONE
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-    } else {
-        orientBtn?.visibility = View.VISIBLE
-        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-    }
+    requestedOrientation = if (g.supportsLandscape) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
 }
 
 internal fun GamesActivity.restoreHubOrientation() {
-    val orientBtn = root.findViewWithTag<View>("dc_orient_toggle")
-    orientBtn?.visibility = View.VISIBLE
+    if (isFinishing || isDestroyed) return
     requestedOrientation = if (hubPreferredLandscape) {
         ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
     } else {

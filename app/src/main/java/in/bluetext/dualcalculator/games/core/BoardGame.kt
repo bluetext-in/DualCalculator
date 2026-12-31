@@ -167,7 +167,6 @@ internal class BoardGame(val ctx: GameContext, private val onResult: () -> Unit)
         val y = viewport.screenToLogicalY(event.y)
         val boardY = y - ui.boardShift
         when {
-            ui.pause.contains(x, y) -> session.pauseCard()
             board.result != 0 -> return true
             ui.undo.contains(x, y) && round.previous != null -> {
                 freeze()

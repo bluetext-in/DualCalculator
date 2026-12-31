@@ -8,7 +8,6 @@ internal class BoardLayout(val wide: Boolean) {
     val width = if (wide) 1120f else 600f
     val height = if (wide) 600f else 860f
     val boardShift = if (wide) -115f else 0f
-    val pause = if (wide) Button(860f, 514f, 228f) else Button(518f, 56f, 140f)
     val undo = slot(0)
     val hint = slot(1)
     val surface = slot(2)
@@ -33,11 +32,10 @@ internal class BoardLayout(val wide: Boolean) {
     fun draw(c: Canvas, p: Paint, game: BoardGame) {
         p.color = Color.WHITE
         p.textSize = if (wide) 32f else 26f
-        c.drawText(game.status, if (wide) 860f else 226f, if (wide) 78f else 65f, p)
+        c.drawText(game.status, if (wide) 860f else 300f, if (wide) 78f else 65f, p)
         p.color = 0xffffda70.toInt()
         c.drawText(game.session.level.name, if (wide) 860f else 300f, if (wide) 140f else 110f, p)
         p.textSize = if (wide) 30f else 23f
-        pause.draw(c, p, "Pause")
         undo.draw(c, p, "Undo", game.round.previous != null)
         hint.draw(c, p, game.hintLabel)
         surface.draw(c, p, game.materials[game.material])

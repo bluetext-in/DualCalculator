@@ -1,5 +1,9 @@
 package `in`.bluetext.dualcalculator
 
+import `in`.bluetext.dualcalculator.games.GameAudioMaterials
+import `in`.bluetext.dualcalculator.games.GameAudioSynth
+import `in`.bluetext.dualcalculator.games.renderStep
+
 import `in`.bluetext.dualcalculator.games.core.GameDifficulty
 import `in`.bluetext.dualcalculator.games.core.BubbleStages
 import `in`.bluetext.dualcalculator.games.core.GameEasing
@@ -14,6 +18,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameCoreTest {
+    @Test fun genreEnvelopesHaveHeadroomAndReturnToSilence() {
+        val samples = ShortArray(GameAudioSynth.SAMPLE_RATE / 2)
+        for (genre in gameCategories) {
+            val theme = GameAudioMaterials.themeForCategory(genre, false)
+            val count = theme.renderStep(0, 1f, samples)
+            assertEquals(0, samples[0].toInt())
+            assertEquals(0, samples[count - 1].toInt())
+            assertTrue(samples.take(count).maxOf { kotlin.math.abs(it.toInt()) } in 100..6000)
+            theme.renderStep(0, 0f, samples)
+            assertTrue(samples.take(count).all { it.toInt() == 0 })
+        }
+    }
+
     @Test fun scrambleClockCountsOnlyActiveTimeIncludingRestoredTime() {
         var now = 100L
         val clock = `in`.bluetext.dualcalculator.games.RoundClock { now }
