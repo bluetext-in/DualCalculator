@@ -18,12 +18,14 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.random.Random
 
+import `in`.bluetext.dualcalculator.games.core.PausableGame
+
 class FallingBlocksView(
     context: Context,
     internal val gameKey: String = "blocks",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     data class Tetromino(
         val id: Int,
         val color: Int,
@@ -71,6 +73,13 @@ class FallingBlocksView(
         }
     }
     init { initView() }
+    override fun pauseGame() {
+        handler.removeCallbacks(tickRunnable)
+    }
+    override fun resumeGame() {
+        handler.removeCallbacks(tickRunnable)
+        if (!gameOver) handler.postDelayed(tickRunnable, currentTickDelay())
+    }
     override fun onDetachedFromWindow() {
         handler.removeCallbacksAndMessages(null)
         try {

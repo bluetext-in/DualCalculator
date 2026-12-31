@@ -134,7 +134,7 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
     }
 
     canvas.restore()
-    if (state == 1 || particles.isNotEmpty() || shake > 0f || flashAlpha > 0f) {
+    if (!pausedByHost && (state == 1 || particles.isNotEmpty() || shake > 0f || flashAlpha > 0f)) {
         postInvalidateOnAnimation()
     }
 }

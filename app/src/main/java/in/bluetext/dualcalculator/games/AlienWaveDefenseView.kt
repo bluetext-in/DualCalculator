@@ -29,13 +29,22 @@ import kotlin.random.Random
  * Logical field: 600 x 450, 4x8 grid of 32 pink aliens, green ship + turret,
  * yellow lasers, red bombs, exact levelParams, shield booster, particles, shake, hit-stop.
  */
+import `in`.bluetext.dualcalculator.games.core.PausableGame
+
 @SuppressLint("ViewConstructor")
 class AlienWaveDefenseView(
     context: Context,
     internal val gameKey: String = "alien_wave",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
+    internal var pausedByHost = false
+    override fun pauseGame() { pausedByHost = true }
+    override fun resumeGame() {
+        pausedByHost = false
+        fieldView.lastFrameMs = android.os.SystemClock.uptimeMillis()
+        fieldView.invalidate()
+    }
     internal val prefs = context.getSharedPreferences("dc_awd_prefs", Context.MODE_PRIVATE)
     internal var bestScore = prefs.getInt("best", 0)
     internal var bestLevel = prefs.getInt("best_level", 1)

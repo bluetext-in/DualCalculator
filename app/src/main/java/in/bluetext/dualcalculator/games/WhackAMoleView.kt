@@ -17,6 +17,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import `in`.bluetext.dualcalculator.games.core.PausableGame
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.random.Random
@@ -52,7 +53,7 @@ class WhackAMoleView(
     internal val gameKey: String = "whack_mole",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     internal val handler = Handler(Looper.getMainLooper())
     internal var toneGenerator: ToneGenerator? = null
     internal var score = 0
@@ -85,6 +86,16 @@ class WhackAMoleView(
         }
     }
     init { initView() }
+    override fun pauseGame() {
+        isRunning = false
+        handler.removeCallbacks(tickRunnable)
+    }
+    override fun resumeGame() {
+        if (isRunning) return
+        isRunning = true
+        lastTickMs = System.currentTimeMillis()
+        handler.post(tickRunnable)
+    }
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         isRunning = false

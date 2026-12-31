@@ -12,6 +12,7 @@ import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.google.android.material.button.MaterialButton
+import `in`.bluetext.dualcalculator.games.core.PausableGame
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -24,12 +25,12 @@ internal fun drawClassicHud(c: Canvas, p: Paint, w: Float, h: Float, score: Int,
         p.textSize = 36f; c.drawText("Score: $score  •  Tap to Retry", w / 2f, h * 0.54f, p)
     }
 }
-
 internal class SwatView(
     ctx: Context, val id: String, val icon: String, val spd: Float, val onScore: (String, Int) -> Unit
-) : View(ctx) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private var tx = 300f; private var ty = 400f; private var vx = 6f; private var vy = 5f
+) : View(ctx), PausableGame {
+    private var paused = false; override fun pauseGame() { paused = true }
+    override fun resumeGame() { paused = false; last = System.currentTimeMillis(); invalidate() }
+    private val p = Paint(Paint.ANTI_ALIAS_FLAG); private var tx = 300f; private var ty = 400f; private var vx = 6f; private var vy = 5f
     private var score = 0; private var timeLeft = 20f; private var last = System.currentTimeMillis()
     private var alive = true; private var popMsg = ""
     private val words = listOf("SWAT!", "GOTCHA!", "BOOM!", "NICE!", "ZAP!")
@@ -59,17 +60,18 @@ internal class SwatView(
         p.textAlign = Paint.Align.CENTER; p.textSize = 72f; c.drawText(icon, tx, ty + 24f, p)
         if (popMsg.isNotEmpty()) { p.color = 0xFFFBBF24.toInt(); p.textSize = 36f; c.drawText(popMsg, w / 2f, 140f, p) }
         p.color = Color.WHITE; p.textSize = 42f; c.drawText("SCORE: $score  •  ${timeLeft.toInt().coerceAtLeast(0)}s", w / 2f, 80f, p)
-        if (!alive) drawClassicHud(c, p, w, h, score, false) else postInvalidateOnAnimation()
+        if (!alive) drawClassicHud(c, p, w, h, score, false) else if (!paused) postInvalidateOnAnimation()
     }
 }
 
 internal class SnakeView(
     ctx: Context, val id: String, val accent: Int, val spd: Float, val onScore: (String, Int) -> Unit
-) : View(ctx) {
+) : View(ctx), PausableGame {
+    private var paused = false; override fun pauseGame() { paused = true }
+    override fun resumeGame() { paused = false; lastTick = System.currentTimeMillis(); invalidate() }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val n = 12; private val snake = mutableListOf(6 to 6, 6 to 5, 6 to 4)
-    private var dir = 0 to 1; private var food = 3 to 9; private var score = 0
-    private var alive = true; private var lastTick = 0L; private var dx0 = 0f; private var dy0 = 0f
+    private var dir = 0 to 1; private var food = 3 to 9; private var score = 0; private var alive = true; private var lastTick = 0L; private var dx0 = 0f; private var dy0 = 0f
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.actionMasked == MotionEvent.ACTION_DOWN) {
             if (!alive) { snake.clear(); snake.addAll(listOf(6 to 6, 6 to 5, 6 to 4)); dir = 0 to 1; score = 0; alive = true; invalidate(); return true }
@@ -96,7 +98,7 @@ internal class SnakeView(
         p.color = 0xFFEF4444.toInt(); c.drawCircle(ox + food.second * cell + cell / 2f, oy + food.first * cell + cell / 2f, cell * 0.38f, p)
         snake.forEachIndexed { idx, (r, cc) -> p.color = if (idx == 0) accent else 0xFF80D5CB.toInt(); c.drawRoundRect(RectF(ox + cc * cell + 2, oy + r * cell + 2, ox + (cc + 1) * cell - 2, oy + (r + 1) * cell - 2), 6f, 6f, p) }
         drawClassicHud(c, p, w, h, score, alive)
-        if (alive) postInvalidateOnAnimation()
+        if (alive && !paused) postInvalidateOnAnimation()
     }
 }
 

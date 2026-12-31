@@ -23,26 +23,37 @@ class LegacyGameSessionAdapter(
     override fun start() {
         paused = false
         view.visibility = View.VISIBLE
+        if (view is PausableGame) view.resumeGame()
     }
 
     override fun pause() {
         paused = true
-        view.onWindowFocusChanged(false)
+        if (view is PausableGame) {
+            view.pauseGame()
+        } else {
+            view.onWindowFocusChanged(false)
+        }
     }
 
     override fun resume() {
         paused = false
-        view.onWindowFocusChanged(true)
+        if (view is PausableGame) {
+            view.resumeGame()
+        } else {
+            view.onWindowFocusChanged(true)
+        }
         view.invalidate()
     }
 
     override fun restart() {
         paused = false
+        if (view is PausableGame) view.resumeGame()
         view.invalidate()
     }
 
     override fun dispose() {
         paused = true
+        if (view is PausableGame) view.pauseGame()
     }
 
     fun isPaused(): Boolean = paused

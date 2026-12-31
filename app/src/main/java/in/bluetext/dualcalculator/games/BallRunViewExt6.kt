@@ -72,5 +72,5 @@ internal fun BallRunView.gamecanvasview_onDrawImpl(view: GameCanvasView, canvas:
     }
 
     canvas.restore()
-    postInvalidateOnAnimation()
+    if (!pausedByHost) postInvalidateOnAnimation()
 }

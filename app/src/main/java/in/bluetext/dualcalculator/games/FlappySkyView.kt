@@ -16,6 +16,7 @@ import android.widget.LinearLayout
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import `in`.bluetext.dualcalculator.games.core.PausableGame
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -38,7 +39,7 @@ class FlappySkyView(
     internal val gameKey: String = "flappy_sky",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     internal enum class GameState { READY, PLAYING, GAME_OVER }
     internal val gameCanvas = FlappyCanvasView(context)
     internal var toneGenerator: ToneGenerator? = try {
@@ -62,6 +63,13 @@ class FlappySkyView(
             // Ignore release errors.
         }
         toneGenerator = null
+    }
+    override fun pauseGame() {
+        gameCanvas.stopLoop()
+    }
+    override fun resumeGame() {
+        gameCanvas.lastFrameNanos = 0L
+        gameCanvas.startLoop()
     }
     internal inner class FlappyCanvasView(context: Context) : View(context) {
         internal val paints = FlappyPaints()

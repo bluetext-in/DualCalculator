@@ -28,12 +28,19 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
+import `in`.bluetext.dualcalculator.games.core.PausableGame
+
 class ArrowDuelView(
     context: Context,
     internal val gameKey: String = "arrow_duel",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
+    internal var pausedByHost = false
+    override fun pauseGame() { pausedByHost = true }
+    override fun resumeGame() {
+        pausedByHost = false; gameCanvas.lastFrameMs = SystemClock.uptimeMillis(); gameCanvas.invalidate()
+    }
     internal val gameCanvas = DuelCanvasView(context)
     init {
         orientation = VERTICAL
@@ -134,18 +141,12 @@ class ArrowDuelView(
         internal var aiTargetAngle = (PI - 0.65).toFloat()
         internal var aiTargetPower = 0.72f
         internal val paints = ArrowDuelPaints()
-        internal val skyPaint get() = paints.skyPaint
-        internal val sunPaint get() = paints.sunPaint
-        internal val sunGlowPaint get() = paints.sunGlowPaint
-        internal val cloudPaint get() = paints.cloudPaint
-        internal val hillPaint get() = paints.hillPaint
-        internal val groundPaint get() = paints.groundPaint
-        internal val grassTopPaint get() = paints.grassTopPaint
-        internal val fillPaint get() = paints.fillPaint
-        internal val strokePaint get() = paints.strokePaint
-        internal val textPaint get() = paints.textPaint
-        internal val aimDotPaint get() = paints.aimDotPaint
-        internal val dragLinePaint get() = paints.dragLinePaint
+        internal val skyPaint get() = paints.skyPaint; internal val sunPaint get() = paints.sunPaint
+        internal val sunGlowPaint get() = paints.sunGlowPaint; internal val cloudPaint get() = paints.cloudPaint
+        internal val hillPaint get() = paints.hillPaint; internal val groundPaint get() = paints.groundPaint
+        internal val grassTopPaint get() = paints.grassTopPaint; internal val fillPaint get() = paints.fillPaint
+        internal val strokePaint get() = paints.strokePaint; internal val textPaint get() = paints.textPaint
+        internal val aimDotPaint get() = paints.aimDotPaint; internal val dragLinePaint get() = paints.dragLinePaint
         internal val hudBgPaint get() = paints.hudBgPaint
         init {
             skyPaint.shader = LinearGradient(

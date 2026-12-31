@@ -23,12 +23,14 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.random.Random
 
+import `in`.bluetext.dualcalculator.games.core.PausableGame
+
 class ChattyCatView(
     context: Context,
     internal val gameKey: String = "chatty_cat",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     data class FloatingParticle(
         var x: Float,
         var y: Float,
@@ -134,29 +136,23 @@ class ChattyCatView(
         setBackgroundColor(Color.parseColor("#FFF8EE"))
         setPadding(dp(12), dp(12), dp(12), dp(12))
 
-        try {
-            toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-        } catch (_: Throwable) {
-            toneGen = null
-        }
-
-        buildUi()
-        updateHud()
+        try { toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 60) } catch (_: Throwable) { toneGen = null }
+        buildUi(); updateHud()
     }
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
+    override fun onAttachedToWindow() { super.onAttachedToWindow(); handler.post(frameRunnable); handler.postDelayed(decayRunnable, 6000L) }
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow(); pauseGame()
+        try { toneGen?.release() } catch (_: Throwable) {}
+        toneGen = null
+    }
+    override fun pauseGame() {
+        handler.removeCallbacksAndMessages(null)
+    }
+    override fun resumeGame() {
+        handler.removeCallbacksAndMessages(null)
         handler.post(frameRunnable)
         handler.postDelayed(decayRunnable, 6000L)
-    }
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        handler.removeCallbacksAndMessages(null)
-        try {
-            toneGen?.release()
-        } catch (_: Throwable) {
-        }
-        toneGen = null
     }
     internal inner class PetCanvasView(context: Context) : View(context) {
         internal val paint = Paint(Paint.ANTI_ALIAS_FLAG)

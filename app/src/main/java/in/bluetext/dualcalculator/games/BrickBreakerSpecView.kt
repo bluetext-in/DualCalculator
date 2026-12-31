@@ -15,6 +15,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import `in`.bluetext.dualcalculator.games.core.PausableGame
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -29,7 +30,7 @@ class BrickBreakerSpecView(
     internal val gameKey: String = "brick_breaker",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     data class Brick(
         val rect: RectF,
         val color: Int,
@@ -98,8 +99,15 @@ class BrickBreakerSpecView(
         handler.post(loopRunnable)
     }
     override fun onDetachedFromWindow() {
-        handler.removeCallbacks(loopRunnable)
+        pauseGame()
         super.onDetachedFromWindow()
+    }
+    override fun pauseGame() {
+        handler.removeCallbacks(loopRunnable)
+    }
+    override fun resumeGame() {
+        handler.removeCallbacks(loopRunnable)
+        if (isAttachedToWindow) handler.post(loopRunnable)
     }
     internal inner class GameFieldView(context: Context) : View(context) {
         internal val paint = Paint(Paint.ANTI_ALIAS_FLAG)

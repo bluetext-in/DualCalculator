@@ -15,6 +15,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import `in`.bluetext.dualcalculator.games.core.PausableGame
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -26,23 +27,13 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 internal data class GridPos(val row: Int, val col: Int)
-
-internal data class PopFx(
-    var x: Float,
-    var y: Float,
-    var vx: Float,
-    var vy: Float,
-    val color: Int,
-    var life: Float,
-    val radius: Float
-)
-
+internal data class PopFx(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Int, var life: Float, val radius: Float)
 class BubblePopView(
     context: Context,
     internal val gameKey: String = "bubble_pop",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     internal val toneGen: ToneGenerator? = try {
         ToneGenerator(AudioManager.STREAM_MUSIC, 60)
     } catch (_: Throwable) {
@@ -58,6 +49,16 @@ class BubblePopView(
         } catch (_: Throwable) {
         }
         super.onDetachedFromWindow()
+    }
+    override fun pauseGame() {
+        if (::gameCanvas.isInitialized) gameCanvas.stopLoop()
+    }
+    override fun resumeGame() {
+        if (!::gameCanvas.isInitialized) return
+        gameCanvas.running = true
+        gameCanvas.lastTimeNs = 0L
+        gameCanvas.removeCallbacks(gameCanvas.ticker)
+        gameCanvas.postOnAnimation(gameCanvas.ticker)
     }
     internal inner class BubbleCanvasView(context: Context) : View(context) {
         internal val fieldW = 360f

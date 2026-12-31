@@ -61,5 +61,5 @@ internal fun ArrowDuelView.duelcanvasview_onDrawImpl(view: DuelCanvasView, canva
     drawHud(canvas)
 
     canvas.restore()
-    postInvalidateOnAnimation()
+    if (!pausedByHost) postInvalidateOnAnimation()
 }

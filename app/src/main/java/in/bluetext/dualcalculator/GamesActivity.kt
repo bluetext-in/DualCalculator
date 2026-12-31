@@ -32,6 +32,8 @@ class GamesActivity : AppCompatActivity() {
     internal var activeGameId: String? = null
     internal var pauseOverlay: View? = null
     internal var pausedForResume = false
+    internal var suppressFocusPause = false
+    internal var hubPreferredLandscape = false
     private var bootShown = false
     internal var selectedCategory = "All"
     internal var currentTab = 0 // 0=Home, 1=Library, 2=Favorites, 3=Profile
@@ -83,6 +85,7 @@ class GamesActivity : AppCompatActivity() {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        if (suppressFocusPause) return
         if (!hasFocus && inGame) {
             pauseActiveGameForInterrupt()
         } else if (hasFocus && inGame && pausedForResume) {

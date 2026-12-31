@@ -24,12 +24,14 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
+import `in`.bluetext.dualcalculator.games.core.PausableGame
+
 class AsteroidsFieldView(
     context: Context,
     internal val gameKey: String = "asteroids",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     data class Ship(
         var x: Float = AsteroidsFieldViewConsts.WORLD_W / 2f,
         var y: Float = AsteroidsFieldViewConsts.WORLD_H / 2f,
@@ -116,10 +118,19 @@ class AsteroidsFieldView(
         handler.post(frameRunnable)
     }
     override fun onDetachedFromWindow() {
-        running = false
-        handler.removeCallbacks(frameRunnable)
+        pauseGame()
         toneGenerator?.release()
         super.onDetachedFromWindow()
+    }
+    override fun pauseGame() {
+        running = false
+        handler.removeCallbacks(frameRunnable)
+    }
+    override fun resumeGame() {
+        if (running) return
+        running = true
+        lastFrameMs = System.currentTimeMillis()
+        handler.post(frameRunnable)
     }
     internal inner class ArenaView(context: Context) : View(context) {
         internal val bgPaint = Paint().apply { color = Color.BLACK; style = Paint.Style.FILL }

@@ -25,6 +25,15 @@ interface GameSession {
     fun restoreState(state: String) {}
 }
 
+/**
+ * Minimal opt-in contract for legacy game Views so LegacyGameSessionAdapter can
+ * truly halt and restart their animation loop / timers without a dt spike.
+ */
+interface PausableGame {
+    fun pauseGame()
+    fun resumeGame()
+}
+
 interface GameAudioPort {
     fun playSfx(name: String, combo: Int = 0)
     fun playMaterial(material: String, intensity: Float = 1f)

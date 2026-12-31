@@ -27,12 +27,21 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
+import `in`.bluetext.dualcalculator.games.core.PausableGame
+
 class BallRunView(
     context: Context,
     internal val gameKey: String = "ball_run",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
+    internal var pausedByHost = false
+    override fun pauseGame() { pausedByHost = true }
+    override fun resumeGame() {
+        pausedByHost = false
+        lastFrameMs = SystemClock.uptimeMillis()
+        canvasView.invalidate()
+    }
     data class ZonePalette(
         val name: String,
         val skyTop: Int,

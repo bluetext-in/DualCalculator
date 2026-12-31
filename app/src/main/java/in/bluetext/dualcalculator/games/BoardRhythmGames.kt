@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.SoundEffectConstants
 import android.view.View
+import `in`.bluetext.dualcalculator.games.core.PausableGame
 import kotlin.math.abs
 import kotlin.random.Random
 
@@ -78,7 +79,10 @@ internal class GomokuView(ctx: Context, val gameKey: String, val onScore: (Strin
     }
 }
 
-internal class PianoTilesView(ctx: Context, val gameKey: String, val onScore: (String, Int) -> Unit) : View(ctx) {
+internal class PianoTilesView(ctx: Context, val gameKey: String, val onScore: (String, Int) -> Unit) : View(ctx), PausableGame {
+    private var paused = false
+    override fun pauseGame() { paused = true }
+    override fun resumeGame() { paused = false; invalidate() }
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private data class Tile(val lane: Int, var y: Float, var hit: Boolean = false)
     private val tiles = mutableListOf<Tile>()
@@ -110,7 +114,7 @@ internal class PianoTilesView(ctx: Context, val gameKey: String, val onScore: (S
         }
         for (t in tiles) { p.color = if (t.hit) 0xFF334155.toInt() else 0xFF000000.toInt(); c.drawRect(t.lane * lw + 4f, t.y, (t.lane + 1) * lw - 4f, t.y + tileH, p) }
         drawClassicHud(c, p, w, h, score, alive)
-        if (alive) postInvalidateOnAnimation()
+        if (alive && !paused) postInvalidateOnAnimation()
     }
 }
 

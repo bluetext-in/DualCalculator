@@ -51,9 +51,16 @@ internal fun GamesActivity.buildTopBar(dp: (Int) -> Int): LinearLayout {
         (v as MaterialButton).text = if (next) "🎵" else "🔕"
         if (next) audioEngine.startMusic() else audioEngine.stopMusic()
     })
+    bar.addView(iconTopBtn(if (isHapticsOn()) "📳" else "📴", 15f, dp(40), dp(36), dp(6)) { v ->
+        val next = !isHapticsOn()
+        setHapticsOn(next)
+        (v as MaterialButton).text = if (next) "📳" else "📴"
+        if (next) activeContext?.haptics?.light()
+    })
     bar.addView(iconTopBtn("🏆", 15f, dp(40), dp(36), dp(6)) { showAchievementsDialog() })
     var isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    bar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+    val orientBtn = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+        tag = "dc_orient_toggle"
         text = if (isLand) "Vertical" else "Horizontal"
         textSize = 12f
         minWidth = 0
@@ -63,6 +70,7 @@ internal fun GamesActivity.buildTopBar(dp: (Int) -> Int): LinearLayout {
         layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36))
         setOnClickListener {
             isLand = !isLand
+            if (!inGame) hubPreferredLandscape = isLand
             requestedOrientation = if (isLand) {
                 ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             } else {
@@ -70,7 +78,8 @@ internal fun GamesActivity.buildTopBar(dp: (Int) -> Int): LinearLayout {
             }
             text = if (isLand) "Vertical" else "Horizontal"
         }
-    })
+    }
+    bar.addView(orientBtn)
     return bar
 }
 
@@ -107,9 +116,11 @@ internal fun GamesActivity.showAchievementsDialog() {
         (if (getBest("watersort") >= 10) "✅" else "🔒") + " Water Sort Solver",
         (if (getBest("pianotiles") >= 15) "✅" else "🔒") + " Rhythm Pro (15+ tiles)"
     )
+    suppressFocusPause = true
     AlertDialog.Builder(this)
         .setTitle("🏆 Achievements  •  LVL $lvl")
         .setItems(items, null)
         .setPositiveButton("Close", null)
+        .setOnDismissListener { suppressFocusPause = false }
         .show()
 }

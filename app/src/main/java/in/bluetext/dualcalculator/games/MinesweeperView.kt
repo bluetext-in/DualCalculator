@@ -14,6 +14,7 @@ import android.widget.Button
 import android.widget.GridLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import `in`.bluetext.dualcalculator.games.core.PausableGame
 import kotlin.random.Random
 
 internal data class CellState(
@@ -28,7 +29,7 @@ class MinesweeperView(
     internal val gameKey: String = "minesweeper",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     internal val grid = Array(MinesweeperViewConsts.ROWS) { Array(MinesweeperViewConsts.COLS) { CellState() } }
     internal val cellButtons = Array(MinesweeperViewConsts.ROWS) { arrayOfNulls<TextView>(MinesweeperViewConsts.COLS) }
     internal var minesPlaced = false
@@ -58,6 +59,13 @@ class MinesweeperView(
         null
     }
     init { initView() }
+    override fun pauseGame() {
+        timerHandler.removeCallbacks(timerRunnable)
+    }
+    override fun resumeGame() {
+        timerHandler.removeCallbacks(timerRunnable)
+        if (!gameOver && !gameWon && minesPlaced) timerHandler.postDelayed(timerRunnable, 1000L)
+    }
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         timerHandler.removeCallbacks(timerRunnable)

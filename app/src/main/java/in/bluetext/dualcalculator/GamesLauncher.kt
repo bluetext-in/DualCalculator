@@ -38,13 +38,13 @@ import `in`.bluetext.dualcalculator.games.WordGuessView
 import `in`.bluetext.dualcalculator.games.WordScrambleView
 import `in`.bluetext.dualcalculator.games.core.DefaultGameAudioPort
 import `in`.bluetext.dualcalculator.games.core.GameContext
+import `in`.bluetext.dualcalculator.games.core.GameHaptics
+import `in`.bluetext.dualcalculator.games.core.GameJuice
 import `in`.bluetext.dualcalculator.games.core.GameProgressionPort
 import `in`.bluetext.dualcalculator.games.core.GameSession
 import `in`.bluetext.dualcalculator.games.core.GameSettings
 import `in`.bluetext.dualcalculator.games.core.LegacyGameSessionAdapter
 import `in`.bluetext.dualcalculator.games.core.NoOpAdsPort
-import `in`.bluetext.dualcalculator.games.core.NoOpHapticsPort
-import `in`.bluetext.dualcalculator.games.core.NoOpJuicePort
 import `in`.bluetext.dualcalculator.games.core.ScoreType
 import `in`.bluetext.dualcalculator.games.core.createPauseResumeOverlay
 
@@ -64,8 +64,8 @@ internal fun GamesActivity.buildGameContext(g: GameDef): GameContext {
         activity = this,
         gameDef = g,
         audio = DefaultGameAudioPort(audioEngine),
-        haptics = NoOpHapticsPort,
-        juice = NoOpJuicePort,
+        haptics = GameHaptics(this, ::isHapticsOn),
+        juice = GameJuice(),
         progression = progression,
         ads = NoOpAdsPort,
         saveStore = saveStore,

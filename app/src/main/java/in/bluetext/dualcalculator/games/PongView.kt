@@ -26,12 +26,14 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
+import `in`.bluetext.dualcalculator.games.core.PausableGame
+
 class PongView(
     context: Context,
     internal val gameKey: String = "pong",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     internal var toneGenerator: ToneGenerator? = try {
         ToneGenerator(AudioManager.STREAM_MUSIC, 65)
     } catch (_: Exception) {
@@ -60,6 +62,13 @@ class PongView(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         startLoop()
+    }
+    override fun pauseGame() {
+        handler.removeCallbacks(tickRunnable)
+    }
+    override fun resumeGame() {
+        handler.removeCallbacks(tickRunnable)
+        if (!gameOver) handler.post(tickRunnable)
     }
     override fun onDetachedFromWindow() {
         handler.removeCallbacks(tickRunnable)

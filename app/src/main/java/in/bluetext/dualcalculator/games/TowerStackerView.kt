@@ -19,12 +19,14 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
+import `in`.bluetext.dualcalculator.games.core.PausableGame
+
 class TowerStackerView(
     context: Context,
     internal val gameKey: String = "tower_stacker",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+) : LinearLayout(context), PausableGame {
     data class StackBlock(
         var left: Float,
         var right: Float,
@@ -71,6 +73,14 @@ class TowerStackerView(
             toneGenerator?.release()
         } catch (_: RuntimeException) {
         }
+    }
+    override fun pauseGame() {
+        if (::gameCanvas.isInitialized) gameCanvas.stopLoop()
+    }
+    override fun resumeGame() {
+        if (!::gameCanvas.isInitialized) return
+        gameCanvas.lastFrameNanos = 0L
+        if (gameCanvas.initialized) gameCanvas.startLoop()
     }
     internal inner class StackerCanvas(context: Context) : View(context) {
         internal val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
