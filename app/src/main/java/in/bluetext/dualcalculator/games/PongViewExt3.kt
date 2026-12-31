@@ -28,11 +28,11 @@ import `in`.bluetext.dualcalculator.games.PongView.*
 
 internal fun PongView.pongcanvasview_onSizeChangedImpl(view: PongCanvasView, w: Int, h: Int, oldw: Int, oldh: Int) = with(view) {
     if (w <= 0 || h <= 0) return@with
-    paddleWidth = max(dp(72).toFloat(), w * 0.24f)
-    paddleHeight = dp(12).toFloat()
-    paddleMargin = dp(22).toFloat()
-    ballRadius = dp(9).toFloat()
-    baseSpeed = max(dp(5).toFloat(), h * 0.0115f)
+    paddleWidth = max(dp(72).toFloat(), w * 0.24f).coerceAtMost(w * 0.45f)
+    paddleHeight = dp(12).toFloat().coerceAtMost(h * 0.05f)
+    paddleMargin = dp(22).toFloat().coerceAtMost(h * 0.08f)
+    ballRadius = dp(9).toFloat().coerceAtMost(minOf(w, h) * 0.035f)
+    baseSpeed = max(dp(5).toFloat(), h * 0.0115f).coerceAtMost(h * 0.02f)
     maxSpeed = baseSpeed * 2.25f
 
     if (!initialized) {
@@ -57,8 +57,28 @@ internal fun PongView.pongcanvasview_onDrawImpl(view: PongCanvasView, canvas: Ca
 
     updatePaddleRects()
     val corner = dp(6).toFloat()
+    canvas.save()
+    canvas.scale(1f + topSquash, 1f - topSquash, topPaddleRect.centerX(), topPaddleRect.centerY())
     canvas.drawRoundRect(topPaddleRect, corner, corner, opponentPaddlePaint)
+    canvas.restore()
+    canvas.save()
+    canvas.scale(1f + bottomSquash, 1f - bottomSquash, bottomPaddleRect.centerX(), bottomPaddleRect.centerY())
     canvas.drawRoundRect(bottomPaddleRect, corner, corner, playerPaddlePaint)
+    canvas.restore()
+    for (i in trailX.indices) {
+        val index = (trailHead + i) % trailX.size
+        counter.alpha = 12 + i * 12
+        canvas.drawCircle(trailX[index], trailY[index], ballRadius * (i + 1) / trailX.size, counter)
+    }
+    counter.alpha = 255
+    var n = rally
+    var start = digits.size
+    do {
+        digits[--start] = '0' + n % 10
+        n /= 10
+    } while (n > 0)
+    canvas.drawText("Rally ", corner, h / 2 - corner, counter)
+    canvas.drawText(digits, start, digits.size - start, corner + counter.measureText("Rally "), h / 2 - corner, counter)
 
     canvas.drawCircle(ballX, ballY, ballRadius * 1.6f, ballGlowPaint)
     canvas.drawCircle(ballX, ballY, ballRadius, ballPaint)

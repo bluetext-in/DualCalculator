@@ -47,7 +47,22 @@ internal fun PongView.initView() {
     addView(scoreText, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
     statusText = TextView(context).apply {
-        text = "Drag bottom paddle to play"
+        text = "Tap to select opponent and difficulty"
+        setOnClickListener {
+            if (!vsAi) return@setOnClickListener
+            selecting = true
+            android.app.AlertDialog.Builder(context).setOnCancelListener { selecting = false }
+                .setTitle("Opponent")
+                .setItems(rivals) { _, selected ->
+                    android.app.AlertDialog.Builder(context).setOnDismissListener { selecting = false }
+                        .setTitle(rivals[selected])
+                        .setItems(difficulties) { _, mode ->
+                            rival = selected
+                            difficulty = mode
+                            restartGame()
+                        }.show()
+                }.show()
+        }
         textSize = 13f
         setTextColor(Color.parseColor(PongViewConsts.MUTED_TEXT))
         gravity = Gravity.CENTER
@@ -109,13 +124,13 @@ internal fun PongView.restartGame() {
     gameOver = false
     winnerText = ""
     scoreText.text = formatScore()
-    statusText.text = if (vsAi) "Drag bottom paddle to play" else "2P: Drag top & bottom paddles"
+    statusText.text = if (vsAi) "${rivals[rival]} · ${difficulties[difficulty]} · Tap to change" else "2P: Drag top & bottom paddles"
     boardView.resetBoard(serveTowardPlayer = true)
     startLoop()
 }
 
 internal fun PongView.formatScore(): String {
-    val topLabel = if (vsAi) "AI" else "P2"
+    val topLabel = if (vsAi) rivals[rival] else "P2"
     return "$topLabel $opponentScore  :  $playerScore P1"
 }
 
@@ -145,7 +160,7 @@ internal fun PongView.handlePointScored(scoredByPlayer: Boolean) {
             vsAi -> "AI WINS!"
             else -> "P2 WINS!"
         }
-        statusText.text = "$winnerText • Score: ${playerScore * 10}"
+        statusText.text = if (vsAi) "$winnerText · Tap to change opponent" else "$winnerText • Score: ${playerScore * 10}"
         onScore(gameKey, playerScore * 10)
         handler.removeCallbacks(tickRunnable)
     } else {

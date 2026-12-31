@@ -4,6 +4,7 @@ Running list of items deferred to their target batches. Updated after every batc
 
 ## Batch 5 (Arcade)
 - 5B: Pong, Bubble Shooter, Alien Wave.
+- Pong: pending shared session, viewport, cards, level progression, achievements, audio/haptics and rewards.
 - 5C: Piano Tiles (public-domain melodies only), Whack-A-Mole, Chatty Cat.
 
 ## Batch 6 (Puzzle & Sort)
@@ -25,6 +26,7 @@ Running list of items deferred to their target batches. Updated after every batc
 - 5A: reserve short gestures for lane swipes; longer drags steer continuously. Use the metal sample for steel. Keep the existing non-test main banner ID.
 
 ## Pending device checks
+- Pong: opponent selection, difficulty, spin, rally, paddle squash, trail, simultaneous touches and landscape.
 - Ball Run: consecutive swipes, drag, spin, shadow, zone sweep, speed pitch and silence on pause.
 - Tower Stacker: material sounds, rotating slices, wind, skyline and widening after three perfect drops.
 

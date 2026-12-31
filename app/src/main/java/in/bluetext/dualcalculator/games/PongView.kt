@@ -41,6 +41,11 @@ class PongView(
     }
     internal val handler = Handler(Looper.getMainLooper())
     internal var vsAi = true
+    internal val rivals = arrayOf("Pip", "Echo", "Flux", "Nova", "Dash", "Volt", "Luna", "Orbit", "Jet", "Zenith")
+    internal val difficulties = arrayOf("Easy", "Normal", "Hard")
+    internal var rival = 0
+    internal var difficulty = 1
+    internal var selecting = false
     internal var playerScore = 0
     internal var opponentScore = 0
     internal var gameOver = false
@@ -52,7 +57,7 @@ class PongView(
     internal lateinit var boardView: PongCanvasView
     internal val tickRunnable = object : Runnable {
         override fun run() {
-            boardView.stepPhysics()
+            if (!selecting) boardView.stepPhysics()
             if (!gameOver) {
                 handler.postDelayed(this, PongViewConsts.FRAME_DELAY_MS)
             }
@@ -116,6 +121,19 @@ class PongView(
         internal val topPaddleRect = RectF()
         internal val bottomPaddleRect = RectF()
         internal var initialized = false
+        internal val trailX = FloatArray(12)
+        internal val trailY = FloatArray(12)
+        internal var trailHead = 0
+        internal var rally = 0
+        internal val digits = CharArray(10)
+        internal val counter = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.CYAN
+            textSize = dp(16).toFloat()
+        }
+        internal var lastTop = 0f
+        internal var lastBottom = 0f
+        internal var topSquash = 0f
+        internal var bottomSquash = 0f
         internal var paddleWidth = 0f
         internal var paddleHeight = 0f
         internal var paddleMargin = 0f
