@@ -31,7 +31,7 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
     private var held = 0f
     private var combo = 0
     private var misses = 0
-    private var hud = ""
+    private val digits = ArcadeDigits()
     private val loop = GameLoop(::tick)
     val session: StageSession = StageSession(ctx, "Tap the lowest tile. Hold gold tiles until they disappear. Two missed notes replay.",
         ::reset, { loop.pause(); holding = false }, { loop.start(); loop.resume() })
@@ -44,10 +44,8 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
         top = 250f
         holding = false
         juice.clear()
-        updateHud()
     }
 
-    private fun updateHud() { hud = "Notes $index   Combo $combo   Misses $misses" }
     private fun lane(i: Int) = (notes[i % notes.size] + i * 3) and 3
     private fun long(i: Int) = i % 7 == 6 || notes !== endless && i == notes.lastIndex
 
@@ -70,7 +68,6 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
         juice.flash(Color.RED, 0.35f)
         ctx.haptics.error()
         top = 270f
-        updateHud()
         if (misses >= 3) session.finish(index, notes === endless && index >= 15)
     }
 
@@ -80,7 +77,6 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
         combo++
         if (combo == 20) session.event("keys_combo")
         top -= 140f
-        updateHud()
         if (notes !== endless && index == notes.size) {
             session.event("keys_song")
             if (misses == 0) session.event("keys_clean")
@@ -131,7 +127,14 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
         paint.color = 0xFF0F172A.toInt()
         canvas.drawRect(0f, 0f, 400f, 56f, paint)
         paint.color = Color.WHITE
-        canvas.drawText(hud, 8f, 34f, paint)
+        paint.textSize = 15f
+        canvas.drawText("Notes", 8f, 34f, paint)
+        digits.draw(canvas, index, 54f, 34f, paint)
+        canvas.drawText("Combo", 108f, 34f, paint)
+        digits.draw(canvas, combo, 162f, 34f, paint)
+        canvas.drawText("Misses", 220f, 34f, paint)
+        digits.draw(canvas, misses, 275f, 34f, paint)
+        paint.textSize = 19f
         canvas.drawText("Pause", 330f, 34f, paint)
         juice.draw(canvas, 400f, 720f)
         viewport.endFrame(canvas)

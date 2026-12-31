@@ -40,6 +40,7 @@ class BubblePopView(
     internal var moves = 0
     internal lateinit var statusText: TextView
     internal lateinit var gameCanvas: BubbleCanvasView
+    internal lateinit var hintButton: Button
     init { initView() }
     override fun onDetachedFromWindow() {
         gameCanvas.stopLoop()
@@ -159,6 +160,8 @@ class BubblePopView(
         internal val ticker = object : Runnable {
             override fun run() {
                 if (!running) return
+                hintButton.visibility = if (!flying && !gameOver && ctx.ads.isRewardedReady())
+                    android.view.View.VISIBLE else android.view.View.GONE
                 val now = System.nanoTime()
                 val dt = if (lastTimeNs == 0L) 0.016f else ((now - lastTimeNs) / 1_000_000_000f).coerceAtMost(0.05f)
                 lastTimeNs = now

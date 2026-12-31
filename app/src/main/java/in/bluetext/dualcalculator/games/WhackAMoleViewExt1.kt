@@ -140,12 +140,11 @@ internal fun WhackAMoleView.updateGame(dt: Long) {
         }
     }
 
-    val iterator = popups.iterator()
-    while (iterator.hasNext()) {
-        val popup = iterator.next()
+    for (i in popups.lastIndex downTo 0) {
+        val popup = popups[i]
         popup.ageMs += dt
         if (popup.ageMs >= popup.maxAgeMs) {
-            iterator.remove()
+            popups.removeAt(i)
         }
     }
 
@@ -153,10 +152,12 @@ internal fun WhackAMoleView.updateGame(dt: Long) {
 }
 
 internal fun WhackAMoleView.spawnRandomMole() {
-    val emptyIndices = slots.indices.filter { slots[it].kind == MoleKind.NONE }
-    if (emptyIndices.isEmpty()) return
-
-    val index = emptyIndices[Random.nextInt(emptyIndices.size)]
+    var index = -1
+    var count = 0
+    for (i in slots.indices) {
+        if (slots[i].kind == MoleKind.NONE && Random.nextInt(++count) == 0) index = i
+    }
+    if (index < 0) return
     val roll = Random.nextFloat()
     val kind = when {
         roll < 0.14f -> MoleKind.GOLDEN

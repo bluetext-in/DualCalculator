@@ -86,7 +86,10 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
 
     bombTimer -= dt
     if (bombTimer <= 0f && activeCount > 0) {
-        val shooter = aliens.filter { it.active }.random()
+        var skip = Random.nextInt(activeCount)
+        var index = 0
+        while (!aliens[index].active || skip-- > 0) index++
+        val shooter = aliens[index]
         bombs.add(Bomb(shooter.x + shooter.w / 2f, shooter.y + shooter.h, bombSpeed(level)))
         bombTimer = bombInterval(level) * (0.6f + Random.nextFloat() * 0.8f)
     }

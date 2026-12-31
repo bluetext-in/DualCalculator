@@ -62,6 +62,10 @@ class WhackAMoleView(
     internal val handler = Handler(Looper.getMainLooper())
     internal var score = 0
     internal var combo = 0
+    internal var hudSeconds = -1
+    internal var hudScore = -1
+    internal var hudCombo = -1
+    internal var hudTarget = -1
     internal var timeLeftMs = WhackAMoleViewConsts.GAME_DURATION_MS
     internal var isRunning = false
     internal var gameOver = false

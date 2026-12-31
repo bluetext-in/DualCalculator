@@ -55,20 +55,16 @@ internal fun ChattyCatView.updateFishGame(dt: Float) {
             roll < 0.35f -> 2 // boot
             else -> 0 // regular fish
         }
-        fallingItems.add(
-            FallingItem(
-                x = 50f + Random.nextFloat() * 500f,
-                y = -20f,
-                speed = 140f + 60f * session.level.id + Random.nextFloat() * 140f,
-                kind = kind
-            )
-        )
+        val item = fallingItems.acquire()
+        item.x = 50f + Random.nextFloat() * 500f
+        item.y = -20f
+        item.speed = 140f + 60f * session.level.id + Random.nextFloat() * 140f
+        item.kind = kind
         fishSpawnTimer = 0.45f + Random.nextFloat() * 0.45f
     }
 
-    val it = fallingItems.iterator()
-    while (it.hasNext()) {
-        val item = it.next()
+    for (i in fallingItems.lastIndex downTo 0) {
+        val item = fallingItems[i]
         item.y += item.speed * dt
         if (item.y in 495f..545f && kotlin.math.abs(item.x - basketX) < 58f) {
             streak = if (item.kind == 2) 0 else streak + 1
@@ -91,27 +87,23 @@ internal fun ChattyCatView.updateFishGame(dt: Float) {
                     playTone(ToneGenerator.TONE_SUP_ERROR, 100)
                 }
             }
-            it.remove()
+            fallingItems.removeAt(i)
         } else if (item.y > 630f) {
             if (item.kind != 2) streak = 0
-            it.remove()
+            fallingItems.removeAt(i)
         }
     }
-    statusView.text = "${fishTimeLeft.toInt()}s | $fishScore / ${session.level.target} | Streak $streak"
 }
 
 internal fun ChattyCatView.spawnParticles(x: Float, y: Float, symbol: String, color: Int, count: Int) {
     repeat(count) {
-        particles.add(
-            FloatingParticle(
-                x = x + (Random.nextFloat() - 0.5f) * 90f,
-                y = y + (Random.nextFloat() - 0.5f) * 30f,
-                vy = -65f - Random.nextFloat() * 45f,
-                life = 1.0f + Random.nextFloat() * 0.5f,
-                symbol = symbol,
-                color = color
-            )
-        )
+        val p = particles.acquire()
+        p.x = x + (Random.nextFloat() - 0.5f) * 90f
+        p.y = y + (Random.nextFloat() - 0.5f) * 30f
+        p.vy = -65f - Random.nextFloat() * 45f
+        p.life = 1.0f + Random.nextFloat() * 0.5f
+        p.symbol = symbol
+        p.color = color
     }
 }
 

@@ -41,7 +41,7 @@ class ChattyCatView(
         var x: Float,
         var y: Float,
         var speed: Float,
-        val kind: Int // 0 = fish, 1 = gold fish, 2 = boot
+        var kind: Int // 0 = fish, 1 = gold fish, 2 = boot
     )
     internal val prefs = context.getSharedPreferences("dc_cat_prefs", Context.MODE_PRIVATE)
     internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
@@ -63,13 +63,13 @@ class ChattyCatView(
     internal var isBlinking = false
     internal var purrTimer = 0f
     internal var moodText = "Pip says: Mrrp! Pet me!"
-    internal val particles = mutableListOf<FloatingParticle>()
+    internal val particles = ArcadePool(96) { FloatingParticle(0f, 0f, 0f, 0f, "", 0) }
     internal var playingFishGame = false
     internal var fishTimeLeft = 60f
     internal var fishScore = 0
     internal var basketX = 300f
     internal var fishSpawnTimer = 0f
-    internal val fallingItems = mutableListOf<FallingItem>()
+    internal val fallingItems = ArcadePool(16) { FallingItem(0f, 0f, 0f, 0) }
     internal lateinit var statusView: TextView
     internal lateinit var coinsView: TextView
     internal lateinit var foodBar: ProgressBar
@@ -119,12 +119,11 @@ class ChattyCatView(
 
             if (purrTimer > 0f) purrTimer -= dt
 
-            val it = particles.iterator()
-            while (it.hasNext()) {
-                val p = it.next()
+            for (i in particles.lastIndex downTo 0) {
+                val p = particles[i]
                 p.y += p.vy * dt
                 p.life -= dt
-                if (p.life <= 0f) it.remove()
+                if (p.life <= 0f) particles.removeAt(i)
             }
 
             if (playingFishGame) {
@@ -160,6 +159,12 @@ class ChattyCatView(
         internal val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         internal val path = Path()
         internal val rect = RectF()
+        internal val winRect = RectF(370f, 60f, 540f, 220f)
+        internal val day = android.graphics.LinearGradient(370f, 60f, 370f, 220f,
+            0xFF81D4FA.toInt(), 0xFFE1F5FE.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        internal val night = android.graphics.LinearGradient(370f, 60f, 370f, 220f,
+            0xFF11172E.toInt(), 0xFF25315E.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        internal val digits = ArcadeDigits()
         override fun onTouchEvent(event: MotionEvent): Boolean = this@ChattyCatView.petcanvasview_onTouchEvent(this, event)
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)

@@ -37,11 +37,10 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
     if (shake > 0.01f) shake = (shake - dt * 1.8f).coerceAtLeast(0f)
     if (flashAlpha > 0.01f) flashAlpha = (flashAlpha - dt * 1.2f).coerceAtLeast(0f)
 
-    val pit = particles.iterator()
-    while (pit.hasNext()) {
-        val pt = pit.next()
+    for (i in particles.lastIndex downTo 0) {
+        val pt = particles[i]
         pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 320f * dt; pt.life -= dt
-        if (pt.life <= 0f) pit.remove()
+        if (pt.life <= 0f) particles.removeAt(i)
     }
 
     if (viewport.viewWidth != width.toFloat() || viewport.viewHeight != height.toFloat()) viewport.updateSize(width, height)
@@ -89,7 +88,8 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
         }
 
         // Particles
-        for (pt in particles) {
+        for (i in particles.indices) {
+            val pt = particles[i]
             p.color = pt.col
             p.alpha = (pt.life * 255f).toInt().coerceIn(0, 255)
             canvas.drawCircle(pt.x, pt.y, 4f, p)
@@ -101,9 +101,14 @@ internal fun AlienWaveDefenseView.fieldview_onDraw(view: FieldView, canvas: Canv
         p.textSize = 14f
         p.typeface = Typeface.DEFAULT_BOLD
         p.textAlign = Paint.Align.LEFT
-        canvas.drawText("Score: $score  (Best: ${max(bestScore, score)})", 20f, 25f, p)
-        canvas.drawText("Level: $level", 300f, 25f, p)
-        canvas.drawText("Lives: $lives", 420f, 25f, p)
+        canvas.drawText("Score:", 20f, 25f, p)
+        digits.draw(canvas, score, 68f, 25f, p)
+        canvas.drawText("Best:", 150f, 25f, p)
+        digits.draw(canvas, max(bestScore, score), 190f, 25f, p)
+        canvas.drawText("Level:", 300f, 25f, p)
+        digits.draw(canvas, level, 345f, 25f, p)
+        canvas.drawText("Lives:", 420f, 25f, p)
+        digits.draw(canvas, lives, 465f, 25f, p)
         p.textAlign = Paint.Align.CENTER
         if (banner > 0f) {
             p.textSize = 28f

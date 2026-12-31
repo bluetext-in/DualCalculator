@@ -74,7 +74,17 @@ internal fun BubblePopView.initView() {
     }
 
     btnRow.addView(makeBtn("Swap") { gameCanvas.swapColors() })
-    btnRow.addView(makeBtn("Hint") { gameCanvas.showHint() })
+    hintButton = makeBtn("Ad: Hint") {
+        if (ctx.ads.isRewardedReady() && !gameCanvas.flying && !gameCanvas.gameOver) {
+            hintButton.visibility = android.view.View.GONE
+            var earned = false
+            ctx.ads.showRewarded("bubble_hint", { earned = true }, {
+                if (earned && gameCanvas.isAttachedToWindow) gameCanvas.showHint()
+            })
+        }
+    }
+    hintButton.visibility = android.view.View.GONE
+    btnRow.addView(hintButton)
     btnRow.addView(makeBtn("Shuffle") { gameCanvas.shuffleBoard() })
     btnRow.addView(makeBtn("Pause") { session.pauseCard() })
 

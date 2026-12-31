@@ -78,6 +78,11 @@ internal fun WhackAMoleView.comboMultiplier(currentCombo: Int): Int {
 
 internal fun WhackAMoleView.updateHud() {
     val secondsLeft = ((timeLeftMs + 999L) / 1000L).toInt()
+    if (hudSeconds == secondsLeft && hudScore == score && hudCombo == combo && hudTarget == session.level.target) return
+    hudSeconds = secondsLeft
+    hudScore = score
+    hudCombo = combo
+    hudTarget = session.level.target
     scoreTextView.text = "$score / ${session.level.target}"
     val mult = comboMultiplier(combo)
     comboTextView.text = if (combo > 1) "Combo x$mult ($combo)" else "x1"

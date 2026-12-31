@@ -37,13 +37,7 @@ internal fun ChattyCatView.petcanvasview_drawRoom(view: PetCanvasView, canvas: C
     canvas.drawRect(0f, 440f, 600f, 600f, paint)
 
     // Window
-    val winRect = RectF(370f, 60f, 540f, 220f)
-    paint.shader = LinearGradient(
-        370f, 60f, 370f, 220f,
-        if (sleeping) Color.parseColor("#11172E") else Color.parseColor("#81D4FA"),
-        if (sleeping) Color.parseColor("#25315E") else Color.parseColor("#E1F5FE"),
-        Shader.TileMode.CLAMP
-    )
+    paint.shader = if (sleeping) night else day
     canvas.drawRoundRect(winRect, 14f, 14f, paint)
     paint.shader = null
 
@@ -94,8 +88,8 @@ internal fun ChattyCatView.petcanvasview_drawPip(view: PetCanvasView, canvas: Ca
 
     // Paws
     paint.color = Color.parseColor("#F4A259")
-    canvas.drawOval(RectF(238f, 472f, 286f, 502f), paint)
-    canvas.drawOval(RectF(314f, 472f, 362f, 502f), paint)
+    canvas.drawOval(238f, 472f, 286f, 502f, paint)
+    canvas.drawOval(314f, 472f, 362f, 502f, paint)
 
     // Head
     val headY = 295f - breath
@@ -163,8 +157,8 @@ internal fun ChattyCatView.petcanvasview_drawPip(view: PetCanvasView, canvas: Ca
     paint.style = Paint.Style.STROKE
     paint.strokeWidth = 4f
     paint.color = Color.parseColor("#5D4037")
-    canvas.drawArc(RectF(286f, headY + 15f, 300f, headY + 30f), 0f, 180f, false, paint)
-    canvas.drawArc(RectF(300f, headY + 15f, 314f, headY + 30f), 0f, 180f, false, paint)
+    canvas.drawArc(286f, headY + 15f, 300f, headY + 30f, 0f, 180f, false, paint)
+    canvas.drawArc(300f, headY + 15f, 314f, headY + 30f, 0f, 180f, false, paint)
 
     // Whiskers
     canvas.drawLine(215f, headY + 6f, 252f, headY + 14f, paint)

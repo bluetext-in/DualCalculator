@@ -100,6 +100,7 @@ class AlienWaveDefenseView(
         internal var defeated = 0
         internal var waveTitle = ""
         internal val p = Paint(Paint.ANTI_ALIAS_FLAG)
+        internal val digits = ArcadeDigits()
         internal val aliens = mutableListOf<Alien>()
         internal val lasers = mutableListOf<Laser>()
         internal val bombs = mutableListOf<Bomb>()
