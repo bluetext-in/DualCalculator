@@ -27,6 +27,12 @@ internal class BoardArt {
         c.drawText(session.level.name, 300f, 110f, paint)
         paint.color = colors[material]
         c.drawRoundRect(12f, 127f, 588f, 703f, 12f, 12f, paint)
+        val before = history.lastOrNull()
+        var flips = 0
+        if (id == "reversi" && before != null) for (i in board.cells.indices) {
+            if (before.cells[i] != 0 && before.cells[i] != board.cells[i]) flips++
+        }
+        var order = 0
         for (i in board.cells.indices) {
             val x = 20f + (i % rules.width + .5f) * w
             val y = 135f + (i / rules.width + .5f) * h
@@ -41,7 +47,14 @@ internal class BoardArt {
             val radius = if (i == board.last) r * (1f + .14f * sin(t * 3.14159f)) else r
             paint.color = if (piece > 0) Color.WHITE else blue
             paint.strokeWidth = r * .18f
-            if (id == "connect4") {
+            if (id == "reversi") {
+                if (before != null && before.cells[i] == -piece) {
+                    val phase = (t * flips - order++).coerceIn(0f, 1f)
+                    if (phase < .5f) paint.color = if (piece > 0) blue else Color.WHITE
+                    val half = r * kotlin.math.abs(2 * phase - 1)
+                    c.drawOval(x-half, y-r, x+half, y+r, paint)
+                } else c.drawCircle(x, y, radius, paint)
+            } else if (id == "connect4") {
                 val drop = if (i != board.last || t >= 1f) 0f else if (t < .8f) {
                     (y - 135f) * (1f - t * t / .64f)
                 } else r * .35f * sin((t - .8f) * 15.708f)

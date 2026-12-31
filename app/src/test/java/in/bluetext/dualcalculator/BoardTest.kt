@@ -5,6 +5,17 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BoardTest {
+    @Test fun reversiFlipsAndCountsOnlyAfterBothPass() {
+        val start = ReversiRules.initial()
+        assertEquals(listOf(19,26,37,44), ReversiRules.moves(start))
+        assertEquals(1, ReversiRules.play(start,19).cells[27])
+        val almost = IntArray(64) { 1 }
+        almost[0] = 0; almost[1] = -1; almost[7] = 0; almost[6] = -1
+        val pass = ReversiRules.play(Position(almost),0)
+        assertEquals(1, pass.turn)
+        assertEquals(0, pass.result)
+        assertEquals(1, ReversiRules.play(pass,7).result)
+    }
     @Test fun gravityAndForcedBlock() {
         val rules = LineRules(7, 6, 4, true)
         var p = rules.initial()

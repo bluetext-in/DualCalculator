@@ -100,7 +100,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.WOODBLOCK -> WoodBlockPuzzleView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.SUDOKU -> SudokuView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.LIGHTSOUT -> LightsOutView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.REVERSI -> ReversiView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.REVERSI -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.HANGMAN -> HangmanView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.SCRAMBLE -> WordScrambleView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.BLACKJACK -> BlackjackView(this, g.id, ctx.isSoundOn, ctx.onScore)

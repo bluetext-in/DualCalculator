@@ -9,6 +9,7 @@ import java.util.concurrent.Future
 internal val boardTitles = mapOf(
     "tictac" to "Tic Tac Toe",
     "connect4" to "Connect Four",
+    "reversi" to "Reversi",
 )
 
 internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
@@ -27,6 +28,7 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
     private fun create(): BoardRules = when (id) {
         "tictac" -> LineRules(3 + variant)
         "connect4" -> LineRules(7, 6, 4, gravity = true)
+        "reversi" -> ReversiRules
         else -> error("Missing board rules: $id")
     }
     var rules = create()
@@ -101,7 +103,7 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
             else -> if (cpu) "Thinking…" else if (board.turn == 1) "Player 1" else "Player 2"
         } + rules.status(board)
         changed = SystemClock.uptimeMillis()
-        duration = 300L
+        duration = if (id == "reversi") 620L else 300L
         invalidate()
         if (active && (board.result != 0 || cpu)) postDelayed(advance, if (cpu && board.result == 0) duration else duration + 700)
     }
@@ -163,6 +165,7 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
             }
             y > 750 && x >= 300 && x < 450 -> { material = (material + 1) % 3; invalidate() }
             cpu || task != null -> return true
+            history.isNotEmpty() && SystemClock.uptimeMillis() - changed < duration -> return true
             y > 750 && x >= 450 && history.isEmpty() -> {
                 variant = (variant + 1) % options.size
                 reset()
