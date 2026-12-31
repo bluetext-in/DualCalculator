@@ -23,12 +23,8 @@ data class TriviaQuestion(
     val correctIndex: Int
 )
 
-class TriviaQuizView(
-    context: Context,
-    internal val gameKey: String = "trivia",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+class TriviaQuizView(internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext) : LinearLayout(ctx.activity) {
+    internal val isSoundOn = ctx.isSoundOn
     internal val questionBank: List<TriviaQuestion> = listOf(
         // Science (10)
         TriviaQuestion("Science", "What is the chemical symbol for gold?", listOf("Ag", "Au", "Gd", "Go"), 1),
@@ -121,12 +117,17 @@ class TriviaQuizView(
             showSummary()
         }
     }
+    internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Answer ten questions. Five correct answers clear the round.", { startNewRound() },
+        { handler.removeCallbacks(advanceRunnable) }, {
+            if (answeredCurrent) handler.postDelayed(advanceRunnable, TriviaQuizViewConsts.ADVANCE_DELAY_MS)
+        })
     init {
         orientation = VERTICAL
         setBackgroundColor(TriviaQuizViewConsts.BG_COLOR)
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         buildUi()
-        startNewRound()
+        bindRound()
     }
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()

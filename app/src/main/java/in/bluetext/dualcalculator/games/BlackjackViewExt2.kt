@@ -85,7 +85,6 @@ internal fun BlackjackView.startRound() {
                 chips += payout
                 statusText.text = "Blackjack! You win $${payout - currentBet}."
                 playTone(ToneGenerator.TONE_PROP_BEEP2, 180)
-                onScore(gameKey, chips)
             }
             else -> {
                 statusText.text = "Dealer has Blackjack. You lose $$currentBet."
@@ -97,6 +96,7 @@ internal fun BlackjackView.startRound() {
         statusText.text = "Your turn: Hit, Stand, or Double."
     }
     updateUI()
+    if (!inRound) settleHand(playerTotal > dealerTotal)
 }
 
 internal fun BlackjackView.hit() {
@@ -108,6 +108,7 @@ internal fun BlackjackView.hit() {
         inRound = false
         statusText.text = "Bust! You lose $$currentBet."
         playTone(ToneGenerator.TONE_SUP_ERROR, 180)
+        settleHand(false)
         checkBankrupt()
     }
     updateUI()
@@ -124,6 +125,7 @@ internal fun BlackjackView.doubleDown() {
         inRound = false
         statusText.text = "Bust on double! You lose $$currentBet."
         playTone(ToneGenerator.TONE_SUP_ERROR, 180)
+        settleHand(false)
         checkBankrupt()
         updateUI()
     } else {
@@ -150,13 +152,11 @@ internal fun BlackjackView.finishDealerAndScore() {
             chips += currentBet * 2
             statusText.text = "Dealer busts! You win $$currentBet."
             playTone(ToneGenerator.TONE_PROP_BEEP2, 160)
-            onScore(gameKey, chips)
         }
         playerTotal > dealerTotal -> {
             chips += currentBet * 2
             statusText.text = "You win $$currentBet!"
             playTone(ToneGenerator.TONE_PROP_BEEP2, 160)
-            onScore(gameKey, chips)
         }
         playerTotal == dealerTotal -> {
             chips += currentBet
@@ -170,6 +170,11 @@ internal fun BlackjackView.finishDealerAndScore() {
         }
     }
     updateUI()
+    settleHand(dealerTotal > 21 || playerTotal > dealerTotal)
+}
+
+internal fun BlackjackView.settleHand(won: Boolean) {
+    session.finish(if (won) chips else 0, won, handValue(playerHand), statusText.text.toString())
 }
 
 internal fun BlackjackView.checkBankrupt() {

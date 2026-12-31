@@ -102,7 +102,7 @@ internal fun WordGuessView.handleEnter() {
         statusText.text = "Solved! +$roundPoints pts"
         statusText.setTextColor(WordGuessViewConsts.COLOR_EXACT)
         playTone(ToneGenerator.TONE_PROP_ACK, 180)
-        onScore(gameKey, score)
+        session.finish(currentRow + 1, true, title = "Solved in ${currentRow + 1}")
         return
     }
 
@@ -114,6 +114,7 @@ internal fun WordGuessView.handleEnter() {
         streak = 0
         updateHud()
         statusText.text = "Word was $targetWord"
+        session.finish(0, false, title = "Word: $targetWord")
         statusText.setTextColor(Color.parseColor("#F87171"))
         playTone(ToneGenerator.TONE_PROP_NACK, 200)
     } else {

@@ -94,15 +94,15 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.WOODBLOCK -> WoodBlockPuzzleView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.SUDOKU -> SudokuView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.LIGHTSOUT -> LightsOutView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.HANGMAN -> HangmanView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.SCRAMBLE -> WordScrambleView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.BLACKJACK -> BlackjackView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.HANGMAN -> HangmanView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
+        GameEngine.SCRAMBLE -> WordScrambleView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
+        GameEngine.BLACKJACK -> BlackjackView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.WHACKMOLE -> WhackAMoleView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.WORDGUESS -> WordGuessView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.WORDGUESS -> WordGuessView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.PONG -> PongView(this, ctx).host { disposeActiveSession(); showHub() }
         GameEngine.TOWER -> wrapTowerShowcase(g, ctx)
         GameEngine.FLAPPY -> wrapFlappyShowcase(g, ctx)
-        GameEngine.TRIVIA -> TriviaQuizView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.TRIVIA -> TriviaQuizView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
     }
     content.addView(
         view,

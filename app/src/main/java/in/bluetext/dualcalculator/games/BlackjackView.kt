@@ -13,12 +13,11 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.random.Random
 
-class BlackjackView(
-    context: Context,
-    internal val gameKey: String = "blackjack",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+class BlackjackView(internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext) : LinearLayout(ctx.activity) {
+    internal val isSoundOn = ctx.isSoundOn
+    internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Practice with virtual chips. Beat the dealer without going over 21.",
+        { resetHand() }, {}, {})
     internal enum class Suit(val symbol: String, val isRed: Boolean) {
         SPADES("♠", false),
         HEARTS("♥", true),
@@ -61,7 +60,7 @@ class BlackjackView(
     internal lateinit var hitButton: Button
     internal lateinit var standButton: Button
     internal lateinit var doubleButton: Button
-    init { initView() }
+    init { initView(); bindRound() }
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()

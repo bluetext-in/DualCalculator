@@ -33,6 +33,11 @@ object LevelRegistry {
     private val packs = mutableMapOf<String, List<LevelDef>>()
 
     init {
+        register("wordguess", listOf(LevelDef(1, "Five letters", star1 = 6, star2 = 4, star3 = 3)))
+        register("hangman", listOf(LevelDef(1, "Classic", star1 = 1, star2 = 3, star3 = 5)))
+        register("scramble", listOf(LevelDef(1, "Anagrams", star1 = 90, star2 = 45, star3 = 20)))
+        register("trivia", listOf(LevelDef(1, "Mixed categories", target = 5, star1 = 5, star2 = 7, star3 = 9)))
+        register("blackjack", listOf(LevelDef(1, "Practice table", star1 = 1, star2 = 20, star3 = 21)))
         for (id in boardTitles.keys) register(id, listOf(
             LevelDef(1, "Easy", GameDifficulty.EASY), LevelDef(2, "Medium"),
             LevelDef(3, "Hard", GameDifficulty.HARD), LevelDef(4, "Two players")

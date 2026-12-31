@@ -13,12 +13,12 @@ import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.random.Random
 
-class WordScrambleView(
-    context: Context,
-    internal val gameKey: String = "anagram",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+class WordScrambleView(internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext) : LinearLayout(ctx.activity) {
+    internal val isSoundOn = ctx.isSoundOn
+    internal val clock = RoundClock()
+    internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Tap letters to answer the clue. Finish in 20 seconds for three stars.",
+        { clock.reset(); loadNextWord() }, clock::pause, clock::resume)
     data class WordEntry(val word: String, val clue: String)
     data class Tile(val id: Int, val letter: Char)
     internal val words = listOf(
@@ -81,7 +81,7 @@ class WordScrambleView(
     internal lateinit var statusText: TextView
     internal lateinit var answerContainer: LinearLayout
     internal lateinit var poolContainer: LinearLayout
-    init { initView() }
+    init { initView(); bindRound() }
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         runCatching { toneGenerator?.release() }

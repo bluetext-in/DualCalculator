@@ -81,8 +81,7 @@ internal fun WordScrambleView.checkAnswer() {
         statusText.text = "Correct! +$earned pts (${currentEntry.word})"
         statusText.setTextColor(Color.parseColor("#34D399"))
         playTone(ToneGenerator.TONE_PROP_ACK, 120)
-        onScore(gameKey, score)
-        postDelayed({ loadNextWord() }, 650L)
+        session.finish(clock.seconds(), true, title = currentEntry.word)
     } else {
         streak = 0
         updateScoreText()
@@ -141,7 +140,7 @@ internal fun WordScrambleView.skipWord() {
     statusText.text = "Skipped — word was $missed"
     statusText.setTextColor(Color.parseColor("#F59E0B"))
     playTone(ToneGenerator.TONE_PROP_NACK, 90)
-    postDelayed({ loadNextWord() }, 550L)
+    session.finish(0, false, title = "Word: $missed")
 }
 
 internal fun WordScrambleView.updateScoreText() {

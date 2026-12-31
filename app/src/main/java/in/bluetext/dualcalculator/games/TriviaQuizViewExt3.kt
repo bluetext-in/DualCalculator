@@ -103,7 +103,7 @@ internal fun TriviaQuizView.showSummary() {
     summaryScoreText.text = "$score pts"
     summaryStatsText.text = "Correct: $correctCount / ${TriviaQuizViewConsts.QUESTIONS_PER_ROUND}\nBest Streak: $bestStreak"
     playTone(ToneGenerator.TONE_PROP_BEEP2, 180)
-    onScore(gameKey, score)
+    session.finish(score, correctCount >= session.level.target, correctCount, "$correctCount / ${roundQuestions.size} correct")
 }
 
 internal fun TriviaQuizView.playTone(toneType: Int, durationMs: Int) {

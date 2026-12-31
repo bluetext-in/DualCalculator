@@ -43,11 +43,12 @@ internal fun HangmanView.onLetterPressed(ch: Char) {
         statusText.text = "You win! +$roundPoints pts"
         statusText.setTextColor(Color.parseColor("#4ADE80"))
         playTone(ToneGenerator.TONE_PROP_BEEP2, 220)
-        onScore(gameKey, score)
+        session.finish(1, true, HangmanViewConsts.MAX_WRONG - wrongGuesses, currentEntry.word)
     } else if (wrongGuesses >= HangmanViewConsts.MAX_WRONG) {
         gameOver = true
         streak = 0
         statusText.text = "Game over! Word: ${currentEntry.word}"
+        session.finish(0, false, title = "Word: ${currentEntry.word}")
         statusText.setTextColor(Color.parseColor("#F87171"))
         playTone(ToneGenerator.TONE_SUP_ERROR, 260)
     } else {

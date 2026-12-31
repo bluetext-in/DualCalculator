@@ -54,7 +54,7 @@ internal fun HangmanView.initView() {
         setPadding(dp(12), dp(6), dp(12), dp(6))
         minHeight = 0
         minimumHeight = 0
-        setOnClickListener { startNewWord() }
+        setOnClickListener { session.restart() }
     }
 
     hudRow.addView(hudText)
@@ -143,7 +143,6 @@ internal fun HangmanView.initView() {
     }
     addView(keyboardContainer)
 
-    startNewWord()
 }
 
 internal fun HangmanView.startNewWord() {

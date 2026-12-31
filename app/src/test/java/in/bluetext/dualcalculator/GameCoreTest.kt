@@ -14,6 +14,20 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameCoreTest {
+    @Test fun scrambleClockCountsOnlyActiveTimeIncludingRestoredTime() {
+        var now = 100L
+        val clock = `in`.bluetext.dualcalculator.games.RoundClock { now }
+        clock.resume()
+        now += 850
+        clock.pause()
+        now += 10000
+        clock.pause()
+        clock.resume()
+        now += 300
+        assertEquals(1150L, clock.millis())
+        assertEquals(2, clock.seconds())
+    }
+
     @Test fun libraryFilterDoesNotLeakIntoOtherTabs() {
         val games = loadCatalogGames()
         val saved = setOf("gomoku")

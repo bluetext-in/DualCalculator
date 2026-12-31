@@ -13,12 +13,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.random.Random
 
-class WordGuessView(
-    context: Context,
-    internal val gameKey: String = "word_guess",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+class WordGuessView(internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext) : LinearLayout(ctx.activity) {
+    internal val isSoundOn = ctx.isSoundOn
+    internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Find the word in six guesses. Gold means a different position.", { startNewRound() }, {}, {})
     enum class LetterState(val priority: Int) {
         UNUSED(0),
         ABSENT(1),
@@ -47,7 +45,7 @@ class WordGuessView(
 
         initToneGenerator()
         buildUi()
-        startNewRound()
+        bindRound()
     }
     internal fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()

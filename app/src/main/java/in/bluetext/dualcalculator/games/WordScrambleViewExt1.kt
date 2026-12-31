@@ -125,7 +125,6 @@ internal fun WordScrambleView.initView() {
         }
     )
 
-    loadNextWord()
 }
 
 internal fun WordScrambleView.actionButton(label: String, colorHex: String, onClick: () -> Unit): Button {

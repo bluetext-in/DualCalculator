@@ -17,12 +17,10 @@ import kotlin.random.Random
 
 data class WordEntry(val word: String, val category: String)
 
-class HangmanView(
-    context: Context,
-    internal val gameKey: String = "hangman",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context) {
+class HangmanView(internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext) : LinearLayout(ctx.activity) {
+    internal val isSoundOn = ctx.isSoundOn
+    internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Reveal the word before the last stroke. Each wrong letter costs one attempt.", { startNewWord() }, {}, {})
     internal var toneGenerator: ToneGenerator? = null
     internal var currentEntry: WordEntry = HangmanViewConsts.WORDS.random()
     internal val guessedLetters = mutableSetOf<Char>()
@@ -36,7 +34,7 @@ class HangmanView(
     internal lateinit var statusText: TextView
     internal lateinit var gallowsView: GallowsView
     internal val letterButtons = mutableMapOf<Char, Button>()
-    init { initView() }
+    init { initView(); bindRound() }
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         try {

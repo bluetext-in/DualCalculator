@@ -69,7 +69,7 @@ internal fun WordGuessView.buildUi() {
         minimumHeight = 0
         setOnClickListener {
             playTone(ToneGenerator.TONE_PROP_BEEP, 40)
-            startNewRound()
+            session.restart()
         }
     }
 
