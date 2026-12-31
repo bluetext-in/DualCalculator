@@ -1,25 +1,12 @@
 package `in`.bluetext.dualcalculator.games
+
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
 import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
-import android.view.Gravity
-import android.view.View
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
-import kotlin.random.Random
-import android.widget.LinearLayout.HORIZONTAL
-import android.widget.LinearLayout.VERTICAL
-import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.FallingBlocksView.*
+import `in`.bluetext.dualcalculator.games.core.AchievementRegistry
+import `in`.bluetext.dualcalculator.games.core.ProgressionService
 
 internal fun FallingBlocksView.softDrop() {
     if (gameOver) return
@@ -80,8 +67,8 @@ internal fun FallingBlocksView.lockAndAdvance(piece: ActivePiece) {
             juice.popup("QUAD! +${base * level}", 540f, 580f, 0xFFFDE047.toInt())
             gameContext?.audio?.playSfx("win") ?: playTone(ToneGenerator.TONE_PROP_ACK, 120)
             gameContext?.haptics?.heavy()
-            `in`.bluetext.dualcalculator.games.core.AchievementRegistry.recordEvent(
-                context.getSharedPreferences(`in`.bluetext.dualcalculator.games.core.ProgressionService.PREFS_NAME, Context.MODE_PRIVATE),
+            AchievementRegistry.recordEvent(
+                context.getSharedPreferences(ProgressionService.PREFS_NAME, Context.MODE_PRIVATE),
                 "blocks_quad"
             )
         } else {
@@ -159,7 +146,21 @@ internal fun FallingBlocksView.boardcanvasview_drawCell(view: BoardCanvasView, c
     val size = cellSize - inset * 2f
     rect.set(x, y, x + size, y + size)
 
-    fillPaint.color = color
+    val skin = (gameContext?.progression as? ProgressionService)?.selectedSkin("block") ?: "default"
+    val tinted = when (skin) {
+        "block_neon" -> Color.rgb(
+            (Color.red(color) * 1.15f).toInt().coerceIn(80, 255),
+            (Color.green(color) * 0.8f + 50).toInt().coerceIn(40, 255),
+            255
+        )
+        "block_pastel" -> Color.rgb(
+            (Color.red(color) + 255) / 2,
+            (Color.green(color) + 255) / 2,
+            (Color.blue(color) + 255) / 2
+        )
+        else -> color
+    }
+    fillPaint.color = tinted
     fillPaint.alpha = alpha
     canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), fillPaint)
 

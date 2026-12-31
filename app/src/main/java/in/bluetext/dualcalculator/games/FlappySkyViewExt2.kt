@@ -103,6 +103,24 @@ internal fun FlappySkyView.flappycanvasview_drawPipe(view: FlappyCanvasView, can
 }
 
 internal fun FlappySkyView.flappycanvasview_drawBird(view: FlappyCanvasView, canvas: Canvas) = with(view) {
+    val skin = (gameContext?.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService)?.selectedSkin("bird") ?: "default"
+    when (skin) {
+        "bird_phoenix" -> {
+            birdBodyPaint.color = Color.parseColor("#EF4444")
+            birdBellyPaint.color = Color.parseColor("#FDBA74")
+            birdWingPaint.color = Color.parseColor("#B91C1C")
+        }
+        "bird_mint" -> {
+            birdBodyPaint.color = Color.parseColor("#2DD4BF")
+            birdBellyPaint.color = Color.parseColor("#CCFBF1")
+            birdWingPaint.color = Color.parseColor("#0F766E")
+        }
+        else -> {
+            birdBodyPaint.color = Color.parseColor("#FACC15")
+            birdBellyPaint.color = Color.parseColor("#FEF08A")
+            birdWingPaint.color = Color.parseColor("#EAB308")
+        }
+    }
     canvas.save()
     canvas.translate(birdX, birdY)
 

@@ -149,10 +149,15 @@ class ProgressionService(
         const val KEY_MIGRATED = "prog_migrated_v1"
 
         val DEFAULT_COSMETICS = listOf(
-            CosmeticItem("wood_royal", "board", "Royal Oak", "🪵", 40),
-            CosmeticItem("ball_neon", "ball", "Neon Pulse", "🔮", 50),
-            CosmeticItem("card_gold", "card", "Gold Foil", "🃏", 60),
-            CosmeticItem("bird_phoenix", "bird", "Phoenix", "🔥", 80)
+            CosmeticItem("default", "bird", "Sunny", "🐤", 0),
+            CosmeticItem("bird_phoenix", "bird", "Phoenix", "🔥", 40),
+            CosmeticItem("bird_mint", "bird", "Mint Jet", "🦋", 60),
+            CosmeticItem("default", "block", "Classic", "🧱", 0),
+            CosmeticItem("block_neon", "block", "Neon", "✨", 40),
+            CosmeticItem("block_pastel", "block", "Pastel", "🍬", 60),
+            CosmeticItem("default", "tile", "Warm", "2️⃣", 0),
+            CosmeticItem("tile_ocean", "tile", "Ocean", "🌊", 40),
+            CosmeticItem("tile_sunset", "tile", "Sunset", "🌅", 60)
         )
     }
 }

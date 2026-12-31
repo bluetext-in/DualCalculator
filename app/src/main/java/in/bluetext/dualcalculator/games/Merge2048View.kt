@@ -1,23 +1,12 @@
 package `in`.bluetext.dualcalculator.games
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Typeface
+import android.graphics.*
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import `in`.bluetext.dualcalculator.games.core.EndSummary
-import `in`.bluetext.dualcalculator.games.core.GameContext
-import `in`.bluetext.dualcalculator.games.core.GameJuice
-import `in`.bluetext.dualcalculator.games.core.GameLoop
-import `in`.bluetext.dualcalculator.games.core.GameSession
-import `in`.bluetext.dualcalculator.games.core.GameViewport
-import `in`.bluetext.dualcalculator.games.core.ParticleKind
-import `in`.bluetext.dualcalculator.games.core.PausableGame
+import `in`.bluetext.dualcalculator.games.core.*
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
@@ -186,7 +175,15 @@ class Merge2048View(
         }
         juice.draw(canvas, 1080f, 1920f); viewport.endFrame(canvas)
     }
-    private fun tileColor(v: Int): Int = when (v) { 0 -> 0xFF334155.toInt(); 2 -> 0xFFEEE4DA.toInt(); 4 -> 0xFFEDE0C8.toInt(); 8 -> 0xFFF2B179.toInt(); 16 -> 0xFFF59563.toInt(); 32 -> 0xFFF67C5F.toInt(); 64 -> 0xFFF65E3B.toInt(); 128 -> 0xFFEDCF72.toInt(); 256 -> 0xFFEDCC61.toInt(); 512 -> 0xFFEDC850.toInt(); 1024 -> 0xFF0F766E.toInt(); else -> 0xFF6750A4.toInt() }
+    private fun tileColor(v: Int): Int {
+        val skin = (gameContext?.progression as? ProgressionService)?.selectedSkin("tile") ?: "default"
+        if (v == 0) return 0xFF334155.toInt()
+        return when (skin) {
+            "tile_ocean" -> when (v) { 2 -> 0xFFBAE6FD.toInt(); 4 -> 0xFF7DD3FC.toInt(); 8 -> 0xFF38BDF8.toInt(); 16 -> 0xFF0EA5E9.toInt(); 32 -> 0xFF0284C7.toInt(); 64 -> 0xFF0369A1.toInt(); 128 -> 0xFF14B8A6.toInt(); 256 -> 0xFF0D9488.toInt(); else -> 0xFF0F766E.toInt() }
+            "tile_sunset" -> when (v) { 2 -> 0xFFFDE68A.toInt(); 4 -> 0xFFFCD34D.toInt(); 8 -> 0xFFFBBF24.toInt(); 16 -> 0xFFFB923C.toInt(); 32 -> 0xFFF97316.toInt(); 64 -> 0xFFEA580C.toInt(); 128 -> 0xFFFB7185.toInt(); 256 -> 0xFFF43F5E.toInt(); else -> 0xFFBE123C.toInt() }
+            else -> when (v) { 2 -> 0xFFEEE4DA.toInt(); 4 -> 0xFFEDE0C8.toInt(); 8 -> 0xFFF2B179.toInt(); 16 -> 0xFFF59563.toInt(); 32 -> 0xFFF67C5F.toInt(); 64 -> 0xFFF65E3B.toInt(); 128 -> 0xFFEDCF72.toInt(); 256 -> 0xFFEDCC61.toInt(); 512 -> 0xFFEDC850.toInt(); 1024 -> 0xFF0F766E.toInt(); else -> 0xFF6750A4.toInt() }
+        }
+    }
     override fun start() { paused = false; loop.start() }; override fun pause() { paused = true; loop.pause() }
     override fun resume() { paused = false; loop.resume() }; override fun restart() { resetBoard(); resume() }
     override fun dispose() { loop.stop() }; override fun pauseGame() = pause(); override fun resumeGame() = resume()
