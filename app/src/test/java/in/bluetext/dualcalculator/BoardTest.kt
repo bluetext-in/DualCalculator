@@ -5,6 +5,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BoardTest {
+    @Test fun jumpLocksPieceUntilCrowning() {
+        val rules = CheckerRules(true)
+        val p = Position(IntArray(64).apply {
+            this[33] = 1; this[26] = -1; this[12] = -1; this[14] = -1
+        })
+        assertEquals(listOf(33 * 64 + 19), rules.moves(p))
+        assertTrue(33 * 64 + 24 in CheckerRules(false).moves(p))
+        val chain = rules.play(p, rules.moves(p).single())
+        assertEquals(19, chain.chain)
+        val end = rules.play(chain, rules.moves(chain).single())
+        assertEquals(2, end.cells[5])
+        assertEquals(-1, end.turn)
+    }
     @Test fun reversiFlipsAndCountsOnlyAfterBothPass() {
         val start = ReversiRules.initial()
         assertEquals(listOf(19,26,37,44), ReversiRules.moves(start))

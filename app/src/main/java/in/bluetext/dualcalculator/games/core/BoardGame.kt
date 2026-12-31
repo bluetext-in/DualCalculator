@@ -10,6 +10,7 @@ internal val boardTitles = mapOf(
     "tictac" to "Tic Tac Toe",
     "connect4" to "Connect Four",
     "reversi" to "Reversi",
+    "checkers" to "Checkers",
 )
 
 internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
@@ -23,12 +24,14 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
     var variant = 0
     val options = when (id) {
         "tictac" -> arrayOf("3 × 3", "4 × 4")
+        "checkers" -> arrayOf("Must jump", "Free choice")
         else -> arrayOf("")
     }
     private fun create(): BoardRules = when (id) {
         "tictac" -> LineRules(3 + variant)
         "connect4" -> LineRules(7, 6, 4, gravity = true)
         "reversi" -> ReversiRules
+        "checkers" -> CheckerRules(variant == 0)
         else -> error("Missing board rules: $id")
     }
     var rules = create()
@@ -93,7 +96,7 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
     }
 
     private fun refresh() {
-        selected = -1
+        selected = board.chain
         hint = -1
         legal = if (board.result == 0) rules.moves(board) else emptyList()
         status = when (board.result) {
@@ -114,7 +117,12 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
             post {
                 if (token == generation && active) {
                     task = null
-                    if (help) { hint = move; assisted = true; invalidate() } else play(move)
+                    if (help) {
+                        hint = rules.destination(move)
+                        if (id == "checkers") selected = move / 64
+                        assisted = true
+                        invalidate()
+                    } else play(move)
                 }
             }
         }
@@ -176,7 +184,8 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
                 val col = ((x - 20) * rules.width / 560).toInt()
                 val row = ((y - 135) * rules.height / 560).toInt()
                 val cell = row * rules.width + col
-                if (id == "connect4") legal.firstOrNull { it % rules.width == col }?.let(::play)
+                if (id == "checkers") checkerTap(cell)?.let(::play)
+                else if (id == "connect4") legal.firstOrNull { it % rules.width == col }?.let(::play)
                 else if (cell in legal) play(cell)
             }
         }

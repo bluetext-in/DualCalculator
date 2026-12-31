@@ -36,7 +36,11 @@ internal class BoardArt {
         for (i in board.cells.indices) {
             val x = 20f + (i % rules.width + .5f) * w
             val y = 135f + (i / rules.width + .5f) * h
-            paint.color = if (i == board.last) 0x55ffffff else 0x33000000
+            paint.color = when {
+                i == board.last || i == selected -> 0x55ffffff
+                id == "checkers" && (i / 8 + i % 8) % 2 == 1 -> 0x77000000
+                else -> 0x33000000
+            }
             c.drawRect(x - w/2 + 1, y - h/2 + 1, x + w/2 - 1, y + h/2 - 1, paint)
             if (i == hint || i == selected) {
                 paint.color = gold
@@ -47,7 +51,17 @@ internal class BoardArt {
             val radius = if (i == board.last) r * (1f + .14f * sin(t * 3.14159f)) else r
             paint.color = if (piece > 0) Color.WHITE else blue
             paint.strokeWidth = r * .18f
-            if (id == "reversi") {
+            if (id == "checkers") {
+                val moving = i == board.last && board.from >= 0
+                val cx = if (moving) x + (board.from % 8 - i % 8) * w * (1 - t) else x
+                val cy = if (moving) y + (board.from / 8 - i / 8) * h * (1 - t) - r * sin(t * 3.14159f) else y
+                c.drawCircle(cx, cy, radius, paint)
+                if (kotlin.math.abs(piece) == 2) {
+                    paint.color = if (piece > 0) blue else gold
+                    paint.textSize = r * 1.4f
+                    c.drawText("♛", cx, cy + r * .48f, paint)
+                }
+            } else if (id == "reversi") {
                 if (before != null && before.cells[i] == -piece) {
                     val phase = (t * flips - order++).coerceIn(0f, 1f)
                     if (phase < .5f) paint.color = if (piece > 0) blue else Color.WHITE
