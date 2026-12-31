@@ -1,7 +1,9 @@
 package `in`.bluetext.dualcalculator
 
 import `in`.bluetext.dualcalculator.games.core.GameDifficulty
+import `in`.bluetext.dualcalculator.games.core.GameEasing
 import `in`.bluetext.dualcalculator.games.core.GameLoop
+import `in`.bluetext.dualcalculator.games.core.GameViewport
 import `in`.bluetext.dualcalculator.games.core.LevelDef
 import `in`.bluetext.dualcalculator.games.core.LevelRegistry
 import `in`.bluetext.dualcalculator.games.core.ScoreType
@@ -55,5 +57,22 @@ class GameCoreTest {
         assertEquals(ScoreType.WINS, pong.scoreType)
         assertTrue(pong.hasLevels)
         assertEquals(GameDifficulty.NORMAL, pong.defaultDifficulty)
+    }
+
+    @Test
+    fun viewportUniformlyFitsWithoutStretching() {
+        val tall = GameViewport.computeFit(1080f, 2400f, 1080f, 1920f)
+        assertEquals(1f, tall.scale, 0.001f)
+        assertEquals(0f, tall.offsetX, 0.001f)
+        assertEquals(240f, tall.offsetY, 0.001f)
+
+        val tablet = GameViewport.computeFit(1600f, 2000f, 1080f, 1920f, inTop = 40f, inBottom = 40f)
+        assertEquals(1f, tablet.scale, 0.001f)
+        assertEquals(260f, tablet.offsetX, 0.001f)
+        assertEquals(40f, tablet.offsetY, 0.001f)
+
+        assertEquals(1f, GameEasing.easeOutBack(1f), 0.001f)
+        assertEquals(0f, GameEasing.easeInOutCubic(0f), 0.001f)
+        assertEquals(1f, GameEasing.easeOutElastic(1f), 0.001f)
     }
 }

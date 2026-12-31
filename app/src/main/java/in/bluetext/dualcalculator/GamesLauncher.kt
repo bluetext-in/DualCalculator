@@ -1,5 +1,6 @@
 package `in`.bluetext.dualcalculator
 
+import android.content.pm.ActivityInfo
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -85,6 +86,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
     inGame = true
     activeGameId = g.id
     tvTitle.text = g.title
+    applyOrientationForGame(g)
     content.removeAllViews()
     val ctx = buildGameContext(g)
     val view: View = when (g.engine) {
@@ -172,4 +174,26 @@ internal fun GamesActivity.disposeActiveSession() {
     activeContext = null
     activeGameId = null
     pausedForResume = false
+    restoreHubOrientation()
+}
+
+internal fun GamesActivity.applyOrientationForGame(g: GameDef) {
+    val orientBtn = root.findViewWithTag<View>("dc_orient_toggle")
+    if (!g.supportsLandscape) {
+        orientBtn?.visibility = View.GONE
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    } else {
+        orientBtn?.visibility = View.VISIBLE
+        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+}
+
+internal fun GamesActivity.restoreHubOrientation() {
+    val orientBtn = root.findViewWithTag<View>("dc_orient_toggle")
+    orientBtn?.visibility = View.VISIBLE
+    requestedOrientation = if (hubPreferredLandscape) {
+        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+    } else {
+        ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+    }
 }
