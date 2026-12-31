@@ -24,11 +24,27 @@ import `in`.bluetext.dualcalculator.games.FlappySkyView.*
 
 internal fun FlappySkyView.flappycanvasview_triggerGameOver(view: FlappyCanvasView) = with(view) {
     state = GameState.GAME_OVER
-    if (score > bestScore) bestScore = score
-    playTone(ToneGenerator.TONE_SUP_ERROR, 180)
+    val isNewBest = score > bestScore
+    if (isNewBest) bestScore = score
+    juice.shake(18f, 0.35f)
+    juice.hitStop(60L)
+    juice.flash(Color.WHITE, 0.5f)
+    juice.burst(birdX, birdY, 0xFFFACC15.toInt(), 24)
+    gameContext?.audio?.playSfx("hit") ?: playTone(ToneGenerator.TONE_SUP_ERROR, 180)
+    gameContext?.haptics?.heavy()
     if (!scoreReported) {
         scoreReported = true
         onScore(gameKey, score)
+        val stars = when { score >= 25 -> 3; score >= 12 -> 2; score >= 5 -> 1; else -> 0 }
+        onEndCallback?.invoke(
+            `in`.bluetext.dualcalculator.games.core.EndSummary(
+                title = "GAME OVER", scoreLabel = "Score", score = score,
+                bestScore = bestScore, isNewBest = isNewBest && score > 0,
+                stars = stars, coinsEarned = (stars * 8 + score).coerceAtLeast(3),
+                xpEarned = (stars * 18 + score * 2).coerceAtLeast(8),
+                hasNextLevel = stars >= 1 && currentLevelId < 5
+            )
+        )
     }
 }
 

@@ -55,6 +55,7 @@ internal fun FlappySkyView.flappycanvasview_resetWorld(view: FlappyCanvasView) =
     score = 0
     scoreReported = false
     wingPhase = 0f
+    juice.clear()
 }
 
 internal fun FlappySkyView.flappycanvasview_startGame(view: FlappyCanvasView) = with(view) {
@@ -62,7 +63,8 @@ internal fun FlappySkyView.flappycanvasview_startGame(view: FlappyCanvasView) = 
     state = GameState.PLAYING
     birdVelocity = flapImpulse
     spawnPipe(width.toFloat() + pipeWidth * 0.5f)
-    playTone(ToneGenerator.TONE_PROP_BEEP, 55)
+    gameContext?.audio?.playSfx("jump") ?: playTone(ToneGenerator.TONE_PROP_BEEP, 55)
+    gameContext?.haptics?.light()
 }
 
 internal fun FlappySkyView.flappycanvasview_spawnPipe(view: FlappyCanvasView, startX: Float) = with(view) {
@@ -92,6 +94,8 @@ internal fun FlappySkyView.flappycanvasview_update(view: FlappyCanvasView, dt: F
     if (w <= 0f || h <= 0f) return@with
 
     timeSeconds += dt
+    val scaledDt = juice.update(dt)
+    if (scaledDt == 0f) return@with
     val playableH = h - groundHeight
 
     for (i in clouds.indices) {
@@ -139,7 +143,10 @@ internal fun FlappySkyView.flappycanvasview_update(view: FlappyCanvasView, dt: F
                     pipe.scored = true
                     score++
                     if (score > bestScore) bestScore = score
-                    playTone(ToneGenerator.TONE_PROP_ACK, 70)
+                    gameContext?.audio?.playSfx("coin", score) ?: playTone(ToneGenerator.TONE_PROP_ACK, 70)
+                    gameContext?.haptics?.light()
+                    juice.popup("+1", birdX, birdY - birdRadius * 1.4f, 0xFFFDE047.toInt())
+                    juice.burst(birdX, birdY, 0xFFFACC15.toInt(), 8)
                 }
 
                 if (collidesWithPipe(pipe)) {

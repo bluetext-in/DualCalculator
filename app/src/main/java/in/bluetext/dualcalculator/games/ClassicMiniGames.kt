@@ -102,43 +102,6 @@ internal class SnakeView(
     }
 }
 
-internal class Merge2048View(ctx: Context, val id: String, val onScore: (String, Int) -> Unit) : View(ctx) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val b = Array(4) { IntArray(4) }; private var score = 0; private var dx0 = 0f; private var dy0 = 0f
-    init { add(); add() }
-    private fun add() { val e = mutableListOf<Pair<Int, Int>>(); for (r in 0..3) for (c in 0..3) if (b[r][c] == 0) e.add(r to c); if (e.isNotEmpty()) { val (r, c) = e.random(); b[r][c] = if (Random.nextFloat() < 0.9f) 2 else 4 } }
-    private fun slide(l: IntArray): IntArray {
-        val nz = l.filter { it != 0 }; val out = IntArray(4); var i = 0; var o = 0
-        while (i < nz.size) { if (i + 1 < nz.size && nz[i] == nz[i + 1]) { val v = nz[i] * 2; out[o++] = v; score += v; i += 2 } else { out[o++] = nz[i]; i++ } }
-        return out
-    }
-    private fun move(d: Int) {
-        var ch = false
-        for (i in 0..3) {
-            val l = IntArray(4) { j -> when (d) { 0 -> b[i][j]; 1 -> b[i][3 - j]; 2 -> b[j][i]; else -> b[3 - j][i] } }
-            val res = slide(l)
-            for (j in 0..3) { val cur = when (d) { 0 -> b[i][j]; 1 -> b[i][3 - j]; 2 -> b[j][i]; else -> b[3 - j][i] }; if (cur != res[j]) ch = true; when (d) { 0 -> b[i][j] = res[j]; 1 -> b[i][3 - j] = res[j]; 2 -> b[j][i] = res[j]; else -> b[3 - j][i] = res[j] } }
-        }
-        if (ch) { add(); onScore(id, score); invalidate() }
-    }
-    override fun onTouchEvent(e: MotionEvent): Boolean {
-        if (e.actionMasked == MotionEvent.ACTION_DOWN) { dx0 = e.x; dy0 = e.y; return true }
-        if (e.actionMasked == MotionEvent.ACTION_UP) { val dx = e.x - dx0; val dy = e.y - dy0; if (abs(dx) > 35f || abs(dy) > 35f) move(if (abs(dx) > abs(dy)) (if (dx > 0) 1 else 0) else (if (dy > 0) 3 else 2)) }
-        return true
-    }
-    override fun onDraw(c: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat(); if (w <= 0f) return
-        c.drawColor(0xFF090E1A.toInt()); val cell = minOf(w - 64f, h - 220f) / 4f; val ox = (w - cell * 4) / 2f; val oy = (h - cell * 4) / 2f + 20f
-        p.textAlign = Paint.Align.CENTER
-        for (r in 0..3) for (cc in 0..3) {
-            val v = b[r][cc]; p.color = when (v) { 0 -> 0xFF1E293B.toInt(); 2 -> 0xFFEEE4DA.toInt(); 4 -> 0xFFEDE0C8.toInt(); 8 -> 0xFFF2B179.toInt(); 16 -> 0xFFF59563.toInt(); else -> 0xFF0F766E.toInt() }
-            c.drawRoundRect(RectF(ox + cc * cell + 6, oy + r * cell + 6, ox + (cc + 1) * cell - 6, oy + (r + 1) * cell - 6), 14f, 14f, p)
-            if (v > 0) { p.color = if (v <= 4) 0xFF1F1F1F.toInt() else Color.WHITE; p.textSize = cell * 0.32f; c.drawText("$v", ox + cc * cell + cell / 2f, oy + r * cell + cell * 0.62f, p) }
-        }
-        p.color = Color.WHITE; p.textSize = 44f; c.drawText("SCORE: $score  (Swipe)", w / 2f, 80f, p)
-    }
-}
-
 internal class TicTacToeView(ctx: Context, val gameKey: String, val onScore: (String, Int) -> Unit) : LinearLayout(ctx) {
     init {
         orientation = VERTICAL; gravity = Gravity.CENTER; setBackgroundColor(0xFF090E1A.toInt())

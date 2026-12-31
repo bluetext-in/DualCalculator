@@ -18,14 +18,21 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.random.Random
 
+import `in`.bluetext.dualcalculator.games.core.EndSummary
+import `in`.bluetext.dualcalculator.games.core.GameContext
+import `in`.bluetext.dualcalculator.games.core.GameJuice
 import `in`.bluetext.dualcalculator.games.core.PausableGame
 
 class FallingBlocksView(
     context: Context,
     internal val gameKey: String = "blocks",
     internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val onScore: (String, Int) -> Unit = { _, _ -> },
+    internal val gameContext: GameContext? = null
 ) : LinearLayout(context), PausableGame {
+    internal val juice = (gameContext?.juice as? GameJuice) ?: GameJuice()
+    internal var onEndCallback: ((EndSummary) -> Unit)? = null
+    internal var bestScore = gameContext?.progression?.getBestScore(gameKey) ?: 0
     data class Tetromino(
         val id: Int,
         val color: Int,
@@ -111,7 +118,16 @@ class FallingBlocksView(
             textAlign = Paint.Align.CENTER
         }
         internal val rect = RectF()
-        override fun onDraw(canvas: Canvas) { super.onDraw(canvas); this@FallingBlocksView.boardcanvasview_onDrawImpl(this, canvas) }
+        override fun onDraw(canvas: Canvas) {
+            super.onDraw(canvas)
+            juice.update(0.016f)
+            canvas.save()
+            canvas.translate(juice.shakeX, juice.shakeY)
+            this@FallingBlocksView.boardcanvasview_onDrawImpl(this, canvas)
+            juice.draw(canvas, width.toFloat(), height.toFloat())
+            canvas.restore()
+            if (juice.shakeX != 0f || juice.shakeY != 0f || juice.flashAlpha > 0f) postInvalidateOnAnimation()
+        }
         internal fun drawCell(canvas: Canvas,
             originX: Float,
             originY: Float,

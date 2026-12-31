@@ -95,7 +95,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.SKYHOP -> AsteroidsFieldView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.SWAT -> SwatView(this, g.id, g.icon, g.speedScale, ctx.onScore)
         GameEngine.SNAKE -> SnakeView(this, g.id, g.primary, g.speedScale, ctx.onScore)
-        GameEngine.MERGE2048 -> Merge2048View(this, g.id, ctx.onScore)
+        GameEngine.MERGE2048 -> wrap2048Showcase(g, ctx)
         GameEngine.TTT -> TicTacToeView(this, g.id, ctx.onScore)
         GameEngine.MEMORY -> MemoryView(this, g.id, ctx.onScore)
         GameEngine.SHOOTER -> AlienWaveDefenseView(this, g.id, ctx.isSoundOn, ctx.onScore)
@@ -107,7 +107,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.CAT -> ChattyCatView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.CONNECT4 -> ConnectFourView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.MINESWEEPER -> MinesweeperView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.FALLING -> FallingBlocksView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.FALLING -> wrapFallingShowcase(g, ctx)
         GameEngine.WOODBLOCK -> WoodBlockPuzzleView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.SUDOKU -> SudokuView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.LIGHTSOUT -> LightsOutView(this, g.id, ctx.isSoundOn, ctx.onScore)
@@ -121,7 +121,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.WORDGUESS -> WordGuessView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.PONG -> PongView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.TOWER -> TowerStackerView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.FLAPPY -> FlappySkyView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.FLAPPY -> wrapFlappyShowcase(g, ctx)
         GameEngine.TRIVIA -> TriviaQuizView(this, g.id, ctx.isSoundOn, ctx.onScore)
     }
     content.addView(

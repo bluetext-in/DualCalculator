@@ -20,6 +20,7 @@ import android.widget.LinearLayout.HORIZONTAL
 import android.widget.LinearLayout.VERTICAL
 import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.FallingBlocksView.*
+import `in`.bluetext.dualcalculator.games.core.EndSummary
 
 internal fun FallingBlocksView.initView() {
     orientation = VERTICAL
@@ -133,8 +134,14 @@ internal fun FallingBlocksView.spawnPiece() {
     if (!canPlace(piece.matrix, piece.row, piece.col)) {
         currentPiece = null
         gameOver = true
-        playTone(ToneGenerator.TONE_SUP_ERROR, 260)
+        val isNewBest = score > bestScore
+        if (isNewBest) bestScore = score
+        juice.shake(16f, 0.3f)
+        gameContext?.audio?.playSfx("over") ?: playTone(ToneGenerator.TONE_SUP_ERROR, 260)
+        gameContext?.haptics?.error()
         onScore(gameKey, score)
+        val stars = when { linesCleared >= 20 -> 3; linesCleared >= 10 -> 2; linesCleared >= 4 -> 1; else -> 0 }
+        onEndCallback?.invoke(EndSummary("GAME OVER", "Score", score, bestScore, isNewBest && score > 0, stars, (stars * 10 + linesCleared).coerceAtLeast(3), (stars * 20 + linesCleared * 2).coerceAtLeast(8)))
     } else {
         currentPiece = piece
     }
@@ -158,7 +165,7 @@ internal fun FallingBlocksView.moveHorizontal(dx: Int) {
     if (gameOver) return
     if (canPlace(piece.matrix, piece.row, piece.col + dx)) {
         piece.col += dx
-        playTone(ToneGenerator.TONE_PROP_BEEP, 25)
+        gameContext?.audio?.playSfx("click") ?: playTone(ToneGenerator.TONE_PROP_BEEP, 25)
         boardView.invalidate()
     }
 }
@@ -179,7 +186,8 @@ internal fun FallingBlocksView.rotatePiece() {
         if (canPlace(rotated, piece.row, piece.col + dx)) {
             piece.matrix = rotated
             piece.col += dx
-            playTone(ToneGenerator.TONE_PROP_BEEP2, 35)
+            gameContext?.audio?.playMaterial("wood") ?: playTone(ToneGenerator.TONE_PROP_BEEP2, 35)
+            gameContext?.haptics?.light()
             boardView.invalidate()
             return
         }

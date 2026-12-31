@@ -149,12 +149,10 @@ object GameOverlays {
             text = summary.title; textSize = 22f; setTypeface(null, Typeface.BOLD)
             setTextColor(GameOverlayTheme.ON_SURFACE); gravity = Gravity.CENTER
         })
-        if (summary.isNewBest) {
-            card.addView(TextView(ctx).apply {
-                text = "★ NEW BEST! ★"; textSize = 12f; setTypeface(null, Typeface.BOLD)
-                setTextColor(GameOverlayTheme.GOLD); setPadding(0, dp(2), 0, dp(2))
-            })
-        }
+        if (summary.isNewBest) card.addView(TextView(ctx).apply {
+            text = "★ NEW BEST! ★"; textSize = 12f; setTypeface(null, Typeface.BOLD)
+            setTextColor(GameOverlayTheme.GOLD); setPadding(0, dp(2), 0, dp(2))
+        })
         val starStr = buildString {
             repeat(summary.stars.coerceIn(0, 3)) { append("★ ") }
             repeat((3 - summary.stars.coerceIn(0, 3))) { append("☆ ") }

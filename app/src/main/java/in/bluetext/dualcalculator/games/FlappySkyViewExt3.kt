@@ -59,6 +59,8 @@ internal fun FlappySkyView.flappycanvasview_onDrawImpl(view: FlappyCanvasView, c
     val playableH = h - groundHeight
 
     // Sky gradient
+    canvas.save()
+    canvas.translate(juice.shakeX, juice.shakeY)
     canvas.drawRect(0f, 0f, w, h, skyPaint)
 
     // Drifting clouds
@@ -88,24 +90,13 @@ internal fun FlappySkyView.flappycanvasview_onDrawImpl(view: FlappyCanvasView, c
         canvas.drawText(score.toString(), w * 0.5f, h * 0.14f, scorePaint)
     }
 
-    // Overlays
-    if (state == GameState.READY) {
-        drawOverlayCard(
-            canvas,
-            w,
-            h,
-            title = "Flappy Sky",
-            subtitle = "Tap anywhere to flap",
-            cta = "TAP TO START"
-        )
-    } else if (state == GameState.GAME_OVER) {
-        drawOverlayCard(
-            canvas,
-            w,
-            h,
-            title = "Game Over",
-            subtitle = "Score: $score   Best: $bestScore",
-            cta = "TAP TO RETRY"
-        )
+    juice.draw(canvas, w, h)
+    canvas.restore()
+
+    // Overlays (legacy canvas card suppressed when shared overlay host manages them)
+    if (onEndCallback == null && state == GameState.READY) {
+        drawOverlayCard(canvas, w, h, "Flappy Sky", "Tap anywhere to flap", "TAP TO START")
+    } else if (onEndCallback == null && state == GameState.GAME_OVER) {
+        drawOverlayCard(canvas, w, h, "Game Over", "Score: $score   Best: $bestScore", "TAP TO RETRY")
     }
 }

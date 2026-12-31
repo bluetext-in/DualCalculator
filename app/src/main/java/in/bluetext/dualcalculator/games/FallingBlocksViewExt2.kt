@@ -72,10 +72,23 @@ internal fun FallingBlocksView.lockAndAdvance(piece: ActivePiece) {
         score += base * level
         linesCleared += cleared
         level = 1 + (linesCleared / FallingBlocksViewConsts.LINES_PER_LEVEL)
-        playTone(ToneGenerator.TONE_PROP_ACK, 120)
+        if (score > bestScore) bestScore = score
+        if (cleared >= 4) {
+            juice.shake(20f, 0.35f)
+            juice.hitStop(60L)
+            juice.flash(Color.WHITE, 0.45f)
+            juice.popup("QUAD! +${base * level}", boardView.width * 0.5f, boardView.height * 0.4f, 0xFFFDE047.toInt())
+            gameContext?.audio?.playSfx("win") ?: playTone(ToneGenerator.TONE_PROP_ACK, 120)
+            gameContext?.haptics?.heavy()
+        } else {
+            juice.popup("+$cleared LINE${if (cleared > 1) "S" else ""}", boardView.width * 0.5f, boardView.height * 0.45f, 0xFF7DF5E1.toInt())
+            gameContext?.audio?.playSfx("coin", cleared) ?: playTone(ToneGenerator.TONE_PROP_ACK, 120)
+            gameContext?.haptics?.medium()
+        }
         onScore(gameKey, score)
     } else {
-        playTone(ToneGenerator.TONE_CDMA_PIP, 35)
+        gameContext?.audio?.playMaterial("stone") ?: playTone(ToneGenerator.TONE_CDMA_PIP, 35)
+        gameContext?.haptics?.light()
     }
     spawnPiece()
     updateHud()
