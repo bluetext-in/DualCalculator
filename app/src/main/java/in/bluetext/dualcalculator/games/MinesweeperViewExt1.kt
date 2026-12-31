@@ -86,13 +86,13 @@ internal fun MinesweeperView.initView() {
     }
 
     restartButton = Button(context).apply {
-        text = "Restart"
+        text = "Pause"
         isAllCaps = false
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply {
             marginStart = dp(6)
         }
         setOnClickListener {
-            resetGame()
+            session.pauseCard()
             playTone(ToneGenerator.TONE_PROP_BEEP, 50)
         }
     }
@@ -101,24 +101,29 @@ internal fun MinesweeperView.initView() {
     controlsRow.addView(restartButton)
     addView(controlsRow)
 
-    // Board Grid
+    zoom = MineZoom(context)
+    addView(zoom, LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f))
+}
+
+internal fun MinesweeperView.buildMineGrid() {
+    zoom.removeAllViews()
+    zoom.reset(side == 16)
     boardGrid = GridLayout(context).apply {
-        rowCount = MinesweeperViewConsts.ROWS
-        columnCount = MinesweeperViewConsts.COLS
-        layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        rowCount = side
+        columnCount = side
         setBackgroundColor(Color.parseColor("#90A4AE"))
         val border = dp(2)
         setPadding(border, border, border, border)
     }
 
-    val cellSize = dp(36)
+    val cellSize = ((minOf(zoom.width, zoom.height) - dp(4)) / side - 2 * dp(1)).coerceAtLeast(1)
     val cellMargin = dp(1)
 
-    for (r in 0 until MinesweeperViewConsts.ROWS) {
-        for (c in 0 until MinesweeperViewConsts.COLS) {
+    for (r in 0 until side) {
+        for (c in 0 until side) {
             val cellView = TextView(context).apply {
                 gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+                setTextSize(TypedValue.COMPLEX_UNIT_PX, cellSize * 0.55f)
                 typeface = Typeface.DEFAULT_BOLD
                 layoutParams = GridLayout.LayoutParams(
                     GridLayout.spec(r),
@@ -129,13 +134,14 @@ internal fun MinesweeperView.initView() {
                     setMargins(cellMargin, cellMargin, cellMargin, cellMargin)
                 }
                 setOnClickListener { onCellTapped(r, c) }
+                setOnLongClickListener { onCellTapped(r, c, true); true }
             }
             cellButtons[r][c] = cellView
             boardGrid.addView(cellView)
         }
     }
 
-    addView(boardGrid)
+    zoom.addView(boardGrid, android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
     resetGame()
 }
 
@@ -147,8 +153,8 @@ internal fun MinesweeperView.resetGame() {
     flagMode = false
     elapsedSeconds = 0
 
-    for (r in 0 until MinesweeperViewConsts.ROWS) {
-        for (c in 0 until MinesweeperViewConsts.COLS) {
+    for (r in 0 until side) {
+        for (c in 0 until side) {
             grid[r][c] = CellState()
         }
     }
@@ -166,12 +172,12 @@ internal fun MinesweeperView.updateModeButton() {
 
 internal fun MinesweeperView.updateHud() {
     var flagged = 0
-    for (r in 0 until MinesweeperViewConsts.ROWS) {
-        for (c in 0 until MinesweeperViewConsts.COLS) {
+    for (r in 0 until side) {
+        for (c in 0 until side) {
             if (grid[r][c].isFlagged) flagged++
         }
     }
-    val minesLeft = MinesweeperViewConsts.MINE_COUNT - flagged
+    val minesLeft = session.level.target - flagged
     minesText.text = "Mines: $minesLeft"
     timerText.text = "Time: ${elapsedSeconds}s"
 }

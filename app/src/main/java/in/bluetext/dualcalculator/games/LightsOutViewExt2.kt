@@ -35,6 +35,10 @@ internal fun LightsOutView.onTileTapped(row: Int, col: Int) {
     if (levelSolved) return
 
     toggleCross(board, row, col)
+    hint = -1
+    ripple = row * gridSize + col
+    rippleStart = android.os.SystemClock.uptimeMillis()
+    remaining = remaining xor (1L shl ripple)
     moves++
     playTone(ToneGenerator.TONE_PROP_BEEP, 45)
 
@@ -43,7 +47,7 @@ internal fun LightsOutView.onTileTapped(row: Int, col: Int) {
         val levelScore = max(10, 100 + level * 25 - moves * 4)
         totalScore += levelScore
         playTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 180)
-        onScore(gameKey, totalScore)
+        session.finish(moves, true)
     }
 
     updateHud()
@@ -66,12 +70,8 @@ internal fun LightsOutView.updateHud() {
 }
 
 internal fun LightsOutView.playTone(toneType: Int, durationMs: Int) {
-    if (!isSoundOn()) return
-    try {
-        toneGenerator?.startTone(toneType, durationMs)
-    } catch (_: RuntimeException) {
-        // Ignore audio hardware failures
-    }
+    ctx.audio.playMaterial("glass")
+    ctx.haptics.light()
 }
 
 internal fun LightsOutView.lightsoutboardview_onTouchEvent(view: LightsOutBoardView, event: MotionEvent): Boolean = with(view) {

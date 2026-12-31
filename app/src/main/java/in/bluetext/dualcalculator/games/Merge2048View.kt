@@ -27,11 +27,22 @@ class Merge2048View(
 
     private val viewport = GameViewport(1080f, 1920f)
     private val juice = (gameContext?.juice as? GameJuice) ?: GameJuice()
-    private val loop = GameLoop { dt ->
+    private val grid = MergeGrid()
+    private val side get() = grid.size
+    private val pitch get() = 832f / side
+    private var buffered = -1
+    internal var levelId = 3
+    private val level get() = LevelRegistry.getLevels("n2048")[levelId - 1]
+    private var heading = ""
+    private val loop: GameLoop = GameLoop { dt ->
         juice.update(dt)
         if (anyMergeAnim()) {
-            for (r in 0..3) for (c in 0..3) if (popScale[r][c] > 1f) {
+            for (r in 0 until side) for (c in 0 until side) if (popScale[r][c] > 1f) {
                 popScale[r][c] = (popScale[r][c] - dt * 2.4f).coerceAtLeast(1f)
+            } else if (buffered >= 0) {
+                val direction = buffered
+                buffered = -1
+                move(direction)
             }
         }
         invalidate()
@@ -41,9 +52,9 @@ class Merge2048View(
         typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER
     }
     private val tileRect = RectF()
-    private val board = Array(4) { IntArray(4) }
-    private val prevBoard = Array(4) { IntArray(4) }
-    private val popScale = Array(4) { FloatArray(4) { 1f } }
+    private val board = grid.cells
+    private val prevBoard = grid.previous
+    private val popScale = Array(6) { FloatArray(6) { 1f } }
     private var prevScore = 0
     private var canUndo = false
     private var score = 0
@@ -61,12 +72,16 @@ class Merge2048View(
     }
 
     private fun anyMergeAnim(): Boolean {
-        for (r in 0..3) for (c in 0..3) if (popScale[r][c] > 1f) return true
+        for (r in 0 until side) for (c in 0 until side) if (popScale[r][c] > 1f) return true
         return false
     }
 
     fun resetBoard() {
-        for (r in 0..3) { board[r].fill(0); popScale[r].fill(1f) }
+        grid.size = level.params.getValue("size").toInt()
+        goalTile = level.target
+        heading = level.name
+        buffered = -1
+        for (r in board.indices) { board[r].fill(0); popScale[r].fill(1f) }
         score = 0; prevScore = 0; canUndo = false; wonGoal = false
         juice.clear()
         addRandomTile(); addRandomTile()
@@ -75,7 +90,9 @@ class Merge2048View(
 
     fun undoMove() {
         if (!canUndo) return
-        for (r in 0..3) prevBoard[r].copyInto(board[r])
+        for (r in 0 until side) prevBoard[r].copyInto(board[r])
+        buffered = -1
+        wonGoal = false
         score = prevScore; canUndo = false
         gameContext?.audio?.playMaterial("wood")
         gameContext?.haptics?.light()
@@ -83,26 +100,14 @@ class Merge2048View(
     }
 
     private fun addRandomTile() {
-        val empty = ArrayList<Int>(16)
-        for (r in 0..3) for (c in 0..3) if (board[r][c] == 0) empty.add(r * 4 + c)
-        if (empty.isEmpty()) return
-        val pick = empty[Random.nextInt(empty.size)]
-        val r = pick / 4; val c = pick % 4
-        board[r][c] = if (Random.nextFloat() < 0.9f) 2 else 4
-        popScale[r][c] = 1.25f
+        val pick = grid.spawn()
+        if (pick >= 0) popScale[pick / side][pick % side] = 1.25f
     }
 
-    private fun slideLine(line: IntArray, dir: Int, fixedIdx: Int): IntArray {
-        val nz = IntArray(4); var n = 0
-        for (v in line) if (v != 0) nz[n++] = v
-        val out = IntArray(4); var i = 0; var o = 0
-        while (i < n) {
-            if (i + 1 < n && nz[i] == nz[i + 1]) {
-                val merged = nz[i] * 2; out[o] = merged; score += merged
-                val rr = if (dir < 2) fixedIdx else if (dir == 2) o else 3 - o
-                val cc = if (dir < 2) (if (dir == 0) o else 3 - o) else fixedIdx
+    private val onMerge: (Int, Int, Int) -> Unit = { rr, cc, merged ->
+                score += merged
                 popScale[rr][cc] = 1.32f
-                val cx = 136f + cc * 212f + 98f; val cy = 540f + rr * 212f + 98f
+                val cx = 124f + (cc + 0.5f) * pitch; val cy = 528f + (rr + 0.5f) * pitch
                 juice.popup("+$merged", cx, cy - 20f, 0xFFFDE047.toInt())
                 juice.spawn(cx, cy, tileColor(merged), 10, if (merged >= goalTile) ParticleKind.CONFETTI else ParticleKind.SPARK)
                 if (merged >= 128) juice.shake(8f, 0.14f)
@@ -114,41 +119,34 @@ class Merge2048View(
                     gameContext?.audio?.playSfx("win")
                     gameContext?.haptics?.success()
                 }
-                i += 2
-            } else { out[o] = nz[i]; i++ }
-            o++
-        }
-        return out
     }
 
     private fun move(dir: Int) {
         if (paused) return
-        val tmp = Array(4) { IntArray(4) { c -> board[it][c] } }
-        val snapScore = score; var changed = false
-        for (i in 0..3) {
-            val l = IntArray(4) { j -> when (dir) { 0 -> board[i][j]; 1 -> board[i][3 - j]; 2 -> board[j][i]; else -> board[3 - j][i] } }
-            val res = slideLine(l, dir, i)
-            for (j in 0..3) {
-                val cur = when (dir) { 0 -> board[i][j]; 1 -> board[i][3 - j]; 2 -> board[j][i]; else -> board[3 - j][i] }
-                if (cur != res[j]) changed = true
-                when (dir) { 0 -> board[i][j] = res[j]; 1 -> board[i][3 - j] = res[j]; 2 -> board[j][i] = res[j]; else -> board[3 - j][i] = res[j] }
-            }
-        }
-        if (changed) {
-            for (r in 0..3) tmp[r].copyInto(prevBoard[r])
+        if (anyMergeAnim()) { buffered = dir; return }
+        val snapScore = score
+        if (grid.slide(dir, onMerge)) {
             prevScore = snapScore; canUndo = true
             addRandomTile(); gameContext?.haptics?.light()
             if (score > bestScore) bestScore = score
-            onScore(gameKey, score); invalidate()
-            if (!hasMoves()) onEndCallback?.invoke(EndSummary(if (wonGoal) "YOU WIN!" else "NO MOVES", "Score", score, bestScore, score >= bestScore && score > 0, if (wonGoal) 3 else 1, (score / 40).coerceAtLeast(5), (score / 25).coerceAtLeast(8)))
+            invalidate()
+            if (wonGoal || !hasMoves()) {
+                pause()
+                val stars = level.starsForScore(grid.highest)
+                val progress = gameContext?.progression as? ProgressionService
+                val reward = progress?.recordResultWithReward(gameKey, score, ScoreType.POINTS, levelId, stars, wonGoal, wonGoal)
+                if (progress == null) onScore(gameKey, score)
+                onEndCallback?.invoke(EndSummary(if (wonGoal) "YOU WIN!" else "NO MOVES", "Score", score,
+                    bestScore, score >= bestScore && score > 0, stars, reward?.coins ?: 0, reward?.xp ?: 0))
+            }
         }
     }
 
     private fun hasMoves(): Boolean {
-        for (r in 0..3) for (c in 0..3) {
+        for (r in 0 until side) for (c in 0 until side) {
             val v = board[r][c]; if (v == 0) return true
-            if (r < 3 && board[r + 1][c] == v) return true
-            if (c < 3 && board[r][c + 1] == v) return true
+            if (r + 1 < side && board[r + 1][c] == v) return true
+            if (c + 1 < side && board[r][c + 1] == v) return true
         }
         return false
     }
@@ -165,11 +163,11 @@ class Merge2048View(
     override fun onDraw(canvas: Canvas) {
         viewport.beginFrame(canvas, 0xFF0F172A.toInt(), 0xFF1E1B4B.toInt())
         canvas.translate(juice.shakeX, juice.shakeY)
-        textPaint.color = Color.WHITE; textPaint.textSize = 68f; canvas.drawText("2048", 540f, 270f, textPaint)
+        textPaint.color = Color.WHITE; textPaint.textSize = 68f; canvas.drawText(heading, 540f, 270f, textPaint)
         textPaint.color = 0xFF94A3B8.toInt(); textPaint.textSize = 40f; canvas.drawText("SCORE $score   ·   BEST $bestScore", 540f, 360f, textPaint)
         paint.color = 0xFF1E293B.toInt(); tileRect.set(108f, 512f, 972f, 1376f); canvas.drawRoundRect(tileRect, 32f, 32f, paint)
-        for (r in 0..3) for (c in 0..3) {
-            val v = board[r][c]; val s = popScale[r][c]; val cx = 136f + c * 212f + 98f; val cy = 540f + r * 212f + 98f; val half = 98f * s
+        for (r in 0 until side) for (c in 0 until side) {
+            val v = board[r][c]; val s = popScale[r][c]; val cx = 124f + (c + 0.5f) * pitch; val cy = 528f + (r + 0.5f) * pitch; val half = (pitch / 2 - 7f) * s
             paint.color = tileColor(v); tileRect.set(cx - half, cy - half, cx + half, cy + half); canvas.drawRoundRect(tileRect, 22f, 22f, paint)
             if (v > 0) { textPaint.color = if (v <= 4) 0xFF1F2937.toInt() else Color.WHITE; textPaint.textSize = if (v < 100) 72f else if (v < 1000) 58f else 48f; canvas.drawText("$v", cx, cy + textPaint.textSize * 0.35f, textPaint) }
         }
@@ -187,11 +185,16 @@ class Merge2048View(
     override fun start() { paused = false; loop.start() }; override fun pause() { paused = true; loop.pause() }
     override fun resume() { paused = false; loop.resume() }; override fun restart() { resetBoard(); resume() }
     override fun dispose() { loop.stop() }; override fun pauseGame() = pause(); override fun resumeGame() = resume()
-    override fun saveState(): String = JSONObject().put("score", score).put("goal", goalTile).put("board", JSONArray().apply { for (r in 0..3) for (c in 0..3) put(board[r][c]) }).toString()
+    override fun saveState(): String = JSONObject().put("score", score).put("levelId", levelId).put("board", JSONArray().apply { for (r in 0 until side) for (c in 0 until side) put(board[r][c]) }).toString()
     override fun restoreState(state: String) {
-        val obj = JSONObject(state); score = obj.optInt("score", 0); goalTile = obj.optInt("goal", 2048)
+        val obj = JSONObject(state)
+        levelId = obj.optInt("levelId", 3).coerceIn(1, 6)
+        resetBoard()
         val arr = obj.optJSONArray("board") ?: return
-        if (arr.length() == 16) for (r in 0..3) for (c in 0..3) board[r][c] = arr.optInt(r * 4 + c, 0)
+        if (arr.length() != side * side) return
+        score = obj.optInt("score", 0)
+        for (r in 0 until side) for (c in 0 until side) board[r][c] = arr.optInt(r * side + c, 0)
+        if (!hasMoves() || board.any { row -> row.any { it >= goalTile } }) resetBoard()
         invalidate()
     }
 }

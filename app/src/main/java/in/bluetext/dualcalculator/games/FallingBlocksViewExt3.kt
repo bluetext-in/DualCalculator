@@ -105,7 +105,7 @@ internal fun FallingBlocksView.boardcanvasview_onDrawImpl(view: BoardCanvasView,
     // Next piece indicator panel
     val panelLeft = left + boardW + dp(10)
     val panelW = (1080f - panelLeft - 8f).coerceAtLeast(150f)
-    val panelH = dp(112).toFloat()
+    val panelH = 225f
     val panelTop = top
 
     fillPaint.color = FallingBlocksViewConsts.PANEL_COLOR
@@ -119,7 +119,13 @@ internal fun FallingBlocksView.boardcanvasview_onDrawImpl(view: BoardCanvasView,
     labelPaint.textSize = dp(12).toFloat()
     canvas.drawText("NEXT", panelLeft + panelW / 2f, panelTop + dp(20), labelPaint)
 
-    val shape = nextTetromino.shape
+    for (slot in 0..3) {
+    val item = when (slot) {
+        0 -> nextTetromino
+        3 -> held ?: continue
+        else -> FallingBlocksViewConsts.SHAPES[bag.peek(slot - 1)]
+    }
+    val shape = item.shape
     val previewCell = minOf(
         (panelW - dp(16)) / 4f,
         (panelH - dp(38)) / 4f
@@ -127,16 +133,18 @@ internal fun FallingBlocksView.boardcanvasview_onDrawImpl(view: BoardCanvasView,
     val previewW = shape[0].size * previewCell
     val previewH = shape.size * previewCell
     val px = panelLeft + (panelW - previewW) / 2f
-    val py = panelTop + dp(28) + (panelH - dp(34) - previewH) / 2f
+    val py = panelTop + slot * panelH + dp(28) + (panelH - dp(34) - previewH) / 2f
+    if (slot == 3) canvas.drawText("HOLD", panelLeft + panelW / 2f, panelTop + slot * panelH, labelPaint)
 
     for (r in shape.indices) {
         for (c in shape[r].indices) {
             if (shape[r][c] != 0) {
-                drawCell(canvas, px, py, previewCell, r, c, nextTetromino.color, alpha = 255)
+                drawCell(canvas, px, py, previewCell, r, c, item.color, alpha = 255)
             }
         }
     }
 
+    }
     if (gameOver) {
         fillPaint.color = Color.argb(185, 9, 14, 26)
         rect.set(left, top, left + boardW, top + boardH)

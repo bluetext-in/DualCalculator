@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.view.MotionEvent
 import android.view.SoundEffectConstants
 import android.view.View
+import `in`.bluetext.dualcalculator.games.core.*
 import `in`.bluetext.dualcalculator.games.core.PausableGame
 import kotlin.math.abs
 import kotlin.random.Random
@@ -79,43 +80,82 @@ internal class GomokuView(ctx: Context, val gameKey: String, val onScore: (Strin
     }
 }
 
-internal class WaterSortView(ctx: Context, val gameKey: String, val onScore: (String, Int) -> Unit) : View(ctx) {
+internal class WaterSortView(private val ctx: GameContext) : View(ctx.activity) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val palette = intArrayOf(0xFFEF4444.toInt(), 0xFF3B82F6.toInt(), 0xFF22C55E.toInt(), 0xFFFBBF24.toInt())
+    private val palette = intArrayOf(0xFFEF4444.toInt(), 0xFF3B82F6.toInt(), 0xFF22C55E.toInt(), 0xFFFBBF24.toInt(),
+        0xFFAB47BC.toInt(), 0xFF80DEEA.toInt(), 0xFFFF8A65.toInt())
     private val tubes = mutableListOf<MutableList<Int>>()
-    private var selected = -1; private var level = 1; private var moves = 0; private var won = false
-
-    init { setupLevel() }
+    private val puzzle = WaterPuzzle(tubes)
+    private val viewport = GameViewport(1080f, 1440f)
+    private var selected = -1
+    private var extra = false
+    private var arc = 0f
+    private var from = 0
+    private var dest = 0
+    private var hud = ""
+    private val loop = GameLoop(::animate)
+    val session: StageSession = StageSession(ctx, "Pour matching colors. Three undos and one optional extra tube.",
+        ::setupLevel, loop::pause, loop::resume)
 
     private fun setupLevel() {
-        tubes.clear(); selected = -1; moves = 0; won = false
-        val colorCount = (2 + (level / 2)).coerceIn(3, 4)
-        val pool = mutableListOf<Int>()
-        for (c in 0 until colorCount) repeat(4) { pool.add(palette[c]) }
-        pool.shuffle()
-        for (t in 0 until colorCount) tubes.add(pool.subList(t * 4, t * 4 + 4).toMutableList())
-        tubes.add(mutableListOf()); tubes.add(mutableListOf()); invalidate()
+        loop.stop()
+        puzzle.generate(session.level.id, palette)
+        selected = -1; extra = false; arc = 0f
+        refresh()
     }
+
+    private fun refresh() {
+        hud = "Undo ${puzzle.undos}     Moves ${puzzle.moves}     ${if (extra) "Added" else "+ Tube 20¢"}     Pause"
+        invalidate()
+    }
+
+    private fun animate(dt: Float) {
+        arc = (arc - 2.8f * dt).coerceAtLeast(0f)
+        invalidate()
+        if (arc == 0f) {
+            loop.stop()
+            if (checkWin()) session.finish(puzzle.moves, true)
+        }
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = viewport.updateSize(w, h)
 
     private fun checkWin() = tubes.all { it.isEmpty() || (it.size == 4 && it.all { col -> col == it[0] }) }
 
     override fun onTouchEvent(e: MotionEvent): Boolean {
         if (e.actionMasked != MotionEvent.ACTION_DOWN) return true
-        if (won) { level++; setupLevel(); return true }
-        val w = width.toFloat(); val count = tubes.size; val gap = 24f
+        if (arc > 0f || tubes.isEmpty()) return true
+        val x = viewport.screenToLogicalX(e.x)
+        val y = viewport.screenToLogicalY(e.y)
+        if (y in 0f..170f) {
+            when {
+                x > 850 -> session.pauseCard()
+                x < 260 -> { puzzle.undo(); selected = -1 }
+                x > 510 && !extra -> {
+                    if ((ctx.progression as ProgressionService).spendCoins(20, "water_tube")) {
+                        tubes.add(mutableListOf()); extra = true
+                    } else if (ctx.ads.isRewardedReady()) {
+                        ctx.ads.showRewarded("water_tube", { tubes.add(mutableListOf()); extra = true; refresh() })
+                    } else android.widget.Toast.makeText(context, "Need 20 coins", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+            refresh()
+            return true
+        }
+        if (y !in 450f..910f) return true
+        val w = 1080f; val count = tubes.size; val gap = 24f
         val tw = ((w - gap * (count + 1)) / count).coerceAtMost(130f)
         val startX = (w - (count * tw + (count - 1) * gap)) / 2f
-        val idx = ((e.x - startX) / (tw + gap)).toInt()
+        val idx = kotlin.math.floor((x - startX) / (tw + gap)).toInt()
         if (idx !in tubes.indices) { selected = -1; invalidate(); return true }
         if (selected == -1) { if (tubes[idx].isNotEmpty()) selected = idx }
         else if (selected == idx) selected = -1
         else {
-            val src = tubes[selected]; val dst = tubes[idx]
-            if (src.isNotEmpty() && dst.size < 4 && (dst.isEmpty() || dst.last() == src.last())) {
-                val color = src.last()
-                while (src.isNotEmpty() && src.last() == color && dst.size < 4) dst.add(src.removeAt(src.size - 1))
-                moves++; playSoundEffect(SoundEffectConstants.CLICK)
-                if (checkWin()) { won = true; onScore(gameKey, (level * 20).coerceAtLeast(10)) }
+            if (puzzle.pour(selected, idx)) {
+                from = selected; dest = idx; arc = 1f
+                ctx.audio.playMaterial("water"); ctx.haptics.light()
+                loop.start()
+                refresh()
             }
             selected = -1
         }
@@ -123,21 +163,33 @@ internal class WaterSortView(ctx: Context, val gameKey: String, val onScore: (St
     }
 
     override fun onDraw(c: Canvas) {
-        val w = width.toFloat(); val h = height.toFloat(); if (w <= 0f) return
-        c.drawColor(0xFF090E1A.toInt())
+        if (tubes.isEmpty()) return
+        val w = 1080f; val h = 1440f
+        viewport.beginFrame(c, 0xFF090E1A.toInt(), 0xFF090E1A.toInt())
         val count = tubes.size; val gap = 24f
         val tw = ((w - gap * (count + 1)) / count).coerceAtMost(130f)
         val th = 380f; val segH = (th - 20f) / 4f
         val startX = (w - (count * tw + (count - 1) * gap)) / 2f; val baseY = h * 0.62f
         for (i in tubes.indices) {
             val x = startX + i * (tw + gap); val lift = if (i == selected) -36f else 0f; val top = baseY - th + lift
-            p.color = 0xFF1E293B.toInt(); c.drawRoundRect(RectF(x, top, x + tw, baseY + lift), 24f, 24f, p)
-            tubes[i].forEachIndexed { j, col -> p.color = col; val sy = baseY + lift - 10f - (j + 1) * segH; c.drawRoundRect(RectF(x + 8f, sy + 2f, x + tw - 8f, sy + segH - 2f), 10f, 10f, p) }
+            p.color = 0xFF1E293B.toInt(); c.drawRoundRect(x, top, x + tw, baseY + lift, 24f, 24f, p)
+            for (j in tubes[i].indices) {
+                p.color = tubes[i][j]
+                val sy = baseY + lift - 10f - (j + 1) * segH
+                val wobble = if (i == dest && j == tubes[i].lastIndex) kotlin.math.sin(arc * 18f) * arc * 8f else 0f
+                c.drawRoundRect(x + 8f, sy + 2f + wobble, x + tw - 8f, sy + segH - 2f, 10f, 10f, p)
+            }
             p.style = Paint.Style.STROKE; p.strokeWidth = if (i == selected) 6f else 3f
             p.color = if (i == selected) 0xFF80D5CB.toInt() else 0xFF64748B.toInt()
-            c.drawRoundRect(RectF(x, top, x + tw, baseY + lift), 24f, 24f, p); p.style = Paint.Style.FILL
+            c.drawRoundRect(x, top, x + tw, baseY + lift, 24f, 24f, p); p.style = Paint.Style.FILL
         }
         p.color = Color.WHITE; p.textSize = 42f; p.textAlign = Paint.Align.CENTER
-        c.drawText(if (won) "SOLVED! Tap for Level ${level + 1}" else "WATER SORT  •  LVL $level  •  Moves: $moves", w / 2f, 84f, p)
+        c.drawText(hud, w / 2f, 100f, p)
+        if (arc > 0f) {
+            p.color = tubes[dest].last()
+            val x = startX + (from * arc + dest * (1f - arc)) * (tw + gap) + tw / 2
+            c.drawCircle(x, baseY - th - 840f * arc * (1f - arc), 22f, p)
+        }
+        viewport.endFrame(c)
     }
 }

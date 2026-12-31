@@ -20,15 +20,21 @@ import kotlin.random.Random
 
 class SudokuView @JvmOverloads constructor(
     context: Context,
-    internal val gameKey: String = "sudoku",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
 ) : LinearLayout(context) {
-    internal var toneGenerator: ToneGenerator? = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-    } catch (_: Exception) {
-        null
+    internal val notes = Array(9) { IntArray(9) }
+    internal var pencil = false
+    internal var seconds = 0
+    private val timer = object : Runnable {
+        override fun run() {
+            seconds++
+            updateStatus("Hints: $hintsUsed • Mistakes: $mistakes/3")
+            postDelayed(this, 1000)
+        }
     }
+    internal val session: `in`.bluetext.dualcalculator.games.core.StageSession = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Use notes to mark candidates. Three mistakes end the puzzle.", { startNewGame() },
+        { removeCallbacks(timer) }, { removeCallbacks(timer); postDelayed(timer, 1000) })
     internal val solution = Array(9) { IntArray(9) }
     internal val board = Array(9) { IntArray(9) }
     internal val given = Array(9) { BooleanArray(9) }
@@ -43,11 +49,7 @@ class SudokuView @JvmOverloads constructor(
     init { initView() }
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
-        try {
-            toneGenerator?.release()
-        } catch (_: Exception) {
-        }
-        toneGenerator = null
+        removeCallbacks(timer)
     }
     internal inner class SudokuBoardView(context: Context) : View(context) {
         internal val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -156,7 +158,16 @@ class SudokuView @JvmOverloads constructor(
             for (r in 0 until 9) {
                 for (c in 0 until 9) {
                     val v = board[r][c]
-                    if (v == 0) continue
+                    if (v == 0) {
+                        userTextPaint.textSize = cellSize * 0.25f
+                        for (d in 1..9) if (notes[r][c] and (1 shl d) != 0) {
+                            canvas.drawText("123456789", d - 1, d,
+                                left + (c + ((d - 1) % 3 + 0.5f) / 3) * cellSize,
+                                top + (r + ((d - 1) / 3 + 0.75f) / 3) * cellSize, userTextPaint)
+                        }
+                        userTextPaint.textSize = textSize
+                        continue
+                    }
                     val cx = left + c * cellSize + cellSize / 2f
                     val cy = top + r * cellSize + cellSize / 2f + baselineOffset
                     val paint = when {

@@ -70,10 +70,11 @@ internal class StageSession(
     fun finish(score: Int, won: Boolean, metric: Int = score) {
         if (!playing) return
         dispose()
-        val stars = if (won) level.starsForScore(metric) else 0
+        val lower = game.scoreType == ScoreType.TIME || game.scoreType == ScoreType.MOVES
+        val stars = if (won) level.starsForScore(metric, lower) else 0
         val reward = progression.recordResultWithReward(game.id, score, game.scoreType, levelId, stars, won, won)
-        val improved = score > best
-        best = maxOf(score, best)
+        val improved = if (lower) won && score > 0 && (best == 0 || score < best) else score > best
+        if (improved) best = score
         val next = won && levelId < ctx.levels().size
         if (won) ctx.haptics.success() else ctx.haptics.error()
         ctx.audio.playMaterial(if (won) "win" else "over")
@@ -90,6 +91,6 @@ internal class StageSession(
         if (state.isBlank()) return
         val saved = JSONObject(state)
         levelId = saved.optInt("levelId", 1).coerceIn(1, ctx.levels().size)
-        best = maxOf(best, saved.optInt("best", 0))
+        if (best == 0) best = saved.optInt("best", 0)
     }
 }

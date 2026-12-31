@@ -21,19 +21,19 @@ import `in`.bluetext.dualcalculator.games.MinesweeperView.*
 
 internal fun MinesweeperView.placeMines(safeRow: Int, safeCol: Int) {
     val candidates = mutableListOf<Pair<Int, Int>>()
-    for (r in 0 until MinesweeperViewConsts.ROWS) {
-        for (c in 0 until MinesweeperViewConsts.COLS) {
-            if (r == safeRow && c == safeCol) continue
+    for (r in 0 until side) {
+        for (c in 0 until side) {
+            if (kotlin.math.abs(r - safeRow) <= 1 && kotlin.math.abs(c - safeCol) <= 1) continue
             candidates.add(r to c)
         }
     }
     candidates.shuffle(Random.Default)
-    for (i in 0 until MinesweeperViewConsts.MINE_COUNT) {
+    for (i in 0 until session.level.target) {
         val (mr, mc) = candidates[i]
         grid[mr][mc].isMine = true
     }
-    for (r in 0 until MinesweeperViewConsts.ROWS) {
-        for (c in 0 until MinesweeperViewConsts.COLS) {
+    for (r in 0 until side) {
+        for (c in 0 until side) {
             if (!grid[r][c].isMine) {
                 grid[r][c].adjacentMines = countAdjacentMines(r, c)
             }
@@ -51,7 +51,7 @@ internal fun MinesweeperView.countAdjacentMines(row: Int, col: Int): Int {
             if (dr == 0 && dc == 0) continue
             val nr = row + dr
             val nc = col + dc
-            if (nr in 0 until MinesweeperViewConsts.ROWS && nc in 0 until MinesweeperViewConsts.COLS && grid[nr][nc].isMine) {
+            if (nr in 0 until side && nc in 0 until side && grid[nr][nc].isMine) {
                 count++
             }
         }
@@ -59,11 +59,11 @@ internal fun MinesweeperView.countAdjacentMines(row: Int, col: Int): Int {
     return count
 }
 
-internal fun MinesweeperView.onCellTapped(row: Int, col: Int) {
+internal fun MinesweeperView.onCellTapped(row: Int, col: Int, flag: Boolean = flagMode) {
     if (gameOver || gameWon) return
     val cell = grid[row][col]
 
-    if (flagMode) {
+    if (flag) {
         if (cell.isRevealed) return
         cell.isFlagged = !cell.isFlagged
         playTone(ToneGenerator.TONE_PROP_BEEP, 35)
@@ -72,7 +72,19 @@ internal fun MinesweeperView.onCellTapped(row: Int, col: Int) {
         return
     }
 
-    if (cell.isFlagged || cell.isRevealed) return
+    if (cell.isFlagged) return
+    if (cell.isRevealed) {
+        val rows = maxOf(0, row - 1)..minOf(side - 1, row + 1)
+        val cols = maxOf(0, col - 1)..minOf(side - 1, col + 1)
+        if (rows.sumOf { r -> cols.count { c -> grid[r][c].isFlagged } } != cell.adjacentMines) return
+        for (r in rows) for (c in cols) {
+            if (grid[r][c].isFlagged || grid[r][c].isRevealed) continue
+            if (grid[r][c].isMine) { handleLose(); return }
+            revealFloodFill(r, c)
+        }
+        if (checkWin()) handleWin() else renderBoard()
+        return
+    }
 
     if (!minesPlaced) {
         placeMines(row, col)
@@ -110,7 +122,7 @@ internal fun MinesweeperView.revealFloodFill(startRow: Int, startCol: Int) {
                     if (dr == 0 && dc == 0) continue
                     val nr = r + dr
                     val nc = c + dc
-                    if (nr in 0 until MinesweeperViewConsts.ROWS && nc in 0 until MinesweeperViewConsts.COLS) {
+                    if (nr in 0 until side && nc in 0 until side) {
                         val neighbor = grid[nr][nc]
                         if (!neighbor.isRevealed && !neighbor.isFlagged && !neighbor.isMine) {
                             queue.add(nr to nc)
@@ -123,8 +135,8 @@ internal fun MinesweeperView.revealFloodFill(startRow: Int, startCol: Int) {
 }
 
 internal fun MinesweeperView.checkWin(): Boolean {
-    for (r in 0 until MinesweeperViewConsts.ROWS) {
-        for (c in 0 until MinesweeperViewConsts.COLS) {
+    for (r in 0 until side) {
+        for (c in 0 until side) {
             val cell = grid[r][c]
             if (!cell.isMine && !cell.isRevealed) return false
         }
@@ -137,8 +149,7 @@ internal fun MinesweeperView.handleWin() {
     timerHandler.removeCallbacks(timerRunnable)
     statusText.text = "You Win!"
     statusText.setTextColor(Color.parseColor("#2E7D32"))
-    val score = (1000 - elapsedSeconds * 5).coerceAtLeast(100)
-    onScore(gameKey, score)
+    session.finish(maxOf(1, elapsedSeconds), true)
     playTone(ToneGenerator.TONE_PROP_BEEP2, 180)
     updateHud()
     renderBoard()
@@ -149,21 +160,22 @@ internal fun MinesweeperView.handleLose() {
     timerHandler.removeCallbacks(timerRunnable)
     statusText.text = "Game Over"
     statusText.setTextColor(Color.parseColor("#C62828"))
-    for (r in 0 until MinesweeperViewConsts.ROWS) {
-        for (c in 0 until MinesweeperViewConsts.COLS) {
+    for (r in 0 until side) {
+        for (c in 0 until side) {
             if (grid[r][c].isMine) {
                 grid[r][c].isRevealed = true
             }
         }
     }
     playTone(ToneGenerator.TONE_SUP_ERROR, 250)
+    session.finish(0, false)
     updateHud()
     renderBoard()
 }
 
 internal fun MinesweeperView.renderBoard() {
-    for (r in 0 until MinesweeperViewConsts.ROWS) {
-        for (c in 0 until MinesweeperViewConsts.COLS) {
+    for (r in 0 until side) {
+        for (c in 0 until side) {
             renderCell(r, c)
         }
     }

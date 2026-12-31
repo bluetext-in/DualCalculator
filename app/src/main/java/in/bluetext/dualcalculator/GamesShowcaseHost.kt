@@ -8,7 +8,6 @@ import `in`.bluetext.dualcalculator.games.core.GameContext
 import `in`.bluetext.dualcalculator.games.core.GameHostFrame
 import `in`.bluetext.dualcalculator.games.core.GameOverlays
 import `in`.bluetext.dualcalculator.games.core.HowToStep
-import `in`.bluetext.dualcalculator.games.core.LegacyGameSessionAdapter
 import `in`.bluetext.dualcalculator.games.core.LevelRegistry
 import `in`.bluetext.dualcalculator.games.restartGame
 import `in`.bluetext.dualcalculator.games.spawnPiece
@@ -80,10 +79,16 @@ internal fun GamesActivity.wrapFlappyShowcase(g: GameDef, ctx: GameContext): Vie
 internal fun GamesActivity.wrapFallingShowcase(g: GameDef, ctx: GameContext): View {
     val view = FallingBlocksView(this, g.id, ctx.isSoundOn, ctx.onScore, ctx)
     view.pauseGame()
-    val host = GameHostFrame(this, view, LegacyGameSessionAdapter(view))
+    ctx.saveStore.restoreSession(g.id, view)
+    val host = GameHostFrame(this, view, view)
+    view.requestPause = {
+        view.pause()
+        host.showOverlay(GameOverlays.createPauseCard(this, { host.clearOverlay(); view.resume() },
+            { host.restart() }, { launchGame(g) }, { disposeActiveSession(); showHub() }))
+    }
     var continued = false
     view.onEndCallback = { summary ->
-        val canContinue = !continued && ctx.ads.isRewardedReady()
+        val canContinue = summary.title != "COMPLETE" && !continued && ctx.ads.isRewardedReady()
         host.showOverlay(
             GameOverlays.createEndCard(
                 this,
@@ -117,6 +122,7 @@ internal fun GamesActivity.wrapFallingShowcase(g: GameDef, ctx: GameContext): Vi
     host.showOverlay(
         GameOverlays.createStartCard(
             this, g.title, g.icon, ctx.progression.getBestScore(g.id),
+            levels = ctx.levels(), selectedLevelId = view.mode, onSelectLevel = { view.mode = it },
             howToSteps = listOf(
                 HowToStep("◀▶", "Move blocks left or right"),
                 HowToStep("↻", "Rotate to fit rows tightly"),
@@ -130,9 +136,10 @@ internal fun GamesActivity.wrapFallingShowcase(g: GameDef, ctx: GameContext): Vi
 
 internal fun GamesActivity.wrap2048Showcase(g: GameDef, ctx: GameContext): View {
     val view = Merge2048View(this, g.id, ctx.onScore, ctx)
+    ctx.saveStore.restoreSession(g.id, view)
     val host = GameHostFrame(this, view, view)
     view.onEndCallback = { summary ->
-        val canUndo = ctx.ads.isRewardedReady()
+        val canUndo = summary.stars < 3 && ctx.ads.isRewardedReady()
         host.showOverlay(
             GameOverlays.createEndCard(
                 this,
@@ -157,10 +164,12 @@ internal fun GamesActivity.wrap2048Showcase(g: GameDef, ctx: GameContext): View 
     host.showOverlay(
         GameOverlays.createStartCard(
             this, g.title, g.icon, view.bestScore,
+            levels = ctx.levels(), selectedLevelId = view.levelId,
+            onSelectLevel = { view.levelId = it; view.resetBoard() },
             howToSteps = listOf(
                 HowToStep("👆", "Swipe up, down, left, or right"),
                 HowToStep("➕", "Merge matching numbers to double them"),
-                HowToStep("🏆", "Reach 2048 to earn bonus stars")
+                HowToStep("🏆", "Reach the selected tile for three stars")
             ),
             onStart = { host.clearOverlay(); view.start() }
         )

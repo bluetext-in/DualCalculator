@@ -90,15 +90,15 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.REFLEX -> ArrowDuelView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.GOMOKU -> GomokuView(this, g.id, ctx.onScore)
         GameEngine.PIANO -> PianoTilesView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.WATERSORT -> WaterSortView(this, g.id, ctx.onScore)
+        GameEngine.WATERSORT -> WaterSortView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.BUBBLE -> BubblePopView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.CAT -> ChattyCatView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.CONNECT4 -> ConnectFourView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.MINESWEEPER -> MinesweeperView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.MINESWEEPER -> MinesweeperView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.FALLING -> wrapFallingShowcase(g, ctx)
-        GameEngine.WOODBLOCK -> WoodBlockPuzzleView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.SUDOKU -> SudokuView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.LIGHTSOUT -> LightsOutView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.WOODBLOCK -> WoodBlockPuzzleView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
+        GameEngine.SUDOKU -> SudokuView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
+        GameEngine.LIGHTSOUT -> LightsOutView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.REVERSI -> ReversiView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.HANGMAN -> HangmanView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.SCRAMBLE -> WordScrambleView(this, g.id, ctx.isSoundOn, ctx.onScore)

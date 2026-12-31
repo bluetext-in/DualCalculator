@@ -79,7 +79,18 @@ object AchievementRegistry {
         defs.forEach { d -> if (extra.none { it.id == d.id }) extra.add(d) }
     }
 
-    fun all(): List<AchievementDef> = coreDefs + extra
+    private val puzzleDefs = mapOf(
+        "woodblock" to "Wood Block", "sudoku" to "Sudoku", "minesweeper" to "Minesweeper",
+        "lightsout" to "Lights Out", "watersort" to "Water Sort"
+    ).flatMap { (id, name) ->
+        listOf(
+            AchievementDef("${id}_clear", name, "First clear", "Win a round", 1, 10, "wins_$id"),
+            AchievementDef("${id}_stars", name, "Three stars", "Earn three stars", 3, 20, "total_stars_$id"),
+            AchievementDef("${id}_ten", name, "Regular", "Win ten rounds", 10, 30, "wins_$id")
+        )
+    }
+
+    fun all(): List<AchievementDef> = coreDefs + puzzleDefs + extra
 
     fun grouped(): Map<String, List<AchievementDef>> = all().groupBy { it.group }
 

@@ -45,11 +45,15 @@ internal fun WoodBlockPuzzleView.initView() {
     }
 
     val restartBtn = Button(context).apply {
-        text = "Restart"
-        setOnClickListener { resetGame() }
+        text = "Pause"
+        setOnClickListener { session.pauseCard() }
     }
 
     header.addView(scoreText)
+    header.addView(Button(context).apply {
+        text = "Rotate"
+        setOnClickListener { rotateSelected() }
+    })
     header.addView(restartBtn)
     addView(header)
 
@@ -72,11 +76,8 @@ internal fun WoodBlockPuzzleView.initView() {
 }
 
 internal fun WoodBlockPuzzleView.playTone(tone: Int, durationMs: Int = 80) {
-    if (!isSoundOn()) return
-    try {
-        toneGenerator?.startTone(tone, durationMs)
-    } catch (_: Exception) {
-    }
+    ctx.audio.playMaterial("wood")
+    ctx.haptics.light()
 }
 
 internal fun WoodBlockPuzzleView.resetGame() {
@@ -86,6 +87,8 @@ internal fun WoodBlockPuzzleView.resetGame() {
         }
     }
     score = 0
+    combo = 0
+    rotateAvailable = true
     gameOver = false
     selectedTrayIndex = -1
     refillTray()
@@ -128,13 +131,13 @@ internal fun WoodBlockPuzzleView.placePiece(trayIdx: Int, row: Int, col: Int): B
 
     val cellPoints = piece.shape.cells.size * 10
     val clearedCount = clearCompletedLinesAndBoxes()
-    val bonusPoints = clearedCount * 50
+    combo = if (clearedCount > 0) combo + 1 else 0
+    val bonusPoints = clearedCount * 50 * combo
     score += cellPoints + bonusPoints
-    onScore(gameKey, score)
 
     if (clearedCount > 0) {
         playTone(ToneGenerator.TONE_PROP_ACK, 120)
-        statusText.text = "Cleared $clearedCount! +${cellPoints + bonusPoints}"
+        statusText.text = "Cleared $clearedCount × $combo! +${cellPoints + bonusPoints}"
     } else {
         playTone(ToneGenerator.TONE_PROP_BEEP, 60)
         statusText.text = "+$cellPoints"
@@ -144,10 +147,16 @@ internal fun WoodBlockPuzzleView.placePiece(trayIdx: Int, row: Int, col: Int): B
         refillTray()
     }
 
-    if (!anyPieceFits()) {
+    if (session.level.target > 0 && score >= session.level.target) {
+        gameOver = true
+        session.finish(score, true)
+    } else if (!anyPieceFits() && rotateAvailable && rotationFits()) {
+        statusText.text = "No moves. Select a piece and rotate."
+    } else if (!anyPieceFits()) {
         gameOver = true
         statusText.text = "Game Over! Score: $score"
         playTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 200)
+        session.finish(score, session.level.target == 0)
     }
 
     updateScoreUi()

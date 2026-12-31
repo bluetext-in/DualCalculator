@@ -56,7 +56,11 @@ internal fun SudokuView.initView() {
     }
     actionRow.addView(createActionButton("Erase", "#475569") { eraseSelected() })
     actionRow.addView(createActionButton("Hint", "#0284C7") { applyHint() })
-    actionRow.addView(createActionButton("New Game", "#059669") { startNewGame() })
+    actionRow.addView(createActionButton("Notes", "#059669") {
+        pencil = !pencil
+        updateStatus("Hints: $hintsUsed • Mistakes: $mistakes/3")
+    })
+    actionRow.addView(createActionButton("Pause", "#475569") { session.pauseCard() })
     addView(actionRow)
 
     val numRow = LinearLayout(context).apply {
@@ -84,7 +88,6 @@ internal fun SudokuView.initView() {
     }
     addView(numRow)
 
-    startNewGame()
 }
 
 internal fun SudokuView.createActionButton(label: String, colorHex: String, onClick: () -> Unit): Button {
@@ -134,14 +137,11 @@ internal fun SudokuView.startNewGame() {
         }
     }
 
-    val cells = (0 until 81).shuffled()
-    val holes = 42 + Random.nextInt(5)
-    for (i in 0 until holes) {
-        val r = cells[i] / 9
-        val c = cells[i] % 9
-        board[r][c] = 0
-        given[r][c] = false
-    }
+    SudokuGenerator.removeClues(board, session.level.target, (0 until 81).shuffled())
+    for (r in 0..8) for (c in 0..8) given[r][c] = board[r][c] != 0
+    notes.forEach { it.fill(0) }
+    seconds = 0
+    pencil = false
 
     selectedRow = -1
     selectedCol = -1
@@ -159,10 +159,18 @@ internal fun SudokuView.enterDigit(digit: Int) {
         playTone(ToneGenerator.TONE_PROP_NACK, 60)
         return
     }
+    if (pencil && board[selectedRow][selectedCol] == 0) {
+        notes[selectedRow][selectedCol] = notes[selectedRow][selectedCol] xor (1 shl digit)
+        boardView.invalidate()
+        return
+    }
     board[selectedRow][selectedCol] = digit
-    val hasConflict = recomputeConflicts()
-    if (hasConflict && conflicts[selectedRow][selectedCol]) {
+    notes[selectedRow][selectedCol] = 0
+    recomputeConflicts()
+    if (digit != solution[selectedRow][selectedCol]) {
+        conflicts[selectedRow][selectedCol] = true
         mistakes++
+        if (mistakes >= 3) { solved = true; session.finish(0, false); return }
         playTone(ToneGenerator.TONE_SUP_ERROR, 90)
         updateStatus("Conflict detected! • Mistakes: $mistakes")
     } else {
@@ -177,6 +185,7 @@ internal fun SudokuView.eraseSelected() {
     if (solved || selectedRow !in 0..8 || selectedCol !in 0..8) return
     if (given[selectedRow][selectedCol]) return
     board[selectedRow][selectedCol] = 0
+    notes[selectedRow][selectedCol] = 0
     recomputeConflicts()
     playTone(ToneGenerator.TONE_PROP_BEEP, 40)
     updateStatus("Hints: $hintsUsed • Mistakes: $mistakes")

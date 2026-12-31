@@ -18,10 +18,12 @@ import kotlin.random.Random
 
 class WoodBlockPuzzleView(
     context: Context,
-    internal val gameKey: String = "woodblock",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
 ) : LinearLayout(context) {
+    internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+        "Clear lines and squares. Select a piece to rotate it once per round.", { resetGame() }, {}, {})
+    internal var combo = 0
+    internal var rotateAvailable = true
     data class BlockShape(val cells: List<Pair<Int, Int>>, val color: Int)
     data class TrayPiece(val shape: BlockShape, var placed: Boolean = false)
     internal val gridSize = 9

@@ -32,7 +32,28 @@ class FallingBlocksView(
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> },
     internal val gameContext: GameContext? = null
-) : LinearLayout(context), PausableGame {
+) : LinearLayout(context), PausableGame, `in`.bluetext.dualcalculator.games.core.GameSession {
+    internal val bag = BlockBag()
+    internal var mode = 1
+    internal var elapsed = 0L
+    internal var gravity = 0L
+    internal var grounded = 0L
+    internal var lastTick = 0L
+    internal var held: Tetromino? = null
+    internal var usedHold = false
+    internal lateinit var requestPause: () -> Unit
+    override fun start() = Unit
+    override fun pause() = pauseGame()
+    override fun resume() = resumeGame()
+    override fun restart() = restartGame()
+    override fun dispose() = pauseGame()
+    override fun saveState() = org.json.JSONObject().put("levelId", mode).put("best", bestScore).toString()
+    override fun restoreState(state: String) {
+        if (state.isBlank()) return
+        val data = org.json.JSONObject(state)
+        mode = data.optInt("levelId", 1).coerceIn(1, 3)
+        bestScore = maxOf(bestScore, data.optInt("best"))
+    }
     internal val juice = (gameContext?.juice as? GameJuice) ?: GameJuice()
     internal var onEndCallback: ((EndSummary) -> Unit)? = null
     internal var bestScore = gameContext?.progression?.getBestScore(gameKey) ?: 0
@@ -77,8 +98,8 @@ class FallingBlocksView(
     internal val tickRunnable = object : Runnable {
         override fun run() {
             if (!gameOver) {
-                stepDown(fromGravity = true)
-                handler.postDelayed(this, currentTickDelay())
+                tickMode()
+                if (!gameOver) handler.postDelayed(this, 16L)
             }
         }
     }
@@ -88,7 +109,8 @@ class FallingBlocksView(
     }
     override fun resumeGame() {
         handler.removeCallbacks(tickRunnable)
-        if (!gameOver) handler.postDelayed(tickRunnable, currentTickDelay())
+        lastTick = android.os.SystemClock.uptimeMillis()
+        if (!gameOver) handler.postDelayed(tickRunnable, 16L)
     }
     override fun onDetachedFromWindow() {
         handler.removeCallbacksAndMessages(null)
@@ -100,7 +122,7 @@ class FallingBlocksView(
         toneGenerator = null
         super.onDetachedFromWindow()
     }
-    internal fun randomTetromino(): Tetromino = FallingBlocksViewConsts.SHAPES[Random.nextInt(FallingBlocksViewConsts.SHAPES.size)]
+    internal fun randomTetromino(): Tetromino = FallingBlocksViewConsts.SHAPES[bag.take()]
     internal fun cloneMatrix(src: Array<IntArray>): Array<IntArray> =
         Array(src.size) { r -> src[r].clone() }
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

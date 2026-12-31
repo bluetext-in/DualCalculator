@@ -63,7 +63,8 @@ internal fun MinesweeperView.numberColor(count: Int): Int = when (count) {
 }
 
 internal fun MinesweeperView.playTone(toneType: Int, durationMs: Int) {
-    if (isSoundOn()) {
+    ctx.haptics.light()
+    if (ctx.isSoundOn()) {
         toneGenerator?.startTone(toneType, durationMs)
     }
 }

@@ -72,13 +72,13 @@ internal fun FallingBlocksView.initView() {
     }
     controlsRow2.addView(makeControlButton("▼ Drop", "#1E2D4A") { softDrop() })
     controlsRow2.addView(makeControlButton("⤓ Hard", "#264653") { hardDrop() })
-    controlsRow2.addView(makeControlButton("Restart", "#4A1E2D") { restartGame() })
+    controlsRow2.addView(makeControlButton("Hold", "#2A3F66") { holdPiece() })
+    controlsRow2.addView(makeControlButton("Pause", "#4A1E2D") { requestPause() })
     addView(
         controlsRow2,
         LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
     )
 
-    restartGame()
 }
 
 internal fun FallingBlocksView.makeControlButton(label: String, bgHex: String, onClick: () -> Unit): Button {
@@ -113,11 +113,12 @@ internal fun FallingBlocksView.restartGame() {
     linesCleared = 0
     level = 1
     gameOver = false
+    elapsed = 0L; held = null; usedHold = false; bag.reset()
     nextTetromino = randomTetromino()
     spawnPiece()
     updateHud()
     boardView.invalidate()
-    handler.postDelayed(tickRunnable, currentTickDelay())
+    resumeGame()
 }
 
 internal fun FallingBlocksView.currentTickDelay(): Long {
@@ -125,23 +126,19 @@ internal fun FallingBlocksView.currentTickDelay(): Long {
     return delay.coerceAtLeast(FallingBlocksViewConsts.MIN_TICK_MS)
 }
 
-internal fun FallingBlocksView.spawnPiece() {
-    val tet = nextTetromino
-    nextTetromino = randomTetromino()
+internal fun FallingBlocksView.spawnPiece(swapped: Tetromino? = null) {
+    gravity = 0; grounded = 0
+    val tet = swapped ?: nextTetromino
+    if (swapped == null) nextTetromino = randomTetromino()
     val matrix = cloneMatrix(tet.shape)
     val startCol = (FallingBlocksViewConsts.COLS - matrix[0].size) / 2
     val piece = ActivePiece(tet, matrix, 0, startCol)
     if (!canPlace(piece.matrix, piece.row, piece.col)) {
         currentPiece = null
-        gameOver = true
-        val isNewBest = score > bestScore
-        if (isNewBest) bestScore = score
         juice.shake(16f, 0.3f)
         gameContext?.audio?.playSfx("over") ?: playTone(ToneGenerator.TONE_SUP_ERROR, 260)
         gameContext?.haptics?.error()
-        onScore(gameKey, score)
-        val stars = when { linesCleared >= 20 -> 3; linesCleared >= 10 -> 2; linesCleared >= 4 -> 1; else -> 0 }
-        onEndCallback?.invoke(EndSummary("GAME OVER", "Score", score, bestScore, isNewBest && score > 0, stars, (stars * 10 + linesCleared).coerceAtLeast(3), (stars * 20 + linesCleared * 2).coerceAtLeast(8)))
+        finishMode(false)
     } else {
         currentPiece = piece
     }

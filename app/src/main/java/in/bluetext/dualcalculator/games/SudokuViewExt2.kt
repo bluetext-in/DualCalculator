@@ -95,19 +95,16 @@ internal fun SudokuView.checkWin() {
     val score = (1000 - hintsUsed * 50 - mistakes * 25).coerceAtLeast(100)
     updateStatus("Solved! Score: $score")
     playTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 250)
-    onScore(gameKey, score)
+    session.finish(maxOf(1, seconds), true, seconds + 1 + hintsUsed * 60 + mistakes * 30)
 }
 
 internal fun SudokuView.updateStatus(msg: String) {
-    statusText.text = msg
+    statusText.text = "${seconds}s · ${if (pencil) "Notes · " else ""}$msg"
 }
 
 internal fun SudokuView.playTone(tone: Int, durationMs: Int) {
-    if (!isSoundOn()) return
-    try {
-        toneGenerator?.startTone(tone, durationMs)
-    } catch (_: Exception) {
-    }
+    ctx.audio.playMaterial(if (pencil) "pencil" else "wood")
+    if (tone == ToneGenerator.TONE_SUP_ERROR) ctx.haptics.error() else ctx.haptics.light()
 }
 
 internal fun SudokuView.dp(value: Int): Int {

@@ -26,12 +26,16 @@ internal data class CellState(
 
 class MinesweeperView(
     context: Context,
-    internal val gameKey: String = "minesweeper",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
 ) : LinearLayout(context), PausableGame {
-    internal val grid = Array(MinesweeperViewConsts.ROWS) { Array(MinesweeperViewConsts.COLS) { CellState() } }
-    internal val cellButtons = Array(MinesweeperViewConsts.ROWS) { arrayOfNulls<TextView>(MinesweeperViewConsts.COLS) }
+    internal val session: `in`.bluetext.dualcalculator.games.core.StageSession =
+        `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
+            "Long press to flag. Tap a matched number to reveal neighbors. Pinch and pan on Expert.",
+            { buildMineGrid() }, ::pauseGame, ::resumeGame)
+    internal val side get() = when (session.level.id) { 1 -> 9; 2 -> 12; else -> 16 }
+    internal val grid = Array(16) { Array(16) { CellState() } }
+    internal val cellButtons = Array(16) { arrayOfNulls<TextView>(16) }
+    internal lateinit var zoom: MineZoom
     internal var minesPlaced = false
     internal var gameOver = false
     internal var gameWon = false

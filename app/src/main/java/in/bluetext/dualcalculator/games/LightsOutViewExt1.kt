@@ -77,10 +77,10 @@ internal fun LightsOutView.initView() {
     }
 
     restartButton = createActionButton("Restart", "#1E2942", "#E2ECFF").apply {
-        setOnClickListener { restartLevel() }
+        setOnClickListener { generateLevel(level) }
     }
-    nextLevelButton = createActionButton("Next Level", "#0EA5B7", "#06131A").apply {
-        setOnClickListener { nextLevel() }
+    nextLevelButton = createActionButton("Hint", "#0EA5B7", "#06131A").apply {
+        setOnClickListener { this@initView.hint = remaining.countTrailingZeroBits(); boardView.invalidate() }
     }
 
     buttonRow.addView(
@@ -93,7 +93,9 @@ internal fun LightsOutView.initView() {
     )
     addView(buttonRow)
 
-    generateLevel(level)
+    buttonRow.addView(createActionButton("Pause", "#1E2942", "#E2ECFF").apply {
+        setOnClickListener { session.pauseCard() }
+    }, LayoutParams(0, dp(46), 1f))
 }
 
 internal fun LightsOutView.createHudText(label: String, color: Int): TextView =
@@ -128,17 +130,20 @@ internal fun LightsOutView.generateLevel(targetLevel: Int) {
         }
     }
 
-    val rng = Random(System.nanoTime())
-    val scrambleMoves = min(4 + targetLevel, 18)
+    remaining = 0L; hint = -1; ripple = -1
+    val rng = Random(targetLevel)
+    val scrambleMoves = session.level.target
     repeat(scrambleMoves) {
         val r = rng.nextInt(gridSize)
         val c = rng.nextInt(gridSize)
         toggleCross(board, r, c)
+        remaining = remaining xor (1L shl (r * gridSize + c))
     }
 
     // Ensure at least one tile is lit.
     if (isAllOff(board)) {
         toggleCross(board, gridSize / 2, gridSize / 2)
+        remaining = 1L shl (gridSize / 2 * gridSize + gridSize / 2)
     }
 
     for (r in 0 until gridSize) {

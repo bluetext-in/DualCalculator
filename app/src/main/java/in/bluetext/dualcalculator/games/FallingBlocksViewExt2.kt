@@ -36,8 +36,6 @@ internal fun FallingBlocksView.stepDown(fromGravity: Boolean) {
             updateHud()
         }
         boardView.invalidate()
-    } else {
-        lockAndAdvance(piece)
     }
 }
 
@@ -76,11 +74,15 @@ internal fun FallingBlocksView.lockAndAdvance(piece: ActivePiece) {
             gameContext?.audio?.playSfx("coin", cleared) ?: playTone(ToneGenerator.TONE_PROP_ACK, 120)
             gameContext?.haptics?.medium()
         }
-        onScore(gameKey, score)
+        if (mode == 2 && linesCleared >= 40) {
+            finishMode(true)
+            return
+        }
     } else {
         gameContext?.audio?.playMaterial("stone") ?: playTone(ToneGenerator.TONE_CDMA_PIP, 35)
         gameContext?.haptics?.light()
     }
+    usedHold = false
     spawnPiece()
     updateHud()
     boardView.invalidate()
@@ -119,7 +121,11 @@ internal fun FallingBlocksView.computeGhostRow(piece: ActivePiece): Int {
 }
 
 internal fun FallingBlocksView.updateHud() {
-    val status = if (gameOver) "  •  GAME OVER" else ""
+    val status = when (mode) {
+        2 -> " /40 · ${elapsed / 1000}s"
+        3 -> " · ${120 - elapsed / 1000}s"
+        else -> ""
+    }
     scoreText.text = "Score: $score   Lines: $linesCleared   Lv: $level$status"
 }
 

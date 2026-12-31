@@ -27,13 +27,19 @@ data class LightsOutCell(
 
 class LightsOutView(
     context: Context,
-    internal val gameKey: String = "lights_out",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
+    internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
 ) : LinearLayout(context) {
-    internal val gridSize = 5
-    internal val board = Array(gridSize) { BooleanArray(gridSize) }
-    internal val initialBoard = Array(gridSize) { BooleanArray(gridSize) }
+    internal val session: `in`.bluetext.dualcalculator.games.core.StageSession =
+        `in`.bluetext.dualcalculator.games.core.StageSession(ctx, "Toggle a cross. Turn all lights off.",
+            ::startSelected, {}, {})
+    private fun startSelected() { generateLevel(session.level.id) }
+    internal val gridSize get() = session.level.params.getValue("size").toInt()
+    internal val board = Array(7) { BooleanArray(7) }
+    internal val initialBoard = Array(7) { BooleanArray(7) }
+    internal var remaining = 0L
+    internal var hint = -1
+    internal var ripple = -1
+    internal var rippleStart = 0L
     internal var level = 1
     internal var moves = 0
     internal var totalScore = 0
@@ -58,6 +64,7 @@ class LightsOutView(
     }
     internal inner class LightsOutBoardView(context: Context) : View(context) {
         internal val tileRect = RectF()
+        private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = dp(2).toFloat() }
         internal val glowRect = RectF()
         internal val boardBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#11192E")
@@ -152,6 +159,15 @@ class LightsOutView(
                     } else {
                         canvas.drawRoundRect(tileRect, corner, corner, unlitPaint)
                         canvas.drawRoundRect(tileRect, corner, corner, unlitStrokePaint)
+                    }
+                    val i = r * gridSize + c
+                    if (i == hint) canvas.drawRoundRect(tileRect, corner, corner, ring)
+                    val t = (android.os.SystemClock.uptimeMillis() - rippleStart) / 350f
+                    if (i == ripple && t < 1f) {
+                        ring.alpha = ((1f - t) * 255).toInt()
+                        canvas.drawCircle(tileRect.centerX(), tileRect.centerY(), t * cellSize * 1.6f, ring)
+                        ring.alpha = 255
+                        postInvalidateOnAnimation()
                     }
                 }
             }

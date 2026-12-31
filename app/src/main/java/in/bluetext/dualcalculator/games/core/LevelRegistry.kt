@@ -74,6 +74,28 @@ object LevelRegistry {
         register("pong", listOf("Pip", "Echo", "Flux", "Nova", "Dash", "Volt", "Luna", "Orbit", "Jet", "Zenith")
             .mapIndexed { i, name -> LevelDef(i + 1, name, target = 7, star1 = 1, star2 = 3, star3 = 5) })
         register("bubble", BubbleStages.levels())
+        register("n2048", listOf(512, 1024, 2048, 4096, 2048, 4096).mapIndexed { index, goal ->
+            val side = maxOf(4, index + 1)
+            LevelDef(index + 1, "$side×$side · $goal", target = goal, star1 = goal / 4,
+                star2 = goal / 2, star3 = goal, params = mapOf("size" to side.toFloat()))
+        })
+        register("blocks", listOf(
+            LevelDef(1, "Marathon", star1 = 5, star2 = 20, star3 = 50),
+            LevelDef(2, "Sprint 40", target = 40, star1 = 40, star2 = 40, star3 = 40),
+            LevelDef(3, "Ultra · 2 min", target = 120, star1 = 1, star2 = 10, star3 = 20)
+        ))
+        register("watersort", (1..120).map { LevelDef(it, "Mix $it", star1 = 60, star2 = 35, star3 = 20) })
+        register("sudoku", listOf("Easy", "Normal", "Hard", "Expert").mapIndexed { i, title ->
+            LevelDef(i + 1, title, target = 34 + 6 * i, star1 = 1800, star2 = 900, star3 = 420)
+        })
+        register("minesweeper", listOf("Easy", "Normal", "Expert").mapIndexed { i, title ->
+            LevelDef(i + 1, title, target = listOf(10, 25, 55)[i], star1 = 600, star2 = 180, star3 = 90)
+        })
+        register("woodblock", (1..21).map {
+            val goal = if (it == 21) 0 else 300 + 150 * it
+            LevelDef(it, if (goal == 0) "Endless" else "$goal points", target = goal,
+                star1 = maxOf(100, goal / 3), star2 = maxOf(500, goal * 2 / 3), star3 = if (goal == 0) 2000 else goal)
+        })
         register("pianotiles", listOf(LevelDef(1, "Ode to Joy"), LevelDef(2, "Für Elise"),
             LevelDef(3, "Twinkle Twinkle"), LevelDef(4, "Endless", target = 15, star1 = 15, star2 = 40, star3 = 80)))
         register("whackmole", (1..15).map {

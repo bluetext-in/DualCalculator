@@ -70,7 +70,8 @@ class ProgressionService(
         levelCompleted: Boolean = false
     ): RewardResult {
         val prevBest = getBestScore(gameId)
-        val isNewBest = score > prevBest
+        val isNewBest = if (scoreType == ScoreType.TIME || scoreType == ScoreType.MOVES)
+            won && score > 0 && (prevBest == 0 || score < prevBest) else score > prevBest
         val lvlDef = LevelRegistry.getLevel(gameId, levelId)
         val resolvedStars = if (starsEarned >= 0) starsEarned.coerceIn(0, 3)
         else RewardCalculator.inferStars(scoreType, score, lvlDef, won)

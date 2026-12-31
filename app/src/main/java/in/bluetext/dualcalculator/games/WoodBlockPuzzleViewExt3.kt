@@ -70,6 +70,7 @@ internal fun WoodBlockPuzzleView.boardcanvasview_onDrawImpl(view: BoardCanvasVie
         val piece = tray[draggingIndex]
         if (piece != null && !piece.placed) {
             val valid = canPlace(piece.shape, hoverRow, hoverCol)
+            if (valid) previewClear(view, canvas, piece.shape)
             previewPaint.color = if (valid) 0x88FFE082.toInt() else 0x88EF5350.toInt()
             for ((dr, dc) in piece.shape.cells) {
                 val r = hoverRow + dr
