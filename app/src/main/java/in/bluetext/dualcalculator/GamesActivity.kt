@@ -11,7 +11,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import `in`.bluetext.dualcalculator.games.GameAudioEngine
-import android.widget.Toast
+import `in`.bluetext.dualcalculator.games.ui.consoleToast
 import com.google.android.gms.ads.AdView
 import `in`.bluetext.dualcalculator.games.core.AchievementRegistry
 import `in`.bluetext.dualcalculator.games.core.AdsService
@@ -146,7 +146,7 @@ class GamesActivity : AppCompatActivity() {
     internal fun notifyNewAchievements() {
         val newly = AchievementRegistry.checkAndUnlock(prefs())
         newly.forEach { ach ->
-            Toast.makeText(this, "🏆 Unlocked: ${ach.title} (+${ach.rewardCoins} coins)", Toast.LENGTH_SHORT).show()
+            consoleToast("Unlocked: ${ach.title}  ·  +${ach.rewardCoins} coins")
             audioEngine.playSfx("level")
             activeContext?.haptics?.success()
         }

@@ -2,7 +2,6 @@ package `in`.bluetext.dualcalculator.games.core
 
 import android.content.Context
 import android.view.View
-import android.widget.ScrollView
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
@@ -40,7 +39,7 @@ internal class StageSession(
     }
 
     private fun show(card: View) {
-        frame.showOverlay(ScrollView(activity).apply { isFillViewport = true; addView(card) })
+        frame.showOverlay(card)
     }
 
     override fun start() {
