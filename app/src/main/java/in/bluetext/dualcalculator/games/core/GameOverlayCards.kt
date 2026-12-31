@@ -19,6 +19,12 @@ internal object GameOverlayTheme {
         val frame = FrameLayout(ctx)
         val card = ModalCard(ctx)
         frame.addView(card)
+        if (game != null) {
+            val height = if (ctx.resources.configuration.screenHeightDp < 520) 76 else 128
+            card.addView(GameCoverArt(ctx,game,true),LinearLayout.LayoutParams(-1,ctx.dp(height)).apply {
+                bottomMargin = ctx.dp(10)
+            })
+        }
         card.addView(ctx.gameText(title,22).apply {
             gravity = Gravity.CENTER
             setPadding(0,ctx.dp(4),0,ctx.dp(10))
