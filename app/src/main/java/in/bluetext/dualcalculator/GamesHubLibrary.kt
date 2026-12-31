@@ -97,40 +97,4 @@ private fun GamesActivity.buildLibraryCard(
     return card
 }
 
-internal fun GamesActivity.populateProfileTab(body: LinearLayout, dp: (Int) -> Int) {
-    val pCard = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-        setPadding(dp(24), dp(28), dp(24), dp(24))
-        background = GradientDrawable(
-            GradientDrawable.Orientation.TL_BR, intArrayOf(0xFF0E1D3B.toInt(), GamesHubColors.CARD)
-        ).apply { cornerRadius = dp(22).toFloat(); setStroke(dp(1), 0x4422F5D4) }
-        layoutParams = LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
-        ).apply { setMargins(dp(16), dp(8), dp(16), dp(16)) }
-    }
-    pCard.addView(TextView(this).apply {
-        text = "🎮"; textSize = 46f; gravity = Gravity.CENTER
-        background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL; setColor(0xFF091529.toInt()); setStroke(dp(3), GamesHubColors.PRIMARY)
-        }
-        layoutParams = LinearLayout.LayoutParams(dp(88), dp(88))
-    })
-    pCard.addView(TextView(this).apply {
-        text = "LEVEL ${getLevel()}"; textSize = 24f; setTypeface(null, Typeface.BOLD)
-        setTextColor(Color.WHITE); setPadding(0, dp(12), 0, dp(2))
-    })
-    pCard.addView(TextView(this).apply {
-        text = "${getXp()} XP  •  🪙 ${getCoins()} Coins  •  ${getGamesPlayed()} Played"
-        textSize = 13f; setTextColor(0xFF94A3B8.toInt())
-    })
-    body.addView(pCard)
-    body.addView(MaterialButton(this).apply {
-        text = "🏆 View Achievements"; textSize = 14f; setTextColor(Color.WHITE)
-        backgroundTintList = ColorStateList.valueOf(GamesHubColors.PRIMARY)
-        cornerRadius = dp(16)
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)).apply {
-            setMargins(dp(16), 0, dp(16), dp(12))
-        }
-        setOnClickListener { showAchievementsDialog() }
-    })
-}
+internal fun GamesActivity.populateProfileTab(body: LinearLayout, dp: (Int) -> Int) = renderProfileTab(body, dp)
