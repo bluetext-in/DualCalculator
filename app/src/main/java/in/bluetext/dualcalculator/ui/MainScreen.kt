@@ -1,74 +1,78 @@
 package `in`.bluetext.dualcalculator.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Backspace
 import androidx.compose.material.icons.rounded.Calculate
+import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.LockOpen
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsEsports
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isShiftPressed
@@ -76,22 +80,26 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.InterceptPlatformTextInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.InterceptPlatformTextInput
-import androidx.compose.ui.text.input.TextFieldValue
-import kotlinx.coroutines.awaitCancellation
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
-import `in`.bluetext.dualcalculator.R
 import `in`.bluetext.dualcalculator.ui.theme.DualCalcTheme
+import kotlinx.coroutines.awaitCancellation
+
+/**
+ * Official Material 3 Window Size Class breakpoints (no extra dependency required).
+ */
+private enum class WindowWidthClass { COMPACT, MEDIUM, EXPANDED }
+private enum class WindowHeightClass { COMPACT, MEDIUM, EXPANDED }
 
 data class CalculatorUiState(
     val activeTabIsSecondary: Boolean = false,
@@ -113,6 +121,18 @@ data class CalculatorUiState(
     val selectedBottomTab: Int = 0
 )
 
+private val SCIENTIFIC_TOKENS = listOf(
+    "√", "π", "e", "^", "!", "sin(", "cos(", "tan(", "log(", "ln("
+)
+
+private val STANDARD_KEY_ROWS = listOf(
+    listOf("AC", "%", "÷", "⌫"),
+    listOf("7", "8", "9", "×"),
+    listOf("4", "5", "6", "−"),
+    listOf("1", "2", "3", "+"),
+    listOf("()", "0", ".", "=")
+)
+
 @Composable
 fun MainCalculatorScreen(
     uiState: CalculatorUiState,
@@ -131,652 +151,247 @@ fun MainCalculatorScreen(
     adSlot: @Composable () -> Unit = { DefaultAdSlotPlaceholder() }
 ) {
     val colors = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
+            .safeDrawingPadding()
     ) {
-        val isExpanded = maxWidth >= 600.dp
-        val isCompact = maxHeight < 700.dp
-        val isLandscapePhone = maxWidth > maxHeight && maxHeight < 500.dp
-        val keyHeight = when {
-            maxHeight < 620.dp -> 40.dp
-            maxHeight < 700.dp -> 46.dp
-            maxHeight < 780.dp -> 60.dp
-            else -> 74.dp
+        val screenW = maxWidth
+        val screenH = maxHeight
+        val widthClass = when {
+            screenW < 600.dp -> WindowWidthClass.COMPACT
+            screenW < 840.dp -> WindowWidthClass.MEDIUM
+            else -> WindowWidthClass.EXPANDED
+        }
+        val heightClass = when {
+            screenH < 480.dp -> WindowHeightClass.COMPACT
+            screenH < 900.dp -> WindowHeightClass.MEDIUM
+            else -> WindowHeightClass.EXPANDED
         }
 
-        Row(modifier = Modifier.fillMaxSize()) {
-            if (isExpanded) {
-                NavigationRail(
-                    containerColor = colors.surfaceContainer,
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .navigationBarsPadding()
-                ) {
-                    val tabs = listOf(
-                        "Calculator" to Icons.Rounded.Calculate,
-                        "Tools" to Icons.Rounded.GridView,
-                        "Games" to Icons.Rounded.SportsEsports,
-                        "Files" to Icons.Rounded.Folder,
-                        "Settings" to Icons.Rounded.Settings
-                    )
-                    Spacer(Modifier.weight(1f))
-                    tabs.forEachIndexed { index, (title, icon) ->
-                        NavigationRailItem(
-                            selected = uiState.selectedBottomTab == index,
-                            onClick = { onBottomTabSelected(index) },
-                            icon = {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = title,
-                                    modifier = Modifier.size(24.dp)
-                                )
-                            },
-                            label = {
-                                Text(
-                                    text = title,
-                                    style = typography.labelMedium
-                                )
-                            }
-                        )
-                    }
-                    Spacer(Modifier.weight(1f))
+        // Ultra-compact (watch / tiny narrow window) vs two-column (landscape phone, foldable, tablet, TV, car, desktop)
+        val isUltraCompact = screenW < 300.dp || (widthClass == WindowWidthClass.COMPACT && screenH < 420.dp)
+        val useNavRail = widthClass != WindowWidthClass.COMPACT && !isUltraCompact
+        val isTwoColumn = widthClass != WindowWidthClass.COMPACT &&
+            (heightClass == WindowHeightClass.COMPACT || screenW > screenH * 1.15f)
+
+        val showVariables = !isUltraCompact && (isTwoColumn || screenH >= 520.dp)
+        val showScientific = !isUltraCompact && (isTwoColumn || screenH >= 500.dp)
+        val showAdSlot = !isUltraCompact && screenH >= 340.dp
+
+        val calcFocusRequester = remember { FocusRequester() }
+        LaunchedEffect(uiState.selectedBottomTab) {
+            if (uiState.selectedBottomTab == 0) {
+                runCatching { calcFocusRequester.requestFocus() }
+            }
+        }
+
+        val rootKeyModifier = Modifier
+            .fillMaxSize()
+            .focusRequester(calcFocusRequester)
+            .focusable()
+            .onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val mapped = when (event.key) {
+                    Key.Zero, Key.NumPad0 -> if (event.isShiftPressed) "()" else "0"
+                    Key.One, Key.NumPad1 -> if (event.isShiftPressed) "!" else "1"
+                    Key.Two, Key.NumPad2 -> "2"
+                    Key.Three, Key.NumPad3 -> "3"
+                    Key.Four, Key.NumPad4 -> "4"
+                    Key.Five, Key.NumPad5 -> if (event.isShiftPressed) "%" else "5"
+                    Key.Six, Key.NumPad6 -> "6"
+                    Key.Seven, Key.NumPad7 -> "7"
+                    Key.Eight, Key.NumPad8 -> if (event.isShiftPressed) "×" else "8"
+                    Key.Nine, Key.NumPad9 -> if (event.isShiftPressed) "()" else "9"
+                    Key.Period, Key.NumPadDot -> "."
+                    Key.Plus, Key.NumPadAdd -> "+"
+                    Key.Minus, Key.NumPadSubtract -> "−"
+                    Key.Multiply, Key.NumPadMultiply -> "×"
+                    Key.Slash, Key.NumPadDivide -> "÷"
+                    Key.Enter, Key.NumPadEnter, Key.Equals -> if (event.isShiftPressed) "+" else "="
+                    Key.Backspace -> "⌫"
+                    Key.Escape, Key.Delete -> "AC"
+                    else -> null
+                }
+                if (mapped != null) {
+                    onKeyPress(mapped)
+                    true
+                } else {
+                    false
                 }
             }
 
-            val calcFocusRequester = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
-            androidx.compose.runtime.LaunchedEffect(uiState.selectedBottomTab) {
-                if (uiState.selectedBottomTab == 0) {
-                    runCatching { calcFocusRequester.requestFocus() }
-                }
+        Row(modifier = rootKeyModifier) {
+            if (useNavRail) {
+                CalculatorNavRail(
+                    selectedTab = uiState.selectedBottomTab,
+                    compactHeight = heightClass == WindowHeightClass.COMPACT,
+                    onBottomTabSelected = onBottomTabSelected
+                )
             }
-            Column(
+
+            // Center content with comfortable max width on ultra-wide desktop / TV monitors
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .fillMaxSize()
-                    .background(colors.background)
-                    .statusBarsPadding()
-                    .focusRequester(calcFocusRequester)
-                    .focusable()
-                    .onPreviewKeyEvent { event ->
-                        if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                        val mapped = when (event.key) {
-                            Key.Zero, Key.NumPad0 -> if (event.isShiftPressed) "()" else "0"
-                            Key.One, Key.NumPad1 -> if (event.isShiftPressed) "!" else "1"
-                            Key.Two, Key.NumPad2 -> "2"
-                            Key.Three, Key.NumPad3 -> "3"
-                            Key.Four, Key.NumPad4 -> "4"
-                            Key.Five, Key.NumPad5 -> if (event.isShiftPressed) "%" else "5"
-                            Key.Six, Key.NumPad6 -> "6"
-                            Key.Seven, Key.NumPad7 -> "7"
-                            Key.Eight, Key.NumPad8 -> if (event.isShiftPressed) "×" else "8"
-                            Key.Nine, Key.NumPad9 -> if (event.isShiftPressed) "()" else "9"
-                            Key.Period, Key.NumPadDot -> "."
-                            Key.Plus, Key.NumPadAdd -> "+"
-                            Key.Minus, Key.NumPadSubtract -> "−"
-                            Key.Multiply, Key.NumPadMultiply -> "×"
-                            Key.Slash, Key.NumPadDivide -> "÷"
-                            Key.Enter, Key.NumPadEnter, Key.Equals -> if (event.isShiftPressed) "+" else "="
-                            Key.Backspace -> "⌫"
-                            Key.Escape, Key.Delete -> "AC"
-                            else -> null
-                        }
-                        if (mapped != null) {
-                            onKeyPress(mapped)
-                            true
-                        } else {
-                            false
-                        }
-                    }
-                    .padding(top = 4.dp)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center
             ) {
-                // 1. TOP NAVIGATION: 5 buttons (Icon above text label)
-                if (isLandscapePhone) {
-                    LandscapePhoneCalculator(
-                        uiState = uiState,
-                        onKeyPress = onKeyPress,
-                        onTabSelect = onSelectSession,
-                        onAddSession = onAddSession,
-                        onOpenHistory = onOpenHistory,
-                        onOpenMenu = onOpenMenu,
-                        onOpenVariables = onToggleStoreMode,
-                        onOpenVault = onOpenVault,
-                        adSlot = adSlot
-                    )
-                } else {
-                if (!isExpanded) Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val tabs = listOf(
-                        "Calc" to Icons.Rounded.Calculate,
-                        "Tools" to Icons.Rounded.GridView,
-                        "Games" to Icons.Rounded.SportsEsports,
-                        "Files" to Icons.Rounded.Folder,
-                        "Settings" to Icons.Rounded.Settings
-                    )
-                    tabs.forEachIndexed { index, (title, icon) ->
-                        val selected = uiState.selectedBottomTab == index
-                        val weight by animateFloatAsState(
-                            targetValue = if (selected) 1.22f else 1f,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMediumLow
-                            ),
-                            label = "topNavWeight"
-                        )
-                        Surface(
-                            modifier = Modifier
-                                .weight(weight)
-                                .height(if (isCompact) 44.dp else 58.dp)
-                                .clickable { onBottomTabSelected(index) },
-                            shape = RoundedCornerShape(if (selected) 20.dp else 16.dp),
-                            color = if (selected) colors.primary else colors.surfaceContainerHigh,
-                            tonalElevation = if (selected) 4.dp else 1.dp,
-                            shadowElevation = if (selected) 4.dp else 1.dp
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(horizontal = 2.dp, vertical = 6.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = title,
-                                    tint = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-                                    modifier = Modifier.size(22.dp)
-                                )
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = title,
-                                    style = typography.labelMedium.copy(fontSize = 10.sp),
-                                    color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
+                val contentModifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = if (isTwoColumn) 1280.dp else 720.dp)
 
-                // 2. SEPARATE FLOATING SESSIONS: [Calc 1]  [Calc 2]  ...  [+]  [↺] [⋮]
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                if (isTwoColumn) {
+                    // TWO-COLUMN ADAPTIVE LAYOUT: Landscape phone, foldable, tablet, car, TV, desktop
+                    val hPad = if (widthClass == WindowWidthClass.EXPANDED) 16.dp else 10.dp
+                    val vPad = if (heightClass == WindowHeightClass.COMPACT) 6.dp else 12.dp
+                    val colGap = if (widthClass == WindowWidthClass.EXPANDED) 14.dp else 10.dp
+
                     Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = contentModifier.padding(horizontal = hPad, vertical = vPad),
+                        horizontalArrangement = Arrangement.spacedBy(colGap)
                     ) {
-                        val labels = uiState.sessionLabels.ifEmpty { listOf(uiState.primaryLabel, uiState.secondaryLabel) }
-                        labels.forEachIndexed { idx, label ->
-                            val selected = idx == uiState.activeSessionIndex
-                            val chipScale by animateFloatAsState(
-                                targetValue = if (selected) 1.06f else 0.96f,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                ),
-                                label = "sessionScale"
-                            )
-                            val chipBg by animateColorAsState(
-                                targetValue = if (selected) colors.primary else colors.surfaceContainerHigh,
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                                label = "sessionBg"
-                            )
-                            val chipFg by animateColorAsState(
-                                targetValue = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-                                label = "sessionFg"
-                            )
-                            val chipCorner by animateDpAsState(
-                                targetValue = if (selected) 22.dp else 14.dp,
-                                animationSpec = spring(
-                                    dampingRatio = Spring.DampingRatioLowBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
-                                ),
-                                label = "sessionCorner"
-                            )
-                            Surface(
-                                modifier = Modifier
-                                    .scale(chipScale)
-                                    .combinedClickable(
-                                        onClick = { onSelectSession(idx) },
-                                        onLongClick = { onSessionLongClick(idx) }
-                                    ),
-                                shape = RoundedCornerShape(chipCorner),
-                                color = chipBg,
-                                tonalElevation = if (selected) 4.dp else 1.dp,
-                                shadowElevation = if (selected) 4.dp else 1.dp
-                            ) {
-                                Text(
-                                    text = label,
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 9.dp),
-                                    style = typography.labelLarge,
-                                    color = chipFg,
-                                    maxLines = 1
-                                )
-                            }
-                        }
-                    }
-                    ToolbarIconButton(text = "+", contentDescription = "New session", onClick = onAddSession)
-                    ToolbarIconButton(text = "↺", contentDescription = "History", onClick = onOpenHistory)
-                    ToolbarIconButton(text = "⋮", contentDescription = "More actions", onClick = onOpenMenu)
-                }
-
-                // 2b. VARIABLES ROW (hidden on compact screens for breathing room)
-                if (!isCompact) Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    uiState.variables.forEach { (name, value) ->
-                        val hasValue = value.isNotBlank()
-                        Surface(
-                            modifier = Modifier.clickable { onVariableClick(name) },
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (hasValue) colors.surfaceContainerHigh else colors.surfaceContainerLow
-                        ) {
-                            Text(
-                                text = if (hasValue) "$name = $value" else name,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                style = typography.labelMedium,
-                                color = if (hasValue) colors.onSurface else colors.onSurfaceVariant,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                    Surface(
-                        modifier = Modifier.clickable(onClick = onToggleStoreMode),
-                        shape = RoundedCornerShape(14.dp),
-                        color = colors.primaryContainer
-                    ) {
-                        Text(
-                            text = "VAR +",
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                            color = colors.onPrimaryContainer,
-                            maxLines = 1
-                        )
-                    }
-                }
-
-                // 3. CALCULATION SCREEN (swipe left/right to switch sessions with liquid slide)
-                Surface(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .pointerInput(uiState.activeSessionIndex, uiState.sessionLabels.size) {
-                            var totalDrag = 0f
-                            detectHorizontalDragGestures(
-                                onDragStart = { totalDrag = 0f },
-                                onDragEnd = {
-                                    val count = uiState.sessionLabels.size.coerceAtLeast(1)
-                                    if (totalDrag < -90f && uiState.activeSessionIndex < count - 1) {
-                                        onSelectSession(uiState.activeSessionIndex + 1)
-                                    } else if (totalDrag > 90f && uiState.activeSessionIndex > 0) {
-                                        onSelectSession(uiState.activeSessionIndex - 1)
-                                    }
-                                    totalDrag = 0f
-                                },
-                                onHorizontalDrag = { _, dragAmount ->
-                                    totalDrag += dragAmount
-                                }
-                            )
-                        },
-                    shape = RoundedCornerShape(28.dp),
-                    color = colors.surfaceContainerLow
-                ) {
-                    AnimatedContent(
-                        targetState = uiState.activeSessionIndex,
-                        transitionSpec = {
-                            val dir = if (targetState >= initialState) 1 else -1
-                            (slideInHorizontally(spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)) { it / 2 * dir } + fadeIn())
-                                .togetherWith(slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { -it / 2 * dir } + fadeOut())
-                        },
-                        label = "sessionLiquidFlow"
-                    ) { pageIndex ->
-                        val expr = if (pageIndex == uiState.activeSessionIndex) uiState.expression else uiState.expression
-                        val res = if (pageIndex == uiState.activeSessionIndex) uiState.result else uiState.result
                         Column(
                             modifier = Modifier
-                                .fillMaxSize()
-                                .padding(
-                                    horizontal = if (isCompact) 18.dp else 24.dp,
-                                    vertical = if (isCompact) 8.dp else 18.dp
-                                ),
-                            verticalArrangement = Arrangement.Bottom,
-                            horizontalAlignment = Alignment.End
+                                .weight(0.46f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            val exprScroll = rememberScrollState()
-                            LaunchedEffect(expr.length) {
-                                exprScroll.animateScrollTo(exprScroll.maxValue)
+                            SessionToolbarRow(
+                                uiState = uiState,
+                                compact = heightClass == WindowHeightClass.COMPACT,
+                                onSelectSession = onSelectSession,
+                                onSessionLongClick = onSessionLongClick,
+                                onAddSession = onAddSession,
+                                onOpenHistory = onOpenHistory,
+                                onOpenMenu = onOpenMenu
+                            )
+                            if (showVariables) {
+                                VariablesRow(
+                                    variables = uiState.variables,
+                                    compact = heightClass == WindowHeightClass.COMPACT,
+                                    onVariableClick = onVariableClick,
+                                    onToggleStoreMode = onToggleStoreMode
+                                )
                             }
-                            Box(
+                            DisplayCard(
+                                uiState = uiState,
+                                compact = heightClass == WindowHeightClass.COMPACT,
                                 modifier = Modifier
-                                    .fillMaxWidth()
                                     .weight(1f)
-                                    .verticalScroll(exprScroll),
-                                contentAlignment = Alignment.BottomEnd
-                            ) {
-                                @OptIn(ExperimentalComposeUiApi::class)
-                                InterceptPlatformTextInput(
-                                    interceptor = { _, _ -> awaitCancellation() }
-                                ) {
-                                    BasicTextField(
-                                        value = uiState.expressionValue,
-                                        onValueChange = onExpressionValueChange,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        textStyle = typography.headlineMedium.copy(
-                                            fontSize = when {
-                                                expr.length > 80 -> if (isCompact) 14.sp else 18.sp
-                                                expr.length > 40 -> if (isCompact) 17.sp else 22.sp
-                                                expr.length > 20 -> if (isCompact) 20.sp else 26.sp
-                                                else -> if (isCompact) 22.sp else 32.sp
-                                            },
-                                            lineHeight = when {
-                                                expr.length > 80 -> if (isCompact) 18.sp else 24.sp
-                                                expr.length > 40 -> if (isCompact) 22.sp else 28.sp
-                                                expr.length > 20 -> if (isCompact) 25.sp else 32.sp
-                                                else -> if (isCompact) 26.sp else 38.sp
-                                            },
-                                            color = colors.onSurfaceVariant,
-                                            textAlign = TextAlign.End
-                                        ),
-                                        cursorBrush = SolidColor(colors.primary),
-                                        decorationBox = { innerTextField ->
-                                            if (expr.isBlank()) {
-                                                Text(
-                                                    text = "0",
-                                                    modifier = Modifier.fillMaxWidth(),
-                                                    style = typography.headlineMedium.copy(fontSize = if (isCompact) 22.sp else 32.sp),
-                                                    color = colors.onSurfaceVariant.copy(alpha = 0.4f),
-                                                    textAlign = TextAlign.End
-                                                )
-                                            }
-                                            innerTextField()
-                                        }
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.height(if (isCompact) 2.dp else 6.dp))
-                            val resultText = res.ifBlank { "0" }
-                            val resultSize = when {
-                                resultText.length > 20 -> if (isCompact) 18.sp else 22.sp
-                                resultText.length > 16 -> if (isCompact) 22.sp else 26.sp
-                                resultText.length > 12 -> if (isCompact) 26.sp else 34.sp
-                                resultText.length > 8 -> if (isCompact) 32.sp else 46.sp
-                                else -> if (isCompact) 38.sp else 62.sp
-                            }
-                            val resultScroll = rememberScrollState()
-                            LaunchedEffect(resultText) {
-                                resultScroll.scrollTo(resultScroll.maxValue)
-                            }
-                            androidx.compose.foundation.text.selection.SelectionContainer {
-                                Text(
-                                    text = resultText,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .horizontalScroll(resultScroll),
-                                    style = typography.displayLarge.copy(fontSize = resultSize),
-                                    color = colors.primary,
-                                    maxLines = 1,
-                                    textAlign = TextAlign.End
+                                    .fillMaxWidth(),
+                                onSelectSession = onSelectSession,
+                                onExpressionValueChange = onExpressionValueChange
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .weight(0.54f)
+                                .fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            KeypadTray(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxWidth(),
+                                compact = heightClass == WindowHeightClass.COMPACT,
+                                showScientific = showScientific,
+                                onKeyPress = onKeyPress,
+                                onOpenVault = onOpenVault
+                            )
+                            if (showAdSlot) {
+                                AdBannerContainer(
+                                    height = if (heightClass == WindowHeightClass.COMPACT) 44.dp else 50.dp,
+                                    adSlot = adSlot
                                 )
                             }
                         }
                     }
-                }
-
-                // 4. KEYPAD (5x4 M3 Expressive morphing tray — pull down to reveal MIUI-style hidden locker)
-                val vaultThreshold = 460f
-                var keypadDragY by remember { mutableStateOf(0f) }
-                val pullProgress = (keypadDragY / vaultThreshold).coerceIn(0f, 1f)
-                val isVaultReady = pullProgress >= 1f
-                val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-                LaunchedEffect(isVaultReady) {
-                    if (isVaultReady) {
-                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                } else {
+                    // SINGLE-COLUMN PROPORTIONAL LAYOUT: All portrait phones (4" to 7"), watches, narrow split-screen
+                    val hPad = if (isUltraCompact) 4.dp else 10.dp
+                    val sectionGap = when {
+                        isUltraCompact -> 3.dp
+                        screenH < 640.dp -> 4.dp
+                        else -> 6.dp
                     }
-                }
-                val animatedKeypadOffsetY by animateFloatAsState(
-                    targetValue = keypadDragY,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioLowBouncy,
-                        stiffness = Spring.StiffnessLow
-                    ),
-                    label = "keypadPullDown"
-                )
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    // Hidden locker reveal indicator (visible as keypad slides down)
-                    if (animatedKeypadOffsetY > 6f) {
-                        Column(
+                    val displayWeight = when {
+                        isUltraCompact -> 0.28f
+                        screenH < 640.dp -> 0.27f
+                        heightClass == WindowHeightClass.EXPANDED -> 0.34f
+                        else -> 0.30f
+                    }
+                    val keypadWeight = 1f - displayWeight
+
+                    Column(
+                        modifier = contentModifier.padding(horizontal = hPad, vertical = if (isUltraCompact) 2.dp else 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(sectionGap)
+                    ) {
+                        if (!useNavRail && !isUltraCompact) {
+                            TopNavigationBar(
+                                selectedTab = uiState.selectedBottomTab,
+                                barHeight = when {
+                                    screenH < 620.dp -> 44.dp
+                                    screenH < 760.dp -> 50.dp
+                                    else -> 56.dp
+                                },
+                                onBottomTabSelected = onBottomTabSelected
+                            )
+                        }
+
+                        if (!isUltraCompact) {
+                            SessionToolbarRow(
+                                uiState = uiState,
+                                compact = screenH < 660.dp,
+                                onSelectSession = onSelectSession,
+                                onSessionLongClick = onSessionLongClick,
+                                onAddSession = onAddSession,
+                                onOpenHistory = onOpenHistory,
+                                onOpenMenu = onOpenMenu
+                            )
+                        }
+
+                        if (showVariables) {
+                            VariablesRow(
+                                variables = uiState.variables,
+                                compact = screenH < 700.dp,
+                                onVariableClick = onVariableClick,
+                                onToggleStoreMode = onToggleStoreMode
+                            )
+                        }
+
+                        // PROPORTIONAL DISPLAY: Always guaranteed 27-34% of body height (never crushed!)
+                        DisplayCard(
+                            uiState = uiState,
+                            compact = screenH < 660.dp || isUltraCompact,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .align(Alignment.TopCenter)
-                                .padding(top = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .scale(0.65f + (0.35f * pullProgress) + if (isVaultReady) 0.1f else 0f),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    progress = { pullProgress },
-                                    modifier = Modifier.fillMaxSize(),
-                                    color = if (isVaultReady) colors.primary else colors.onSurfaceVariant,
-                                    trackColor = colors.surfaceContainerHigh,
-                                    strokeWidth = 3.dp
-                                )
-                                Surface(
-                                    modifier = Modifier.size(38.dp),
-                                    shape = CircleShape,
-                                    color = if (isVaultReady) colors.primary else colors.surfaceContainerHigh
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            imageVector = if (isVaultReady) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
-                                            contentDescription = "Hidden Vault",
-                                            tint = if (isVaultReady) colors.onPrimary else colors.onSurfaceVariant,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            Text(
-                                text = if (isVaultReady) "Release to open Vault" else "Pull down for Vault",
-                                style = typography.labelSmall,
-                                color = if (isVaultReady) colors.primary else colors.onSurfaceVariant.copy(alpha = pullProgress)
+                                .weight(displayWeight)
+                                .fillMaxWidth(),
+                            onSelectSession = onSelectSession,
+                            onExpressionValueChange = onExpressionValueChange
+                        )
+
+                        // PROPORTIONAL KEYPAD: Always fills its 66-73% share equally across all 5 rows
+                        KeypadTray(
+                            modifier = Modifier
+                                .weight(keypadWeight)
+                                .fillMaxWidth(),
+                            compact = screenH < 660.dp || isUltraCompact,
+                            showScientific = showScientific,
+                            onKeyPress = onKeyPress,
+                            onOpenVault = onOpenVault
+                        )
+
+                        if (showAdSlot) {
+                            AdBannerContainer(
+                                height = if (screenH < 640.dp) 44.dp else 50.dp,
+                                adSlot = adSlot
                             )
                         }
                     }
-
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                            .graphicsLayer {
-                                translationY = animatedKeypadOffsetY
-                            }
-                            .pointerInput(Unit) {
-                                detectVerticalDragGestures(
-                                    onDragEnd = {
-                                        if (keypadDragY > vaultThreshold) {
-                                            onOpenVault()
-                                        }
-                                        keypadDragY = 0f
-                                    },
-                                    onDragCancel = { keypadDragY = 0f },
-                                    onVerticalDrag = { _, dragAmount ->
-                                        keypadDragY = (keypadDragY + dragAmount).coerceIn(0f, 680f)
-                                    }
-                                )
-                            },
-                        shape = RoundedCornerShape(32.dp),
-                        color = colors.primaryContainer
-                    ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        // Scrollable scientific row (hidden on compact screens for breathing room)
-                        if (!isCompact) {
-                        val scientificTokens = listOf(
-                            "√", "π", "e", "^", "!", "sin(", "cos(", "tan(", "log(", "ln("
-                        )
-                        var pressedSciToken by remember { mutableStateOf<String?>(null) }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            scientificTokens.forEach { token ->
-                                val interactionSource = remember { MutableInteractionSource() }
-                                val isPressed by interactionSource.collectIsPressedAsState()
-                                LaunchedEffect(isPressed) {
-                                    pressedSciToken = if (isPressed) token else if (pressedSciToken == token) null else pressedSciToken
-                                }
-                                val sciScale by animateFloatAsState(
-                                    targetValue = when {
-                                        pressedSciToken == null -> 1f
-                                        isPressed -> 1.12f
-                                        else -> 0.92f
-                                    },
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    ),
-                                    label = "sciScale"
-                                )
-                                val sciHorizPad by animateDpAsState(
-                                    targetValue = if (isPressed) 22.dp else 15.dp,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    ),
-                                    label = "sciPad"
-                                )
-                                val sciCorner by animateDpAsState(
-                                    targetValue = if (isPressed) 10.dp else 20.dp,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioLowBouncy,
-                                        stiffness = Spring.StiffnessMediumLow
-                                    ),
-                                    label = "sciCorner"
-                                )
-                                val sciBg by animateColorAsState(
-                                    targetValue = if (isPressed) colors.primary else colors.surfaceContainerLowest.copy(alpha = 0.78f),
-                                    label = "sciBg"
-                                )
-                                val sciFg by animateColorAsState(
-                                    targetValue = if (isPressed) colors.onPrimary else colors.onPrimaryContainer,
-                                    label = "sciFg"
-                                )
-                                Surface(
-                                    modifier = Modifier
-                                        .scale(sciScale)
-                                        .clip(RoundedCornerShape(sciCorner))
-                                        .clickable(
-                                            interactionSource = interactionSource,
-                                            indication = null,
-                                            onClick = { onKeyPress(token) }
-                                        ),
-                                    shape = RoundedCornerShape(sciCorner),
-                                    color = sciBg
-                                ) {
-                                    Text(
-                                        text = token.removeSuffix("("),
-                                        modifier = Modifier.padding(horizontal = sciHorizPad, vertical = 9.dp),
-                                        style = typography.titleMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = sciFg,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                        }
-
-                        val standardRows = listOf(
-                            listOf("AC", "%", "÷", "⌫"),
-                            listOf("7", "8", "9", "×"),
-                            listOf("4", "5", "6", "−"),
-                            listOf("1", "2", "3", "+"),
-                            listOf("()", "0", ".", "=")
-                        )
-                        standardRows.forEach { row ->
-                            var pressedKey by remember { mutableStateOf<String?>(null) }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                row.forEach { key ->
-                                    val isPressed = pressedKey == key
-                                    val keyWeight by animateFloatAsState(
-                                        targetValue = when {
-                                            pressedKey == null -> 1f
-                                            isPressed -> 1.38f
-                                            else -> 0.87f
-                                        },
-                                        animationSpec = spring(
-                                            dampingRatio = Spring.DampingRatioLowBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
-                                        ),
-                                        label = "rowKeyWeight"
-                                    )
-                                    CalculatorKey(
-                                        label = key,
-                                        modifier = Modifier
-                                            .weight(keyWeight)
-                                            .height(keyHeight),
-                                        onPressedChange = { down ->
-                                            pressedKey = if (down) key else if (pressedKey == key) null else pressedKey
-                                        },
-                                        onClick = { onKeyPress(key) }
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                }
-
-                // 5. AD BANNER AT THE VERY BOTTOM
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 12.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(colors.surfaceContainerLow)
-                        .height(50.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    adSlot()
-                }
                 }
             }
         }
@@ -784,254 +399,646 @@ fun MainCalculatorScreen(
 }
 
 @Composable
-private fun LandscapePhoneCalculator(
-    uiState: CalculatorUiState,
-    onKeyPress: (String) -> Unit,
-    onTabSelect: (Int) -> Unit,
-    onAddSession: () -> Unit,
-    onOpenHistory: () -> Unit,
-    onOpenMenu: () -> Unit,
-    onOpenVariables: () -> Unit,
-    onOpenVault: () -> Unit,
-    adSlot: @Composable () -> Unit
+private fun CalculatorNavRail(
+    selectedTab: Int,
+    compactHeight: Boolean,
+    onBottomTabSelected: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val standardRows = listOf(
-        listOf("AC", "%", "÷", "⌫"),
-        listOf("7", "8", "9", "×"),
-        listOf("4", "5", "6", "−"),
-        listOf("1", "2", "3", "+"),
-        listOf("()", "0", ".", "=")
+    val tabs = listOf(
+        "Calc" to Icons.Rounded.Calculate,
+        "Tools" to Icons.Rounded.GridView,
+        "Games" to Icons.Rounded.SportsEsports,
+        "Files" to Icons.Rounded.Folder,
+        "Settings" to Icons.Rounded.Settings
     )
-    val sciTokens = listOf("√(", "π", "e", "^", "!", "sin(", "cos(", "tan(", "ln(", "log(")
+    NavigationRail(containerColor = colors.surfaceContainer) {
+        Spacer(Modifier.weight(1f))
+        tabs.forEachIndexed { index, (title, icon) ->
+            NavigationRailItem(
+                selected = selectedTab == index,
+                onClick = { onBottomTabSelected(index) },
+                icon = {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        modifier = Modifier.size(if (compactHeight) 20.dp else 24.dp)
+                    )
+                },
+                label = if (compactHeight) null else {
+                    { Text(text = title, style = typography.labelSmall, maxLines = 1) }
+                }
+            )
+        }
+        Spacer(Modifier.weight(1f))
+    }
+}
 
+@Composable
+private fun TopNavigationBar(
+    selectedTab: Int,
+    barHeight: Dp,
+    onBottomTabSelected: (Int) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val tabs = listOf(
+        "Calc" to Icons.Rounded.Calculate,
+        "Tools" to Icons.Rounded.GridView,
+        "Games" to Icons.Rounded.SportsEsports,
+        "Files" to Icons.Rounded.Folder,
+        "Settings" to Icons.Rounded.Settings
+    )
+    val showLabels = barHeight >= 48.dp
     Row(
         modifier = Modifier
-            .fillMaxSize()
-            .navigationBarsPadding()
-            .padding(horizontal = 8.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        // LEFT COLUMN: session tabs, variables, display (weight 1f)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val labels = uiState.sessionLabels.ifEmpty { listOf(uiState.primaryLabel, uiState.secondaryLabel) }
-                    labels.forEachIndexed { idx, label ->
-                        PaneTabChip(
-                            label = label,
-                            selected = idx == uiState.activeSessionIndex,
-                            onClick = { onTabSelect(idx) }
-                        )
-                    }
-                }
-                TextButton(onClick = onAddSession, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("+") }
-                TextButton(onClick = onOpenHistory, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("↺") }
-                TextButton(onClick = onOpenMenu, contentPadding = PaddingValues(horizontal = 6.dp)) { Text("⋮") }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                uiState.variables.forEach { (k, v) ->
-                    Surface(
-                        modifier = Modifier.clickable { onKeyPress(k) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = colors.surfaceContainerHigh
-                    ) {
-                        Text(
-                            text = if (v.isBlank()) k else "$k=$v",
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            style = typography.labelSmall,
-                            color = colors.onSurface,
-                            maxLines = 1
-                        )
-                    }
-                }
-                Surface(
-                    modifier = Modifier.clickable { onOpenVariables() },
-                    shape = RoundedCornerShape(10.dp),
-                    color = colors.primaryContainer
-                ) {
-                    Text(
-                        text = "VAR+",
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        style = typography.labelSmall,
-                        color = colors.onPrimaryContainer,
-                        maxLines = 1
-                    )
-                }
-            }
-
+        tabs.forEachIndexed { index, (title, icon) ->
+            val selected = selectedTab == index
+            val weight by animateFloatAsState(
+                targetValue = if (selected) 1.18f else 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "topNavWeight"
+            )
             Surface(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                color = colors.surfaceContainerLow
+                    .weight(weight)
+                    .height(barHeight)
+                    .clickable { onBottomTabSelected(index) },
+                shape = RoundedCornerShape(if (selected) 18.dp else 14.dp),
+                color = if (selected) colors.primary else colors.surfaceContainerHigh,
+                tonalElevation = if (selected) 3.dp else 1.dp
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.Bottom,
-                    horizontalAlignment = Alignment.End
+                        .padding(horizontal = 2.dp, vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Text(
-                        text = uiState.expression.ifBlank { "0" },
-                        style = typography.titleMedium,
-                        color = colors.onSurfaceVariant,
-                        maxLines = 2
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                        modifier = Modifier.size(if (showLabels) 20.dp else 22.dp)
                     )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = uiState.result.ifBlank { "0" },
-                        style = typography.displaySmall.copy(fontWeight = FontWeight.Bold),
-                        color = colors.onSurface,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-
-        // RIGHT COLUMN: scientific row, flexible keypad (weight 1f), ad slot
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                sciTokens.forEach { token ->
-                    Surface(
-                        modifier = Modifier.clickable { onKeyPress(token) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = colors.primaryContainer
-                    ) {
+                    if (showLabels) {
+                        Spacer(Modifier.height(1.dp))
                         Text(
-                            text = token.removeSuffix("("),
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                            style = typography.labelMedium,
-                            color = colors.onPrimaryContainer,
-                            maxLines = 1
+                            text = title,
+                            style = typography.labelSmall.copy(fontSize = 10.sp),
+                            color = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
-            }
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .pointerInput(Unit) {
-                        var dragSum = 0f
-                        detectVerticalDragGestures(
-                            onDragStart = { dragSum = 0f },
-                            onVerticalDrag = { _, dragAmount -> dragSum += dragAmount },
-                            onDragEnd = { if (dragSum > 140f) onOpenVault() }
-                        )
-                    },
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                standardRows.forEach { row ->
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        row.forEach { key ->
-                            val isAccent = key == "="
-                            val isOp = key in setOf("AC", "%", "÷", "×", "−", "+", "⌫")
-                            val bg = when {
-                                isAccent -> colors.primary
-                                isOp -> colors.secondaryContainer
-                                else -> colors.surfaceContainerHigh
-                            }
-                            val fg = when {
-                                isAccent -> colors.onPrimary
-                                isOp -> colors.onSecondaryContainer
-                                else -> colors.onSurface
-                            }
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .fillMaxHeight()
-                                    .clickable { onKeyPress(key) },
-                                shape = RoundedCornerShape(12.dp),
-                                color = bg
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = key,
-                                        style = typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = fg,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(colors.surfaceContainerLow),
-                contentAlignment = Alignment.Center
-            ) {
-                adSlot()
             }
         }
     }
 }
 
 @Composable
-private fun PaneTabChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit
+private fun SessionToolbarRow(
+    uiState: CalculatorUiState,
+    compact: Boolean,
+    onSelectSession: (Int) -> Unit,
+    onSessionLongClick: (Int) -> Unit,
+    onAddSession: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenMenu: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    Surface(
-        modifier = Modifier.clickable(onClick = onClick),
-        shape = RoundedCornerShape(50),
-        color = if (selected) colors.primary else Color.Transparent
+    val btnSize = if (compact) 32.dp else 38.dp
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
-            style = typography.labelLarge,
-            color = if (selected) colors.onPrimary else colors.onSurfaceVariant
-        )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val labels = uiState.sessionLabels.ifEmpty { listOf(uiState.primaryLabel, uiState.secondaryLabel) }
+            labels.forEachIndexed { idx, label ->
+                val selected = idx == uiState.activeSessionIndex
+                val chipScale by animateFloatAsState(
+                    targetValue = if (selected) 1.04f else 0.96f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "sessionScale"
+                )
+                val chipBg by animateColorAsState(
+                    targetValue = if (selected) colors.primary else colors.surfaceContainerHigh,
+                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+                    label = "sessionBg"
+                )
+                val chipFg by animateColorAsState(
+                    targetValue = if (selected) colors.onPrimary else colors.onSurfaceVariant,
+                    label = "sessionFg"
+                )
+                val chipCorner by animateDpAsState(
+                    targetValue = if (selected) 20.dp else 13.dp,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioLowBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    ),
+                    label = "sessionCorner"
+                )
+                Surface(
+                    modifier = Modifier
+                        .scale(chipScale)
+                        .combinedClickable(
+                            onClick = { onSelectSession(idx) },
+                            onLongClick = { onSessionLongClick(idx) }
+                        ),
+                    shape = RoundedCornerShape(chipCorner),
+                    color = chipBg,
+                    tonalElevation = if (selected) 3.dp else 1.dp
+                ) {
+                    Text(
+                        text = label,
+                        modifier = Modifier.padding(
+                            horizontal = if (compact) 12.dp else 15.dp,
+                            vertical = if (compact) 6.dp else 8.dp
+                        ),
+                        style = if (compact) typography.labelMedium else typography.labelLarge,
+                        color = chipFg,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        ToolbarIconButton(text = "+", contentDescription = "New session", size = btnSize, onClick = onAddSession)
+        ToolbarIconButton(text = "↺", contentDescription = "History", size = btnSize, onClick = onOpenHistory)
+        ToolbarIconButton(text = "⋮", contentDescription = "More actions", size = btnSize, onClick = onOpenMenu)
+    }
+}
+
+@Composable
+private fun VariablesRow(
+    variables: List<Pair<String, String>>,
+    compact: Boolean,
+    onVariableClick: (String) -> Unit,
+    onToggleStoreMode: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        variables.forEach { (name, value) ->
+            val hasValue = value.isNotBlank()
+            Surface(
+                modifier = Modifier.clickable { onVariableClick(name) },
+                shape = RoundedCornerShape(12.dp),
+                color = if (hasValue) colors.surfaceContainerHigh else colors.surfaceContainerLow
+            ) {
+                Text(
+                    text = if (hasValue) "$name = $value" else name,
+                    modifier = Modifier.padding(
+                        horizontal = if (compact) 10.dp else 12.dp,
+                        vertical = if (compact) 4.dp else 6.dp
+                    ),
+                    style = typography.labelMedium,
+                    color = if (hasValue) colors.onSurface else colors.onSurfaceVariant,
+                    maxLines = 1
+                )
+            }
+        }
+        Surface(
+            modifier = Modifier.clickable(onClick = onToggleStoreMode),
+            shape = RoundedCornerShape(12.dp),
+            color = colors.primaryContainer
+        ) {
+            Text(
+                text = "VAR +",
+                modifier = Modifier.padding(
+                    horizontal = if (compact) 10.dp else 12.dp,
+                    vertical = if (compact) 4.dp else 6.dp
+                ),
+                style = typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                color = colors.onPrimaryContainer,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun DisplayCard(
+    uiState: CalculatorUiState,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+    onSelectSession: (Int) -> Unit,
+    onExpressionValueChange: (TextFieldValue) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+
+    Surface(
+        modifier = modifier.pointerInput(uiState.activeSessionIndex, uiState.sessionLabels.size) {
+            var totalDrag = 0f
+            detectHorizontalDragGestures(
+                onDragStart = { totalDrag = 0f },
+                onDragEnd = {
+                    val count = uiState.sessionLabels.size.coerceAtLeast(1)
+                    if (totalDrag < -90f && uiState.activeSessionIndex < count - 1) {
+                        onSelectSession(uiState.activeSessionIndex + 1)
+                    } else if (totalDrag > 90f && uiState.activeSessionIndex > 0) {
+                        onSelectSession(uiState.activeSessionIndex - 1)
+                    }
+                    totalDrag = 0f
+                },
+                onHorizontalDrag = { _, dragAmount -> totalDrag += dragAmount }
+            )
+        },
+        shape = RoundedCornerShape(if (compact) 22.dp else 28.dp),
+        color = colors.surfaceContainerLow
+    ) {
+        AnimatedContent(
+            targetState = uiState.activeSessionIndex,
+            transitionSpec = {
+                val dir = if (targetState >= initialState) 1 else -1
+                (slideInHorizontally(
+                    spring(dampingRatio = Spring.DampingRatioLowBouncy, stiffness = Spring.StiffnessMediumLow)
+                ) { it / 2 * dir } + fadeIn())
+                    .togetherWith(
+                        slideOutHorizontally(spring(stiffness = Spring.StiffnessMediumLow)) { -it / 2 * dir } + fadeOut()
+                    )
+            },
+            label = "sessionLiquidFlow"
+        ) { pageIndex ->
+            val cardKey = pageIndex
+            // Scale expression and result proportionally to the ACTUAL rendered card height so text never clips!
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        horizontal = if (compact) 14.dp else 22.dp,
+                        vertical = if (compact) 8.dp else 14.dp
+                    )
+            ) {
+                val cardH = maxHeight.value
+                val expr = if (cardKey == uiState.activeSessionIndex) uiState.expression else uiState.expression
+                val resultText = (if (cardKey == uiState.activeSessionIndex) uiState.result else uiState.result).ifBlank { "0" }
+
+                val baseExprSp = (cardH * 0.19f).coerceIn(13f, 30f)
+                val exprFontSize = when {
+                    expr.length > 80 -> (baseExprSp * 0.62f).coerceAtLeast(12f)
+                    expr.length > 40 -> (baseExprSp * 0.76f).coerceAtLeast(13f)
+                    expr.length > 20 -> (baseExprSp * 0.88f).coerceAtLeast(14f)
+                    else -> baseExprSp
+                }.sp
+
+                val baseResultSp = (cardH * 0.36f).coerceIn(20f, 60f)
+                val resultFontSize = when {
+                    resultText.length > 18 -> (baseResultSp * 0.50f).coerceAtLeast(16f)
+                    resultText.length > 13 -> (baseResultSp * 0.65f).coerceAtLeast(18f)
+                    resultText.length > 9 -> (baseResultSp * 0.80f).coerceAtLeast(20f)
+                    else -> baseResultSp
+                }.sp
+
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Bottom,
+                    horizontalAlignment = Alignment.End
+                ) {
+                    val exprScroll = rememberScrollState()
+                    LaunchedEffect(expr.length) {
+                        exprScroll.animateScrollTo(exprScroll.maxValue)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                            .verticalScroll(exprScroll),
+                        contentAlignment = Alignment.BottomEnd
+                    ) {
+                        @OptIn(ExperimentalComposeUiApi::class)
+                        InterceptPlatformTextInput(
+                            interceptor = { _, _ -> awaitCancellation() }
+                        ) {
+                            BasicTextField(
+                                value = uiState.expressionValue,
+                                onValueChange = onExpressionValueChange,
+                                modifier = Modifier.fillMaxWidth(),
+                                textStyle = typography.headlineMedium.copy(
+                                    fontSize = exprFontSize,
+                                    lineHeight = (exprFontSize.value * 1.2f).sp,
+                                    color = colors.onSurfaceVariant,
+                                    textAlign = TextAlign.End
+                                ),
+                                cursorBrush = SolidColor(colors.primary),
+                                decorationBox = { innerTextField ->
+                                    if (expr.isBlank()) {
+                                        Text(
+                                            text = "0",
+                                            modifier = Modifier.fillMaxWidth(),
+                                            style = typography.headlineMedium.copy(
+                                                fontSize = exprFontSize,
+                                                lineHeight = (exprFontSize.value * 1.2f).sp
+                                            ),
+                                            color = colors.onSurfaceVariant.copy(alpha = 0.4f),
+                                            textAlign = TextAlign.End
+                                        )
+                                    }
+                                    innerTextField()
+                                }
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(if (compact) 2.dp else 4.dp))
+
+                    val resultScroll = rememberScrollState()
+                    LaunchedEffect(resultText) {
+                        resultScroll.scrollTo(resultScroll.maxValue)
+                    }
+                    SelectionContainer {
+                        Text(
+                            text = resultText,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(resultScroll),
+                            style = typography.displayLarge.copy(
+                                fontSize = resultFontSize,
+                                lineHeight = (resultFontSize.value * 1.08f).sp,
+                                fontWeight = FontWeight.Bold
+                            ),
+                            color = colors.primary,
+                            maxLines = 1,
+                            textAlign = TextAlign.End
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KeypadTray(
+    modifier: Modifier = Modifier,
+    compact: Boolean,
+    showScientific: Boolean,
+    onKeyPress: (String) -> Unit,
+    onOpenVault: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    val vaultThreshold = 420f
+    var keypadDragY by remember { mutableFloatStateOf(0f) }
+    val pullProgress = (keypadDragY / vaultThreshold).coerceIn(0f, 1f)
+    val isVaultReady = pullProgress >= 1f
+    val haptics = LocalHapticFeedback.current
+
+    LaunchedEffect(isVaultReady) {
+        if (isVaultReady) {
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        }
+    }
+
+    val animatedKeypadOffsetY by animateFloatAsState(
+        targetValue = keypadDragY,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioLowBouncy,
+            stiffness = Spring.StiffnessLow
+        ),
+        label = "keypadPullDown"
+    )
+
+    Box(modifier = modifier) {
+        // Hidden locker reveal indicator (visible as keypad slides down)
+        if (animatedKeypadOffsetY > 6f) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .scale(0.65f + (0.35f * pullProgress) + if (isVaultReady) 0.1f else 0f),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(
+                        progress = { pullProgress },
+                        modifier = Modifier.fillMaxSize(),
+                        color = if (isVaultReady) colors.primary else colors.onSurfaceVariant,
+                        trackColor = colors.surfaceContainerHigh,
+                        strokeWidth = 3.dp
+                    )
+                    Surface(
+                        modifier = Modifier.size(34.dp),
+                        shape = CircleShape,
+                        color = if (isVaultReady) colors.primary else colors.surfaceContainerHigh
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (isVaultReady) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                                contentDescription = "Hidden Vault",
+                                tint = if (isVaultReady) colors.onPrimary else colors.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = if (isVaultReady) "Release to open Vault" else "Pull down for Vault",
+                    style = typography.labelSmall,
+                    color = if (isVaultReady) colors.primary else colors.onSurfaceVariant.copy(alpha = pullProgress)
+                )
+            }
+        }
+
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = animatedKeypadOffsetY }
+                .pointerInput(Unit) {
+                    detectVerticalDragGestures(
+                        onDragEnd = {
+                            if (keypadDragY > vaultThreshold) {
+                                onOpenVault()
+                            }
+                            keypadDragY = 0f
+                        },
+                        onDragCancel = { keypadDragY = 0f },
+                        onVerticalDrag = { _, dragAmount ->
+                            keypadDragY = (keypadDragY + dragAmount).coerceIn(0f, 640f)
+                        }
+                    )
+                },
+            shape = RoundedCornerShape(if (compact) 24.dp else 30.dp),
+            color = colors.primaryContainer
+        ) {
+            val trayPad = if (compact) 6.dp else 10.dp
+            val rowGap = if (compact) 4.dp else 8.dp
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(trayPad),
+                verticalArrangement = Arrangement.spacedBy(rowGap)
+            ) {
+                if (showScientific) {
+                    ScientificBarRow(
+                        compact = compact,
+                        onKeyPress = onKeyPress
+                    )
+                }
+
+                // Every keypad row shares remaining height equally via weight(1f)!
+                STANDARD_KEY_ROWS.forEach { row ->
+                    var pressedKey by remember { mutableStateOf<String?>(null) }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(rowGap)
+                    ) {
+                        row.forEach { key ->
+                            val isPressed = pressedKey == key
+                            val keyWeight by animateFloatAsState(
+                                targetValue = when {
+                                    pressedKey == null -> 1f
+                                    isPressed -> 1.28f
+                                    else -> 0.91f
+                                },
+                                animationSpec = spring(
+                                    dampingRatio = Spring.DampingRatioLowBouncy,
+                                    stiffness = Spring.StiffnessMediumLow
+                                ),
+                                label = "rowKeyWeight"
+                            )
+                            CalculatorKey(
+                                label = key,
+                                modifier = Modifier
+                                    .weight(keyWeight)
+                                    .fillMaxHeight(),
+                                onPressedChange = { down ->
+                                    pressedKey = if (down) key else if (pressedKey == key) null else pressedKey
+                                },
+                                onClick = { onKeyPress(key) }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScientificBarRow(
+    compact: Boolean,
+    onKeyPress: (String) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    var pressedSciToken by remember { mutableStateOf<String?>(null) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        SCIENTIFIC_TOKENS.forEach { token ->
+            val interactionSource = remember { MutableInteractionSource() }
+            val isPressed by interactionSource.collectIsPressedAsState()
+            LaunchedEffect(isPressed) {
+                pressedSciToken = if (isPressed) token else if (pressedSciToken == token) null else pressedSciToken
+            }
+            val sciScale by animateFloatAsState(
+                targetValue = when {
+                    pressedSciToken == null -> 1f
+                    isPressed -> 1.10f
+                    else -> 0.94f
+                },
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioLowBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                ),
+                label = "sciScale"
+            )
+            val sciBg by animateColorAsState(
+                targetValue = if (isPressed) colors.primary else colors.surfaceContainerLowest.copy(alpha = 0.80f),
+                label = "sciBg"
+            )
+            val sciFg by animateColorAsState(
+                targetValue = if (isPressed) colors.onPrimary else colors.onPrimaryContainer,
+                label = "sciFg"
+            )
+            Surface(
+                modifier = Modifier
+                    .scale(sciScale)
+                    .clip(RoundedCornerShape(if (isPressed) 10.dp else 18.dp))
+                    .clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = { onKeyPress(token) }
+                    ),
+                shape = RoundedCornerShape(if (isPressed) 10.dp else 18.dp),
+                color = sciBg
+            ) {
+                Text(
+                    text = token.removeSuffix("("),
+                    modifier = Modifier.padding(
+                        horizontal = if (compact) 11.dp else 14.dp,
+                        vertical = if (compact) 4.dp else 8.dp
+                    ),
+                    style = if (compact) {
+                        typography.labelLarge.copy(fontWeight = FontWeight.Medium)
+                    } else {
+                        typography.titleSmall.copy(fontWeight = FontWeight.Medium)
+                    },
+                    color = sciFg,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AdBannerContainer(
+    height: Dp,
+    adSlot: @Composable () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clip(RoundedCornerShape(14.dp))
+            .background(colors.surfaceContainerLow),
+        contentAlignment = Alignment.Center
+    ) {
+        adSlot()
     }
 }
 
@@ -1039,13 +1046,14 @@ private fun PaneTabChip(
 private fun ToolbarIconButton(
     text: String,
     contentDescription: String,
+    size: Dp = 38.dp,
     onClick: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
     Surface(
         modifier = Modifier
-            .size(38.dp)
+            .size(size)
             .clickable(onClick = onClick),
         shape = CircleShape,
         color = colors.surfaceContainerHigh
@@ -1054,66 +1062,8 @@ private fun ToolbarIconButton(
             Text(
                 text = text,
                 style = typography.titleMedium,
-                fontSize = 18.sp,
+                fontSize = if (size < 36.dp) 15.sp else 18.sp,
                 color = colors.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun ScientificRowKey(
-    label: String,
-    isBackspace: Boolean,
-    modifier: Modifier = Modifier,
-    onPressedChange: (Boolean) -> Unit = {},
-    onClick: () -> Unit
-) {
-    val colors = MaterialTheme.colorScheme
-    val typography = MaterialTheme.typography
-    val interactionSource = remember { MutableInteractionSource() }
-    val isPressed by interactionSource.collectIsPressedAsState()
-    LaunchedEffect(isPressed) { onPressedChange(isPressed) }
-
-    val corner by animateDpAsState(
-        targetValue = if (isPressed) 12.dp else 20.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "sciCorner"
-    )
-    val bg by animateColorAsState(
-        targetValue = when {
-            isPressed -> colors.primary.copy(alpha = 0.25f)
-            else -> Color.Transparent
-        },
-        label = "sciBg"
-    )
-
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(corner))
-            .background(bg)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        if (isBackspace) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.Backspace,
-                contentDescription = "Backspace",
-                tint = colors.onPrimaryContainer,
-                modifier = Modifier.size(22.dp)
-            )
-        } else {
-            Text(
-                text = label,
-                style = typography.titleLarge,
-                color = colors.onPrimaryContainer
             )
         }
     }
@@ -1122,7 +1072,6 @@ private fun ScientificRowKey(
 @Composable
 private fun CalculatorKey(
     label: String,
-    isWidePill: Boolean = false,
     modifier: Modifier = Modifier,
     onPressedChange: (Boolean) -> Unit = {},
     onClick: () -> Unit
@@ -1133,15 +1082,6 @@ private fun CalculatorKey(
     val isPressed by interactionSource.collectIsPressedAsState()
     LaunchedEffect(isPressed) { onPressedChange(isPressed) }
 
-    // Morph circular keys into rounded squares on press (exact Material 3 Expressive behavior)
-    val cornerRadius by animateDpAsState(
-        targetValue = if (isPressed) 18.dp else 40.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMediumLow
-        ),
-        label = "keyCorner"
-    )
     val scale by animateFloatAsState(
         targetValue = if (isPressed) 1.03f else 1f,
         animationSpec = spring(
@@ -1150,6 +1090,7 @@ private fun CalculatorKey(
         ),
         label = "keyScale"
     )
+    val shape = if (isPressed) RoundedCornerShape(16.dp) else RoundedCornerShape(percent = 50)
 
     val (baseBg, fg) = when (label) {
         "=" -> colors.tertiaryContainer to colors.onTertiaryContainer
@@ -1157,7 +1098,6 @@ private fun CalculatorKey(
         "÷", "×", "−", "+", "%", "()", "( )" -> colors.secondaryContainer to colors.onSecondaryContainer
         else -> colors.surfaceContainerLowest to colors.onSurface
     }
-    // Purple touch indicator tint blended into key on press
     val animatedBg by animateColorAsState(
         targetValue = if (isPressed) {
             if (label == "=") colors.tertiary.copy(alpha = 0.55f)
@@ -1172,37 +1112,48 @@ private fun CalculatorKey(
         onClick = onClick,
         interactionSource = interactionSource,
         modifier = modifier.scale(scale),
-        shape = RoundedCornerShape(cornerRadius),
+        shape = shape,
         color = animatedBg,
         contentColor = fg,
         tonalElevation = if (isPressed) 2.dp else 0.dp,
         shadowElevation = 0.dp
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            // Subtle purple circular touch indicator ring when pressed
-            if (isPressed && !isWidePill) {
+        // Scale label and icon proportionally to the actual rendered button size!
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            val minSide = min(maxWidth, maxHeight).value
+            val fontSize = when {
+                label == "=" -> (minSide * 0.48f).coerceIn(16f, 36f).sp
+                label == "AC" || label == "()" || label == "( )" -> (minSide * 0.34f).coerceIn(12f, 24f).sp
+                else -> (minSide * 0.42f).coerceIn(14f, 30f).sp
+            }
+            val iconSize = (minSide * 0.38f).coerceIn(14f, 28.dp.value).dp
+
+            if (isPressed) {
                 Box(
                     modifier = Modifier
-                        .size(54.dp)
+                        .size((minSide * 0.72f).dp)
                         .clip(CircleShape)
-                        .background(colors.primary.copy(alpha = 0.24f))
+                        .background(colors.primary.copy(alpha = 0.20f))
                 )
             }
+
             if (label == "⌫") {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.Backspace,
                     contentDescription = "Backspace",
                     tint = fg,
-                    modifier = Modifier.size(26.dp)
+                    modifier = Modifier.size(iconSize)
                 )
             } else {
                 Text(
                     text = label,
-                    style = when {
-                        label == "=" -> typography.displayMedium.copy(fontSize = 36.sp, fontWeight = FontWeight.ExtraBold)
-                        label == "AC" || label == "()" || label == "( )" -> typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
-                        else -> typography.headlineMedium.copy(fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                    },
+                    style = typography.headlineMedium.copy(
+                        fontSize = fontSize,
+                        fontWeight = FontWeight.ExtraBold
+                    ),
                     maxLines = 1
                 )
             }
@@ -1219,15 +1170,21 @@ private fun DefaultAdSlotPlaceholder() {
     )
 }
 
-@Preview(name = "Calculator Light (Image Colors)", showSystemUi = true)
+@Preview(name = "Small 4\" Phone", widthDp = 320, heightDp = 568, showBackground = true)
+@Preview(name = "Pixel 4", widthDp = 393, heightDp = 829, showBackground = true)
+@Preview(name = "Medium Phone", widthDp = 412, heightDp = 915, showBackground = true)
+@Preview(name = "Landscape Phone", widthDp = 829, heightDp = 393, showBackground = true)
+@Preview(name = "Foldable Unfolded", widthDp = 673, heightDp = 841, showBackground = true)
+@Preview(name = "Tablet", widthDp = 1024, heightDp = 768, showBackground = true)
+@Preview(name = "Desktop", widthDp = 1280, heightDp = 800, showBackground = true)
 @Composable
-private fun MainCalculatorScreenPreview() {
+private fun MainCalculatorFormFactorPreviews() {
     DualCalcTheme(dynamicColor = false, darkTheme = false) {
-        MainCalculatorScreen(uiState = CalculatorUiState(expression = "69+69+32+69", result = "239"))
+        MainCalculatorScreen(uiState = CalculatorUiState(expression = "128 × 4 + 32", result = "544"))
     }
 }
 
-@Preview(name = "Calculator Dark", showSystemUi = true)
+@Preview(name = "Calculator Dark", widthDp = 412, heightDp = 915, showBackground = true)
 @Composable
 private fun MainCalculatorScreenDarkPreview() {
     DualCalcTheme(dynamicColor = false, darkTheme = true) {
