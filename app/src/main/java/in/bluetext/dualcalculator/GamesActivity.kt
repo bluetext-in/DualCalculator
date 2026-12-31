@@ -1,23 +1,20 @@
 package `in`.bluetext.dualcalculator
 
 import android.content.Context
-import android.content.pm.ActivityInfo
-import android.content.res.Configuration
-import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
-import android.view.Gravity
-import android.view.SoundEffectConstants
+import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import com.google.android.material.button.MaterialButton
 import `in`.bluetext.dualcalculator.games.GameAudioEngine
+import `in`.bluetext.dualcalculator.games.core.GameContext
+import `in`.bluetext.dualcalculator.games.core.GameDifficulty
+import `in`.bluetext.dualcalculator.games.core.GameSaveStore
+import `in`.bluetext.dualcalculator.games.core.GameSession
 import java.util.Calendar
 
 /**
@@ -30,11 +27,17 @@ class GamesActivity : AppCompatActivity() {
     internal lateinit var content: FrameLayout
     internal lateinit var tvTitle: TextView
     internal var inGame = false
+    internal var activeSession: GameSession? = null
+    internal var activeContext: GameContext? = null
+    internal var activeGameId: String? = null
+    internal var pauseOverlay: View? = null
+    internal var pausedForResume = false
     private var bootShown = false
     internal var selectedCategory = "All"
     internal var currentTab = 0 // 0=Home, 1=Library, 2=Favorites, 3=Profile
     internal var searchQuery = ""
     internal val games: List<GameDef> by lazy { loadCatalogGames() }
+    internal val saveStore by lazy { GameSaveStore(this) }
 
     internal val audioEngine by lazy { GameAudioEngine(::isSoundOn, ::isMusicOn) }
 
@@ -48,6 +51,11 @@ class GamesActivity : AppCompatActivity() {
     internal fun setSoundOn(on: Boolean) = prefs().edit().putBoolean("sound_on", on).apply()
     internal fun isMusicOn() = prefs().getBoolean("music_on", true)
     internal fun setMusicOn(on: Boolean) = prefs().edit().putBoolean("music_on", on).apply()
+    internal fun isHapticsOn() = prefs().getBoolean("haptics_on", true)
+    internal fun setHapticsOn(on: Boolean) = prefs().edit().putBoolean("haptics_on", on).apply()
+    internal fun getDifficulty(): GameDifficulty =
+        runCatching { GameDifficulty.valueOf(prefs().getString("difficulty", GameDifficulty.NORMAL.name)!!) }
+            .getOrDefault(GameDifficulty.NORMAL)
 
     internal fun getFavorites(): Set<String> =
         prefs().getStringSet("fav_games", emptySet())?.toSet() ?: emptySet()
@@ -60,15 +68,30 @@ class GamesActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (isMusicOn()) audioEngine.startMusic()
+        if (inGame && pausedForResume) {
+            showResumeOverlayIfNeeded()
+        } else if (isMusicOn()) {
+            audioEngine.startMusic()
+        }
     }
 
     override fun onPause() {
+        if (inGame) pauseActiveGameForInterrupt()
         audioEngine.stopMusic()
         super.onPause()
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus && inGame) {
+            pauseActiveGameForInterrupt()
+        } else if (hasFocus && inGame && pausedForResume) {
+            showResumeOverlayIfNeeded()
+        }
+    }
+
     override fun onDestroy() {
+        disposeActiveSession()
         audioEngine.stopMusic()
         super.onDestroy()
     }
@@ -116,71 +139,5 @@ class GamesActivity : AppCompatActivity() {
             prefs().edit().putString("last_intro_day", today).apply()
             playBootIntro()
         }
-    }
-
-    private fun buildTopBar(dp: (Int) -> Int): LinearLayout {
-        val bar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(12), dp(8))
-        }
-        bar.addView(iconTopBtn("←", 18f, dp(44), dp(44), 0) {
-            it.playSoundEffect(SoundEffectConstants.CLICK)
-            if (inGame) showHub() else finish()
-        })
-        tvTitle = TextView(this).apply {
-            text = "GAME CENTER"; textSize = 17f; letterSpacing = 0.08f
-            setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
-        }
-        bar.addView(tvTitle)
-        bar.addView(iconTopBtn(if (isSoundOn()) "🔊" else "🔇", 15f, dp(40), dp(36), dp(6)) { v ->
-            val next = !isSoundOn(); setSoundOn(next)
-            (v as MaterialButton).text = if (next) "🔊" else "🔇"
-            if (next) audioEngine.playSfx("click")
-        })
-        bar.addView(iconTopBtn(if (isMusicOn()) "🎵" else "🔕", 15f, dp(40), dp(36), dp(6)) { v ->
-            val next = !isMusicOn(); setMusicOn(next)
-            (v as MaterialButton).text = if (next) "🎵" else "🔕"
-            if (next) audioEngine.startMusic() else audioEngine.stopMusic()
-        })
-        bar.addView(iconTopBtn("🏆", 15f, dp(40), dp(36), dp(6)) { showAchievementsDialog() })
-        var isLand = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-        bar.addView(MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = if (isLand) "Vertical" else "Horizontal"; textSize = 12f
-            minWidth = 0; insetTop = 0; insetBottom = 0; setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(36))
-            setOnClickListener {
-                isLand = !isLand
-                requestedOrientation = if (isLand) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                text = if (isLand) "Vertical" else "Horizontal"
-            }
-        })
-        return bar
-    }
-
-    private fun iconTopBtn(label: String, size: Float, w: Int, h: Int, endMargin: Int, onClick: (android.view.View) -> Unit) =
-        MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = label; textSize = size; minWidth = 0; insetTop = 0; insetBottom = 0
-            setPadding(0, 0, 0, 0); setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(w, h).apply { marginEnd = endMargin }
-            setOnClickListener(onClick)
-        }
-
-    internal fun showAchievementsDialog() {
-        val played = getGamesPlayed(); val xp = getXp(); val coins = getCoins(); val lvl = getLevel()
-        val items = arrayOf(
-            (if (played >= 1) "✅" else "🔒") + " First Game  ($played/1)",
-            (if (played >= 10) "✅" else "🔒") + " Arcade Regular  ($played/10)",
-            (if (xp >= 100) "✅" else "🔒") + " Level 2 Player  ($xp/100 XP)",
-            (if (coins >= 50) "✅" else "🔒") + " Coin Collector  ($coins/50 🪙)",
-            (if (getBest("gomoku") >= 1) "✅" else "🔒") + " Gomoku Winner",
-            (if (getBest("watersort") >= 10) "✅" else "🔒") + " Water Sort Solver",
-            (if (getBest("pianotiles") >= 15) "✅" else "🔒") + " Rhythm Pro (15+ tiles)"
-        )
-        AlertDialog.Builder(this)
-            .setTitle("🏆 Achievements  •  LVL $lvl")
-            .setItems(items, null)
-            .setPositiveButton("Close", null)
-            .show()
     }
 }

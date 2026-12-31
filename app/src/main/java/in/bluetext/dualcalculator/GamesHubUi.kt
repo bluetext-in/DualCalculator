@@ -19,6 +19,7 @@ internal object GamesHubColors {
 }
 
 internal fun GamesActivity.showHub() {
+    if (inGame) disposeActiveSession()
     inGame = false
     tvTitle.text = "GAME CENTER"
     content.removeAllViews()
