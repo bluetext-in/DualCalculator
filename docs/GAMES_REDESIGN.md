@@ -106,3 +106,4 @@ Start now with Phase A and continue through FINAL without stopping.
 - Use original Canvas art with system sans-serif-black / sans-serif-condensed. No new fonts, engines, permission changes, or production ad units. Treat 60 fps as a measurement target, not an inference from a successful build.
 - A1: Start is an input boundary, not a decorative overlay. Gate attachment, simulation, touches and resumes. A rewarded continuation retains its round credit; Retry creates a new one. Flight and runner cards remained open for 7/8 seconds before input.
 - A2: Profile and daily progress share the same preferences edit. Count a new play once, then only improvements in wins, stars and best on a continuation. A local win is eligible when Profile counts it as a win.
+- A3: Build the first brick field after both tactical booster controls exist. Check construction with a real Android host, not just a JVM mock.

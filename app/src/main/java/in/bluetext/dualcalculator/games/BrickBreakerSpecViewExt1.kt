@@ -31,7 +31,6 @@ internal fun BrickBreakerSpecView.initView() {
     setBackgroundColor(Color.parseColor("#111318"))
 
     initToneGenerator()
-    buildLevel(resetAll = true)
 
     fieldView = GameFieldView(context)
     addView(
@@ -88,7 +87,7 @@ internal fun BrickBreakerSpecView.initView() {
     controlRow.addView(rightBtn, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
     addView(controlRow, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 
-    updateBoosterButtons()
+    buildLevel(resetAll = true)
 }
 
 @SuppressLint("ClickableViewAccessibility")
