@@ -115,6 +115,9 @@ internal fun BallRunView.currentSpeed(): Float {
 }
 
 internal fun BallRunView.resetWorld() {
+    dragging = false
+    bufferedSwipeDir = 0
+    swipeTargetLane = -1f
     elapsed = 0f
     pos = 0f
     lanePos = 2f
@@ -164,6 +167,7 @@ internal fun BallRunView.continueRun() {
 internal fun BallRunView.endGame(reason: String, levelWon: Boolean = false) {
     if (state == GameState.GAME_OVER) return
     state = GameState.GAME_OVER
+    gameContext?.audio?.rollingRate(0f)
     gameOverReason = reason
     hitstopTimer = 0.09f
     shakeTimer = 0.35f

@@ -35,6 +35,7 @@ interface PausableGame {
 }
 
 interface GameAudioPort {
+    fun rollingRate(rate: Float)
     fun playSfx(name: String, combo: Int = 0)
     fun playMaterial(material: String, intensity: Float = 1f)
     fun playNote(freqHz: Double, durationSec: Double = 0.25)

@@ -33,25 +33,24 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
         combo++
         val bonus = 10 + combo * 5
         score += bonus
-        active.left = prev.left
-        active.right = prev.right
+        val widen = if (combo >= 3) 14f else 0f
+        val maxW = 1080f * 0.56f
+        val newW = min(maxW, prev.width + widen)
+        val cxPrev = (prev.left + prev.right) * 0.5f
+        active.left = cxPrev - newW * 0.5f
+        active.right = cxPrev + newW * 0.5f
         active.popScale = 1f
         blocks.add(active)
         val y = blockScreenY(active.level)
-        popRings.add(
-            PopRing(
-                cx = (active.left + active.right) / 2f,
-                cy = y + blockHeight / 2f,
-                halfWidth = active.width / 2f
-            )
-        )
-        feedbackText = if (combo > 1) "PERFECT x$combo!" else "PERFECT!"
+        popRings.add(PopRing(cx = cxPrev, cy = y + blockHeight / 2f, halfWidth = active.width / 2f))
+        feedbackText = if (combo >= 3) "PERFECT x$combo! +WIDE" else if (combo > 1) "PERFECT x$combo!" else "PERFECT!"
         feedbackAlpha = 1f
         updateScoreText("+$bonus")
         juice.popup(feedbackText, (active.left + active.right) / 2f, y - 20f, 0xFFFDE047.toInt())
         juice.spawn((active.left + active.right) / 2f, y, active.colorTop, 14, if (combo >= 3) ParticleKind.CONFETTI else ParticleKind.SPARK)
         if (combo >= 5) AchievementRegistry.recordEvent(context.getSharedPreferences(ProgressionService.PREFS_NAME, Context.MODE_PRIVATE), "tower_perfect5")
         val noteHz = 261.63 * (2.0.pow(combo.coerceAtMost(12) / 12.0))
+        gameContext?.audio?.playMaterial(materialName())
         gameContext?.audio?.playNote(noteHz, 0.22) ?: playTone(ToneGenerator.TONE_PROP_ACK, 90)
         gameContext?.haptics?.medium()
         spawnNextBlock()
@@ -89,25 +88,24 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
     combo = 0; score += 10; active.left = overlapLeft; active.right = overlapRight; blocks.add(active)
     updateScoreText()
     juice.spawn((overlapLeft + overlapRight) / 2f, blockScreenY(active.level), active.colorTop, 6, ParticleKind.DUST)
-    gameContext?.audio?.playMaterial("wood") ?: playTone(ToneGenerator.TONE_PROP_BEEP, 55)
+    gameContext?.audio?.playMaterial(materialName()) ?: playTone(ToneGenerator.TONE_PROP_BEEP, 55)
     gameContext?.haptics?.light()
     spawnNextBlock()
 }
 
 internal fun TowerStackerView.stackercanvas_update(view: StackerCanvas, dt: Float) = with(view) {
     val sdt = juice.update(dt)
+    elapsedTime += sdt
     cameraY += (targetCameraY - cameraY) * min(1f, sdt * 6f)
 
     val active = activeBlock
     if (!isGameOver && active != null) {
-        val dx = direction * speed * sdt
+        val wind = if (currentLevelId >= 3) kotlin.math.sin(elapsedTime * 1.4f) * (currentLevelId - 2) * 32f else 0f
+        val dx = (direction * speed + wind) * sdt
         active.left += dx
         active.right += dx
-        if (active.right >= 1080f + active.width * 0.15f) {
-            direction = -1f
-        } else if (active.left <= -active.width * 0.15f) {
-            direction = 1f
-        }
+        if (active.right >= 1080f + active.width * 0.15f) direction = -1f
+        else if (active.left <= -active.width * 0.15f) direction = 1f
     }
 
     for (block in blocks) {
@@ -124,6 +122,7 @@ internal fun TowerStackerView.stackercanvas_update(view: StackerCanvas, dt: Floa
         s.y += s.vy * dt
         s.left += s.vx * dt
         s.right += s.vx * dt
+        s.angle += s.vAngle * dt
         s.alpha = max(0f, s.alpha - dt * 0.9f)
         if (s.alpha <= 0f || s.y + cameraY > 2100f) {
             sliceIt.remove()
@@ -152,6 +151,7 @@ internal fun TowerStackerView.stackercanvas_drawBlock(view: StackerCanvas, canva
     rect.set(left, top, right, top + height - 2f)
     canvas.drawRoundRect(rect, 8f, 8f, blockPaint)
 
-    highlightPaint.alpha = (60 * alpha) / 255
-    canvas.drawRect(left + 6f, top + 3f, max(left + 6f, right - 6f), top + 7f, highlightPaint)
+    val mat = materialName()
+    highlightPaint.alpha = when (mat) { "glass" -> (125 * alpha) / 255; "metal" -> (95 * alpha) / 255; else -> (50 * alpha) / 255 }
+    canvas.drawRect(left + 6f, top + 3f, max(left + 6f, right - 6f), top + if (mat == "glass") 12f else 7f, highlightPaint)
 }

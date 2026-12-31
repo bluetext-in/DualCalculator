@@ -20,6 +20,14 @@ Running list of items deferred to their target batches. Updated after every batc
 ## Batch 9 (6 Hidden Engines)
 - Enable & upgrade Brick Breaker, Asteroids Field, Arrow Duel, Snake, Swat, and Memory in `GamesCatalog.kt` (33 total games).
 
+## Decisions
+- BallRunView.kt is 200 lines after extracting swipe handling. Owner will test on a phone after the batches.
+- 5A: reserve short gestures for lane swipes; longer drags steer continuously. Use the metal sample for steel. Keep the existing non-test main banner ID.
+
+## Pending device checks
+- Ball Run: consecutive swipes, drag, spin, shadow, zone sweep, speed pitch and silence on pause.
+- Tower Stacker: material sounds, rotating slices, wind, skyline and widening after three perfect drops.
+
 ## Ads / Release Follow-ups
 - Replace `REPLACE_WITH_REAL_INTERSTITIAL_ID` and `REPLACE_WITH_REAL_REWARDED_ID` in `app/src/main/res/values/strings.xml` before running `assembleRelease` / `bundleRelease` (enforced by Gradle task `verifyReleaseAdIds`).
 - Wire Play Billing behind the `remove_ads` placeholder flag when ready.

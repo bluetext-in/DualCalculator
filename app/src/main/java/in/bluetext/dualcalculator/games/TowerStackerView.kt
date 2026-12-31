@@ -53,7 +53,9 @@ class TowerStackerView(
         var vx: Float,
         val colorTop: Int,
         val colorBottom: Int,
-        var alpha: Float = 1f
+        var alpha: Float = 1f,
+        var angle: Float = 0f,
+        var vAngle: Float = if (vx >= 0f) 110f else -110f
     )
     data class PopRing(
         var cx: Float,
@@ -137,6 +139,11 @@ class TowerStackerView(
         internal var running = false
         internal var feedbackText = ""
         internal var feedbackAlpha = 0f
+        internal var elapsedTime = 0f
+        internal val skylineX = FloatArray(10) { i -> i * 116f }
+        internal val skylineW = FloatArray(10) { i -> 92f + (i % 3) * 18f }
+        internal val skylineH = FloatArray(10) { i -> 260f + ((i * 97) % 340) }
+        internal fun materialName(): String = when (currentLevelId) { 3 -> "glass"; 4, 5 -> "metal"; else -> "wood" }
         internal val palette = listOf(
             Color.parseColor("#38BDF8") to Color.parseColor("#0284C7"),
             Color.parseColor("#34D399") to Color.parseColor("#059669"),

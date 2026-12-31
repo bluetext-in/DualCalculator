@@ -41,6 +41,13 @@ internal fun TowerStackerView.stackercanvas_onDrawImpl(view: StackerCanvas, canv
     canvas.save()
     canvas.translate(juice.shakeX, juice.shakeY)
     canvas.drawRect(0f, 0f, lw, lh, bgPaint)
+    // Parallax city skyline scrolling slower than tower camera
+    blockPaint.shader = null
+    blockPaint.color = 0xFF162133.toInt()
+    val skyShift = cameraY * 0.25f
+    for (i in skylineX.indices) {
+        canvas.drawRect(skylineX[i], lh - skylineH[i] + skyShift * 0.5f, skylineX[i] + skylineW[i], lh + skyShift, blockPaint)
+    }
 
     for (b in blocks) {
         val y = blockScreenY(b.level)
@@ -51,8 +58,15 @@ internal fun TowerStackerView.stackercanvas_onDrawImpl(view: StackerCanvas, canv
 
     activeBlock?.let { a -> drawBlock(canvas, a.left, blockScreenY(a.level), a.right, blockHeight, a.colorTop, a.colorBottom) }
 
-    for (s in slices) {
-        drawBlock(canvas, s.left, s.y + cameraY, s.right, blockHeight, s.colorTop, s.colorBottom, (s.alpha * 255).toInt())
+    for (i in slices.indices) {
+        val s = slices[i]
+        val sy = s.y + cameraY
+        val scx = (s.left + s.right) * 0.5f
+        val scy = sy + blockHeight * 0.5f
+        canvas.save()
+        canvas.rotate(s.angle, scx, scy)
+        drawBlock(canvas, s.left, sy, s.right, blockHeight, s.colorTop, s.colorBottom, (s.alpha * 255).toInt())
+        canvas.restore()
     }
 
     for (r in popRings) {
@@ -67,6 +81,11 @@ internal fun TowerStackerView.stackercanvas_onDrawImpl(view: StackerCanvas, canv
         textPaint.alpha = 255
     }
 
+    if (currentLevelId >= 3) {
+        subTextPaint.textSize = 30f
+        val label = if (materialName() == "glass") "GLASS · WIND" else "STEEL · WIND"
+        canvas.drawText(label, lw / 2f, lh * 0.11f, subTextPaint)
+    }
     if (blocks.size == 1 && !isGameOver) {
         subTextPaint.textSize = 40f
         canvas.drawText("Tap anywhere to drop", lw / 2f, lh * 0.16f, subTextPaint)

@@ -20,10 +20,15 @@ internal object GameAudioMaterials {
     val PRELOAD_KEYS = listOf(
         "click", "coin", "jump", "pop", "hit", "level", "win", "over",
         "wood", "stone", "glass", "water", "card", "chip", "metal",
-        "laser", "explosion", "bubble", "pencil"
+        "laser", "explosion", "bubble", "pencil", "rolling"
     )
 
     fun buildSfx(name: String): ShortArray = when (name) {
+        "rolling" -> ShortArray(GameAudioSynth.SAMPLE_RATE) { i ->
+            val phase = 2 * Math.PI * i / GameAudioSynth.SAMPLE_RATE
+            ((12000 * Math.sin(96 * phase) + 3600 * Math.sin(192 * phase)) *
+                (0.8 + 0.2 * Math.sin(12 * phase))).toInt().toShort()
+        }
         "click" -> GameAudioSynth.mix(
             GameAudioSynth.tone(920.0, 0.032, "square", 0.14),
             GameAudioSynth.noise(0.015, 0.08, 3.0)

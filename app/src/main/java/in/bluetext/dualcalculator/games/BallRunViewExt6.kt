@@ -53,6 +53,15 @@ internal fun BallRunView.gamecanvasview_onDrawImpl(view: GameCanvasView, canvas:
     }
     drawBall(canvas)
     drawParticles(canvas)
+    if (state == GameState.PLAYING && zoneBannerTimer > 1.2f) {
+        val sweepFrac = (2.0f - zoneBannerTimer) / 0.8f
+        val sweepX = -120f + sweepFrac * (BallRunViewConsts.LOGICAL_W + 240f)
+        paint.color = Color.argb(((1f - sweepFrac) * 95f).toInt(), 255, 255, 255)
+        canvas.save()
+        canvas.skew(-0.35f, 0f)
+        canvas.drawRect(sweepX, 0f, sweepX + 90f, BallRunViewConsts.LOGICAL_H, paint)
+        canvas.restore()
+    }
     drawHud(canvas, palette)
     juice.draw(canvas, BallRunViewConsts.LOGICAL_W, BallRunViewConsts.LOGICAL_H)
 

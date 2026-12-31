@@ -27,7 +27,13 @@ class GameAudioEngine(
     private val sampleRate = GameAudioSynth.SAMPLE_RATE
     private val audioManager = context?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private var soundPool: SoundPool? = null
-    private val soundIds = HashMap<String, Int>()
+    private val soundIds = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val rolling = RollingHum()
+    fun rollingRate(rate: Float) {
+        val pool = soundPool ?: return
+        rolling.update(pool, soundIds["rolling"] ?: return,
+            if (rate > 0f && hasAudioFocus && isSfxOn() && isDeviceAudible()) rate else 0f)
+    }
     @Volatile private var preloadStarted = false
     @Volatile private var musicRunning = false
     @Volatile private var musicTargetGain = 1f
@@ -39,6 +45,7 @@ class GameAudioEngine(
     private var focusRequest: AudioFocusRequest? = null
 
     private val focusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        if (change < 0) rollingRate(0f)
         hasAudioFocus = (change == AudioManager.AUDIOFOCUS_GAIN || change == AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
         if (!hasAudioFocus && musicRunning) musicTargetGain = 0f else if (musicRunning) musicTargetGain = 1f
     }

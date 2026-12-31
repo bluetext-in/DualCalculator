@@ -27,7 +27,7 @@ class BallRunView(
     internal var coyoteTimer = 0f
     internal var nearMissRow = -1
     internal var pausedByHost = false
-    override fun pauseGame() { pausedByHost = true }
+    override fun pauseGame() { pausedByHost = true; gameContext?.audio?.rollingRate(0f) }
     override fun resumeGame() {
         pausedByHost = false
         lastFrameMs = SystemClock.uptimeMillis()
@@ -110,6 +110,9 @@ class BallRunView(
     internal var holdRight = false
     internal var dragging = false
     internal var lastDragX = 0f
+    internal var touchStartX = 0f
+    internal var swipeTargetLane = -1f
+    internal var bufferedSwipeDir = 0
     internal var zoneIndex = 0
     internal var speedLevel = 1
     internal var zoneBannerTimer = 0f
@@ -122,6 +125,7 @@ class BallRunView(
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     internal fun currentScore(): Int = floor(pos / 3f).toInt() + 10 * gems + bonus
     override fun onDetachedFromWindow() {
+        gameContext?.audio?.rollingRate(0f)
         super.onDetachedFromWindow()
         try {
             toneGen?.release()
@@ -161,17 +165,22 @@ class BallRunView(
                     }
                     dragging = true
                     lastDragX = event.x
+                    touchStartX = event.x
                     return true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (dragging && state == GameState.PLAYING && width > 0) {
+                        if (lastDragX == touchStartX && kotlin.math.abs(event.x - touchStartX) < width * 0.22f) return true
+                        bufferedSwipeDir = 0
                         val dx = event.x - lastDragX
                         lastDragX = event.x
+                        swipeTargetLane = -1f
                         lanePos = (lanePos + (dx / width.toFloat()) * 6.5f).coerceIn(0f, (BallRunViewConsts.LANES - 1).toFloat())
                     }
                     return true
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    if (dragging && event.actionMasked == MotionEvent.ACTION_UP && lastDragX == touchStartX) finishSwipe(event.x - touchStartX, width)
                     dragging = false
                     return true
                 }

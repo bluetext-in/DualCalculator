@@ -115,6 +115,7 @@ internal fun BallRunView.update(dtRaw: Float) {
     if (zoneBannerTimer > 0f) zoneBannerTimer = max(0f, zoneBannerTimer - dt)
 
     val speed = currentSpeed()
+    gameContext?.audio?.rollingRate(0.55f + speed / BallRunViewConsts.MAX_SPEED)
     val newLevel = 1 + ((min(BallRunViewConsts.MAX_SPEED, BallRunViewConsts.BASE_SPEED + BallRunViewConsts.SPEED_ACCEL * elapsed) - BallRunViewConsts.BASE_SPEED) / 2.2f).toInt()
     if (newLevel != speedLevel) {
         speedLevel = newLevel
@@ -124,8 +125,23 @@ internal fun BallRunView.update(dtRaw: Float) {
     }
 
     val moveSpeed = 5.4f
-    if (holdLeft) lanePos -= moveSpeed * dt
-    if (holdRight) lanePos += moveSpeed * dt
+    if (holdLeft) { swipeTargetLane = -1f; bufferedSwipeDir = 0; lanePos -= moveSpeed * dt }
+    if (holdRight) { swipeTargetLane = -1f; bufferedSwipeDir = 0; lanePos += moveSpeed * dt }
+    if (swipeTargetLane >= 0f) {
+        val diff = swipeTargetLane - lanePos
+        val step = 11f * dt
+        if (abs(diff) <= step) {
+            lanePos = swipeTargetLane
+            if (bufferedSwipeDir != 0) {
+                swipeTargetLane = (lanePos + bufferedSwipeDir).coerceIn(0f, (BallRunViewConsts.LANES - 1).toFloat())
+                bufferedSwipeDir = 0
+            } else {
+                swipeTargetLane = -1f
+            }
+        } else {
+            lanePos += if (diff > 0f) step else -step
+        }
+    }
     lanePos = lanePos.coerceIn(0f, (BallRunViewConsts.LANES - 1).toFloat())
 
     pos += speed * dt
@@ -152,4 +168,11 @@ internal fun BallRunView.update(dtRaw: Float) {
 internal fun BallRunView.sweeperLaneAt(row: TrackRow): Float {
     val wave = sin(elapsed * row.sweeperSpeed + row.sweeperPhase)
     return ((wave + 1f) * 0.5f) * (BallRunViewConsts.LANES - 1)
+}
+
+internal fun BallRunView.finishSwipe(dx: Float, width: Int) {
+    if (state != GameState.PLAYING || kotlin.math.abs(dx) <= 36f || kotlin.math.abs(dx) >= width * 0.22f) return
+    val dir = if (dx > 0f) 1 else -1
+    if (swipeTargetLane >= 0f) bufferedSwipeDir = dir
+    else swipeTargetLane = (kotlin.math.floor(lanePos + 0.5f) + dir).coerceIn(0f, (BallRunViewConsts.LANES - 1).toFloat())
 }
