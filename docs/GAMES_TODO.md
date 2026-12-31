@@ -20,3 +20,7 @@ Running list of items deferred to their target batches. Updated after every batc
 
 ## Batch 9 (6 Hidden Engines)
 - Enable & upgrade Brick Breaker, Asteroids Field, Arrow Duel, Snake, Swat, and Memory in `GamesCatalog.kt` (33 total games).
+
+## Ads / Release Follow-ups (from Batch 4)
+- Replace Google test `admob_interstitial_unit_id` and `admob_rewarded_unit_id` in `app/src/main/res/values/strings.xml` with real AdMob unit IDs before Play Store production rollout.
+- Wire double-coin rewarded button on End cards and Play Billing behind the `remove_ads` placeholder flag when ready.

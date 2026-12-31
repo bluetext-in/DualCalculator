@@ -12,7 +12,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import `in`.bluetext.dualcalculator.games.GameAudioEngine
 import android.widget.Toast
+import com.google.android.gms.ads.AdView
 import `in`.bluetext.dualcalculator.games.core.AchievementRegistry
+import `in`.bluetext.dualcalculator.games.core.AdsService
 import `in`.bluetext.dualcalculator.games.core.DailyService
 import `in`.bluetext.dualcalculator.games.core.GameContext
 import `in`.bluetext.dualcalculator.games.core.GameDifficulty
@@ -46,6 +48,23 @@ class GamesActivity : AppCompatActivity() {
     internal val games: List<GameDef> by lazy { loadCatalogGames() }
     internal val saveStore by lazy { GameSaveStore(this) }
     internal val progressionService by lazy { ProgressionService(this) }
+    internal var hubBannerView: AdView? = null
+    internal val adsService by lazy {
+        AdsService(
+            activity = this,
+            prefs = prefs(),
+            onFullScreenStart = {
+                suppressFocusPause = true
+                if (inGame) activeSession?.pause()
+                audioEngine.stopMusic()
+            },
+            onFullScreenEnd = {
+                suppressFocusPause = false
+                if (inGame && !pausedForResume) activeSession?.resume()
+                if (!inGame && isMusicOn()) audioEngine.startMusic()
+            }
+        )
+    }
     internal var activeGameStartMs = 0L
 
     internal val audioEngine by lazy { GameAudioEngine(::isSoundOn, ::isMusicOn, this) }
@@ -77,6 +96,7 @@ class GamesActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        hubBannerView?.resume()
         if (inGame && pausedForResume) {
             showResumeOverlayIfNeeded()
         } else if (isMusicOn()) {
@@ -85,6 +105,7 @@ class GamesActivity : AppCompatActivity() {
     }
 
     override fun onPause() {
+        hubBannerView?.pause()
         if (inGame) pauseActiveGameForInterrupt()
         audioEngine.stopMusic()
         super.onPause()
@@ -101,6 +122,8 @@ class GamesActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        hubBannerView?.destroy()
+        hubBannerView = null
         disposeActiveSession()
         audioEngine.release()
         super.onDestroy()
@@ -152,6 +175,7 @@ class GamesActivity : AppCompatActivity() {
         root.addView(content)
         setContentView(root)
         DailyService.updateLoginStreak(prefs())
+        adsService.preloadAll()
         showHub()
         val today = Calendar.getInstance().let { "${it.get(Calendar.YEAR)}-${it.get(Calendar.DAY_OF_YEAR)}" }
         if (!bootShown && prefs().getString("last_intro_day", null) != today) {

@@ -49,6 +49,8 @@ internal fun GamesActivity.renderProfileTab(body: LinearLayout, dp: (Int) -> Int
         setOnClickListener { showAchievementsScreen() }
     })
 
+    body.addView(buildRemoveAdsRow(dp))
+
     // Daily Missions (3 per day, date-seeded)
     body.addView(sectionLabel("DAILY MISSIONS", dp))
     val missions = DailyService.getMissions(prefs())

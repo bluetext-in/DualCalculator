@@ -11,20 +11,50 @@ import `in`.bluetext.dualcalculator.games.core.HowToStep
 import `in`.bluetext.dualcalculator.games.core.LegacyGameSessionAdapter
 import `in`.bluetext.dualcalculator.games.core.LevelRegistry
 import `in`.bluetext.dualcalculator.games.restartGame
+import `in`.bluetext.dualcalculator.games.spawnPiece
+import `in`.bluetext.dualcalculator.games.updateHud
 
 internal fun GamesActivity.wrapFlappyShowcase(g: GameDef, ctx: GameContext): View {
     val view = FlappySkyView(this, g.id, ctx.isSoundOn, ctx.onScore, ctx)
     val host = GameHostFrame(this, view, LegacyGameSessionAdapter(view))
+    var continued = false
     view.onEndCallback = { summary ->
+        val canContinue = !continued && ctx.ads.isRewardedReady()
         host.showOverlay(
             GameOverlays.createEndCard(
-                this, summary,
-                onRetry = { host.clearOverlay(); view.gameCanvas.resetWorld(); view.gameCanvas.startGame() },
-                onNextLevel = {
-                    view.currentLevelId = (view.currentLevelId + 1).coerceAtMost(5)
-                    host.clearOverlay(); view.gameCanvas.resetWorld(); view.gameCanvas.startGame()
+                this,
+                summary.copy(rewardedLabel = if (canContinue) "Continue (1x)" else null),
+                onRetry = {
+                    ctx.ads.maybeShowInterstitial(true) {
+                        continued = false; host.clearOverlay(); view.gameCanvas.resetWorld(); view.gameCanvas.startGame()
+                    }
                 },
-                onHome = { disposeActiveSession(); showHub() }
+                onNextLevel = {
+                    ctx.ads.maybeShowInterstitial(true) {
+                        continued = false; view.currentLevelId = (view.currentLevelId + 1).coerceAtMost(5)
+                        host.clearOverlay(); view.gameCanvas.resetWorld(); view.gameCanvas.startGame()
+                    }
+                },
+                onHome = { ctx.ads.maybeShowInterstitial(true) { disposeActiveSession(); showHub() } },
+                onRewarded = if (canContinue) {
+                    {
+                        ctx.ads.showRewarded(
+                            placement = "flappy_continue",
+                            onReward = {
+                                continued = true
+                                host.clearOverlay()
+                                view.gameCanvas.apply {
+                                    birdY = (1920f - groundHeight) * 0.45f
+                                    birdVelocity = 0f
+                                    pipes.removeAll { it.x < birdX + 360f }
+                                    state = FlappySkyView.GameState.PLAYING
+                                    scoreReported = false
+                                    startLoop()
+                                }
+                            }
+                        )
+                    }
+                } else null
             )
         )
     }
@@ -39,7 +69,7 @@ internal fun GamesActivity.wrapFlappyShowcase(g: GameDef, ctx: GameContext): Vie
                 HowToStep("⭐", "Higher scores earn up to 3 stars")
             ),
             onSelectLevel = { view.currentLevelId = it },
-            onStart = { host.clearOverlay(); view.gameCanvas.startGame() }
+            onStart = { continued = false; host.clearOverlay(); view.gameCanvas.startGame() }
         )
     )
     return host
@@ -49,12 +79,34 @@ internal fun GamesActivity.wrapFallingShowcase(g: GameDef, ctx: GameContext): Vi
     val view = FallingBlocksView(this, g.id, ctx.isSoundOn, ctx.onScore, ctx)
     view.pauseGame()
     val host = GameHostFrame(this, view, LegacyGameSessionAdapter(view))
+    var continued = false
     view.onEndCallback = { summary ->
+        val canContinue = !continued && ctx.ads.isRewardedReady()
         host.showOverlay(
             GameOverlays.createEndCard(
-                this, summary,
-                onRetry = { host.clearOverlay(); view.restartGame() },
-                onHome = { disposeActiveSession(); showHub() }
+                this,
+                summary.copy(rewardedLabel = if (canContinue) "Continue (1x)" else null),
+                onRetry = {
+                    ctx.ads.maybeShowInterstitial(true) { continued = false; host.clearOverlay(); view.restartGame() }
+                },
+                onHome = { ctx.ads.maybeShowInterstitial(true) { disposeActiveSession(); showHub() } },
+                onRewarded = if (canContinue) {
+                    {
+                        ctx.ads.showRewarded(
+                            placement = "blocks_continue",
+                            onReward = {
+                                continued = true
+                                host.clearOverlay()
+                                for (r in 0 until 5) view.board[r].fill(0)
+                                view.gameOver = false
+                                view.spawnPiece()
+                                view.updateHud()
+                                view.boardView.invalidate()
+                                view.resumeGame()
+                            }
+                        )
+                    }
+                } else null
             )
         )
     }
@@ -66,7 +118,7 @@ internal fun GamesActivity.wrapFallingShowcase(g: GameDef, ctx: GameContext): Vi
                 HowToStep("↻", "Rotate to fit rows tightly"),
                 HowToStep("⤓", "Hard drop for bonus points")
             ),
-            onStart = { host.clearOverlay(); view.restartGame() }
+            onStart = { continued = false; host.clearOverlay(); view.restartGame() }
         )
     )
     return host
@@ -76,11 +128,23 @@ internal fun GamesActivity.wrap2048Showcase(g: GameDef, ctx: GameContext): View 
     val view = Merge2048View(this, g.id, ctx.onScore, ctx)
     val host = GameHostFrame(this, view, view)
     view.onEndCallback = { summary ->
+        val canUndo = ctx.ads.isRewardedReady()
         host.showOverlay(
             GameOverlays.createEndCard(
-                this, summary,
-                onRetry = { host.clearOverlay(); view.restart() },
-                onHome = { disposeActiveSession(); showHub() }
+                this,
+                summary.copy(rewardedLabel = if (canUndo) "Free Undo" else null),
+                onRetry = {
+                    ctx.ads.maybeShowInterstitial(true) { host.clearOverlay(); view.restart() }
+                },
+                onHome = { ctx.ads.maybeShowInterstitial(true) { disposeActiveSession(); showHub() } },
+                onRewarded = if (canUndo) {
+                    {
+                        ctx.ads.showRewarded(
+                            placement = "2048_undo",
+                            onReward = { host.clearOverlay(); view.undoMove(); view.resume() }
+                        )
+                    }
+                } else null
             )
         )
     }

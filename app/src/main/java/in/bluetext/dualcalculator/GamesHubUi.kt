@@ -32,11 +32,20 @@ internal fun GamesActivity.showHub() {
             (searchQuery.isBlank() || g.title.contains(searchQuery, ignoreCase = true))
     }
 
-    val rootFrame = FrameLayout(this).apply {
+    val outerCol = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
         setBackgroundColor(GamesHubColors.BG)
         layoutParams = FrameLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.MATCH_PARENT
+        )
+    }
+    val rootFrame = FrameLayout(this).apply {
+        setBackgroundColor(GamesHubColors.BG)
+        layoutParams = LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            0,
+            1f
         )
     }
     val mainCol = LinearLayout(this).apply {
@@ -68,7 +77,9 @@ internal fun GamesActivity.showHub() {
     mainCol.addView(bodyScroll)
     rootFrame.addView(mainCol)
     rootFrame.addView(buildBottomNavPill(::dp))
-    content.addView(rootFrame)
+    outerCol.addView(rootFrame)
+    outerCol.addView(buildReservedHubBanner(::dp))
+    content.addView(outerCol)
 }
 
 private fun GamesActivity.buildHubStatusBar(count: Int, dp: (Int) -> Int): LinearLayout {
