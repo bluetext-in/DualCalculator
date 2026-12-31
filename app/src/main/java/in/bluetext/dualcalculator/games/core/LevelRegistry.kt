@@ -71,6 +71,8 @@ object LevelRegistry {
                 params = mapOf("size" to size.toFloat(), "seed" to i.toFloat())
             )
         })
+        register("pong", listOf("Pip", "Echo", "Flux", "Nova", "Dash", "Volt", "Luna", "Orbit", "Jet", "Zenith")
+            .mapIndexed { i, name -> LevelDef(i + 1, name, target = 7, star1 = 1, star2 = 3, star3 = 5) })
         register("tower", listOf(
             LevelDef(1, "Skyscraper", GameDifficulty.EASY, 15, 5, 10, 15, mapOf("speed" to 0.44f)),
             LevelDef(2, "Cloud Line", GameDifficulty.EASY, 25, 10, 18, 25, mapOf("speed" to 0.52f)),

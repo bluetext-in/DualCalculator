@@ -7,10 +7,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -28,7 +24,6 @@ import kotlin.random.Random
 internal object PongViewConsts {
 
     const val WIN_SCORE = 7
-    const val FRAME_DELAY_MS = 16L
     const val BG_COLOR = "#090E1A"
     const val NEON_CYAN = "#00F5FF"
     const val NEON_PINK = "#FF2E97"

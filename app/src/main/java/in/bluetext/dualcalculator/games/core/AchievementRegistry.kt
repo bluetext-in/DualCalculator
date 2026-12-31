@@ -50,6 +50,9 @@ object AchievementRegistry {
         AchievementDef("ballrun_300", "Ball Run", "Speed Runner", "Score 300+ in Ball Run", 300, 25, "best_ballrun"),
         AchievementDef("ballrun_nearmiss", "Ball Run", "Close Call", "Trigger 5 near misses", 5, 25, "event_ballrun_nearmiss"),
         AchievementDef("ballrun_play5", "Ball Run", "Track Regular", "Play Ball Run 5 times", 5, 15, "played_ballrun"),
+        AchievementDef("pong_zenith", "Pong", "Summit", "Beat Zenith", 1, 40, "event_pong_zenith"),
+        AchievementDef("pong_rally", "Pong", "Keep It Going", "Reach a rally of 20", 1, 20, "event_pong_rally"),
+        AchievementDef("pong_hard", "Pong", "Hard Hitter", "Win on Hard", 1, 30, "event_pong_hard"),
         // Tower Stacker (4)
         AchievementDef("tower_50", "Tower Stacker", "First Floors", "Score 50+ in Tower Stacker", 50, 15, "best_tower"),
         AchievementDef("tower_150", "Tower Stacker", "High Rise", "Score 150+ in Tower Stacker", 150, 25, "best_tower"),

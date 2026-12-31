@@ -13,6 +13,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameCoreTest {
+    @Test
+    fun pongLadderAwardsStarsOnlyForWinningMargins() {
+        val ladder = LevelRegistry.getLevels("pong")
+        assertEquals((1..10).toList(), ladder.map { it.id })
+        assertEquals("Zenith", ladder.last().name)
+        ladder.forEach { rival ->
+            assertEquals(listOf(0, 0, 1, 1, 2, 2, 3, 3, 3), (-1..7).map { rival.starsForScore(it) })
+        }
+    }
 
     @Test
     fun gameLoopClampsDeltaTo33ms() {

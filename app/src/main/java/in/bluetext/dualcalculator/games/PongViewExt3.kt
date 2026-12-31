@@ -7,10 +7,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
+import `in`.bluetext.dualcalculator.games.core.GameViewport
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -28,17 +25,23 @@ import `in`.bluetext.dualcalculator.games.PongView.*
 
 internal fun PongView.pongcanvasview_onSizeChangedImpl(view: PongCanvasView, w: Int, h: Int, oldw: Int, oldh: Int) = with(view) {
     if (w <= 0 || h <= 0) return@with
+    viewport = GameViewport(w.toFloat(), h.toFloat()).apply { updateSize(w, h) }
     paddleWidth = max(dp(72).toFloat(), w * 0.24f).coerceAtMost(w * 0.45f)
     paddleHeight = dp(12).toFloat().coerceAtMost(h * 0.05f)
     paddleMargin = dp(22).toFloat().coerceAtMost(h * 0.08f)
     ballRadius = dp(9).toFloat().coerceAtMost(minOf(w, h) * 0.035f)
-    baseSpeed = max(dp(5).toFloat(), h * 0.0115f).coerceAtMost(h * 0.02f)
+    val previousSpeed = baseSpeed
+    baseSpeed = max(dp(300).toFloat(), h * 0.69f).coerceAtMost(h * 1.2f)
     maxSpeed = baseSpeed * 2.25f
 
     if (!initialized) {
         initialized = true
         resetBoard(serveTowardPlayer = true)
     } else {
+        val ratio = baseSpeed / previousSpeed
+        currentSpeed *= ratio
+        ballVx *= ratio
+        ballVy *= ratio
         topPaddleX = topPaddleX.coerceIn(0f, w - paddleWidth)
         bottomPaddleX = bottomPaddleX.coerceIn(0f, w - paddleWidth)
         ballX = ballX.coerceIn(ballRadius, w - ballRadius)
@@ -51,7 +54,8 @@ internal fun PongView.pongcanvasview_onDrawImpl(view: PongCanvasView, canvas: Ca
     val h = height.toFloat()
     if (w <= 0f || h <= 0f) return@with
 
-    canvas.drawRect(0f, 0f, w, h, bgPaint)
+    viewport.beginFrame(canvas, bgPaint.color, bgPaint.color)
+    canvas.translate(juice.shakeX, juice.shakeY)
     canvas.drawRect(1f, 1f, w - 1f, h - 1f, borderPaint)
     canvas.drawLine(0f, h / 2f, w, h / 2f, centerLinePaint)
 
@@ -86,4 +90,6 @@ internal fun PongView.pongcanvasview_onDrawImpl(view: PongCanvasView, canvas: Ca
     if (gameOver && winnerText.isNotEmpty()) {
         canvas.drawText(winnerText, w / 2f, h / 2f, overlayTextPaint)
     }
+    juice.draw(canvas, w, h)
+    viewport.endFrame(canvas)
 }

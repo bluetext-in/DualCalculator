@@ -3,8 +3,7 @@
 Running list of items deferred to their target batches. Updated after every batch.
 
 ## Batch 5 (Arcade)
-- 5B: Pong, Bubble Shooter, Alien Wave.
-- Pong: pending shared session, viewport, cards, level progression, achievements, audio/haptics and rewards.
+- 5B: Bubble Shooter, Alien Wave.
 - 5C: Piano Tiles (public-domain melodies only), Whack-A-Mole, Chatty Cat.
 
 ## Batch 6 (Puzzle & Sort)
@@ -22,11 +21,12 @@ Running list of items deferred to their target batches. Updated after every batc
 - Enable & upgrade Brick Breaker, Asteroids Field, Arrow Duel, Snake, Swat, and Memory in `GamesCatalog.kt` (33 total games).
 
 ## Decisions
+- Pong: AI wins unlock the next rival. Margins 1/3/5 earn 1/2/3 stars; local matches do not advance the ladder.
 - BallRunView.kt is 200 lines after extracting swipe handling. Owner will test on a phone after the batches.
 - 5A: reserve short gestures for lane swipes; longer drags steer continuously. Use the metal sample for steel. Keep the existing non-test main banner ID.
 
 ## Pending device checks
-- Pong: opponent selection, difficulty, spin, rally, paddle squash, trail, simultaneous touches and landscape.
+- Pong: check cards, saved unlocks, Hard/Zenith/rally achievements, margin stars, audio, haptics, spin, flashes, two touches and landscape insets.
 - Ball Run: consecutive swipes, drag, spin, shadow, zone sweep, speed pitch and silence on pause.
 - Tower Stacker: material sounds, rotating slices, wind, skyline and widening after three perfect drops.
 

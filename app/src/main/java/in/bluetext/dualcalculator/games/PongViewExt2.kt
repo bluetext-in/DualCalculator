@@ -7,10 +7,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -48,13 +44,13 @@ internal fun PongView.pongcanvasview_resetBall(view: PongCanvasView, serveToward
     ballVy = (currentSpeed * cos(angleRad) * directionY).toFloat()
 }
 
-internal fun PongView.pongcanvasview_stepPhysics(view: PongCanvasView) = with(view) {
+internal fun PongView.pongcanvasview_stepPhysics(view: PongCanvasView, dt: Float) = with(view) {
     if (!initialized || gameOver || width <= 0 || height <= 0) return@with
 
     // Move AI paddle smoothly toward ball
     if (vsAi) {
         val targetX = (ballX - paddleWidth / 2f).coerceIn(0f, width - paddleWidth)
-        val aiMaxStep = baseSpeed * (0.38f + difficulty * 0.25f + rival * 0.05f) *
+        val aiMaxStep = dt * baseSpeed * (0.38f + difficulty * 0.25f + rival * 0.05f) *
             if (ballVy < 0f) 1f else 0.48f
         val delta = targetX - topPaddleX
         topPaddleX += delta.coerceIn(-aiMaxStep, aiMaxStep)
@@ -63,20 +59,21 @@ internal fun PongView.pongcanvasview_stepPhysics(view: PongCanvasView) = with(vi
     trailX[trailHead] = ballX
     trailY[trailHead] = ballY
     trailHead = (trailHead + 1) % trailX.size
-    topSquash *= 0.78f
-    bottomSquash *= 0.78f
-    ballX += ballVx
-    ballY += ballVy
+    val decay = kotlin.math.exp(-15f * dt)
+    topSquash *= decay
+    bottomSquash *= decay
+    ballX += ballVx * dt
+    ballY += ballVy * dt
 
     // Left / right wall bounce
     if (ballX - ballRadius <= 0f) {
         ballX = ballRadius
         ballVx = abs(ballVx)
-        playTone(ToneGenerator.TONE_PROP_BEEP, 25)
+        ctx.audio.playMaterial("glass")
     } else if (ballX + ballRadius >= width) {
         ballX = width - ballRadius
         ballVx = -abs(ballVx)
-        playTone(ToneGenerator.TONE_PROP_BEEP, 25)
+        ctx.audio.playMaterial("glass")
     }
 
     updatePaddleRects()
@@ -90,7 +87,6 @@ internal fun PongView.pongcanvasview_stepPhysics(view: PongCanvasView) = with(vi
     ) {
         ballY = bottomPaddleRect.top - ballRadius
         reflectOffPaddle(bottomPaddleRect, bounceUp = true)
-        playTone(ToneGenerator.TONE_PROP_BEEP2, 35)
     }
 
     // Top paddle collision (AI or P2)
@@ -102,7 +98,6 @@ internal fun PongView.pongcanvasview_stepPhysics(view: PongCanvasView) = with(vi
     ) {
         ballY = topPaddleRect.bottom + ballRadius
         reflectOffPaddle(topPaddleRect, bounceUp = false)
-        playTone(ToneGenerator.TONE_PROP_BEEP, 35)
     }
 
     // Check scoring
@@ -124,9 +119,13 @@ internal fun PongView.pongcanvasview_reflectOffPaddle(view: PongCanvasView, padd
     val hitRatio = ((ballX - paddle.centerX()) / (paddleWidth / 2f)).coerceIn(-1f, 1f)
     val maxAngleRad = 60.0 * (PI / 180.0)
     rally++
+    if (rally == 20) pongEvent("pong_rally")
+    juice.flash(Color.WHITE, 0.14f)
+    ctx.audio.playMaterial("wood")
+    ctx.haptics.light()
     if (bounceUp) bottomSquash = 0.36f else topSquash = 0.36f
     val motion = if (bounceUp) bottomPaddleX - lastBottom else topPaddleX - lastTop
-    val spin = (motion / baseSpeed).coerceIn(-2f, 2f) * 0.16f
+    val spin = (motion / (baseSpeed * frameSeconds)).coerceIn(-2f, 2f) * 0.16f
     val angle = (hitRatio + spin).coerceIn(-1f, 1f) * maxAngleRad
     val dirY = if (bounceUp) -1f else 1f
     ballVx = (currentSpeed * sin(angle)).toFloat()

@@ -32,7 +32,8 @@ object GameOverlays {
         levels: List<LevelDef> = emptyList(), selectedLevelId: Int = 1,
         selectedDifficulty: GameDifficulty = GameDifficulty.NORMAL,
         howToSteps: List<HowToStep> = emptyList(), onSelectLevel: (Int) -> Unit = {},
-        onSelectDifficulty: (GameDifficulty) -> Unit = {}, onStart: () -> Unit
+        onSelectDifficulty: (GameDifficulty) -> Unit = {}, showDifficulty: Boolean = levels.isEmpty(),
+        onStart: () -> Unit
     ): View {
         val root = GameOverlayTheme.backdrop(ctx)
         val card = GameOverlayTheme.cardBox(ctx)
@@ -74,7 +75,8 @@ object GameOverlays {
                 label.text = "LVL ${lv.id} · ${lv.name}"; onSelectLevel(cur)
             })
             card.addView(lvlRow)
-        } else {
+        }
+        if (showDifficulty) {
             var curDiff = selectedDifficulty
             val diffRow = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL

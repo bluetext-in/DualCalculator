@@ -107,7 +107,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.DOTSBOXES -> DotsAndBoxesView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.WHACKMOLE -> WhackAMoleView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.WORDGUESS -> WordGuessView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.PONG -> PongView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.PONG -> PongView(this, ctx).host { disposeActiveSession(); showHub() }
         GameEngine.TOWER -> wrapTowerShowcase(g, ctx)
         GameEngine.FLAPPY -> wrapFlappyShowcase(g, ctx)
         GameEngine.TRIVIA -> TriviaQuizView(this, g.id, ctx.isSoundOn, ctx.onScore)

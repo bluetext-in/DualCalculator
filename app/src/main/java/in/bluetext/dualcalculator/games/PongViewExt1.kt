@@ -7,10 +7,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -35,6 +31,12 @@ internal fun PongView.initView() {
     setBackgroundColor(Color.parseColor(PongViewConsts.BG_COLOR))
     val pad = dp(12)
     setPadding(pad, pad, pad, pad)
+    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(this) { v, insets ->
+        val safe = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or
+            androidx.core.view.WindowInsetsCompat.Type.displayCutout())
+        v.setPadding(pad + safe.left, pad + safe.top, pad + safe.right, pad + safe.bottom)
+        insets
+    }
 
     scoreText = TextView(context).apply {
         text = formatScore()
@@ -48,21 +50,7 @@ internal fun PongView.initView() {
 
     statusText = TextView(context).apply {
         text = "Tap to select opponent and difficulty"
-        setOnClickListener {
-            if (!vsAi) return@setOnClickListener
-            selecting = true
-            android.app.AlertDialog.Builder(context).setOnCancelListener { selecting = false }
-                .setTitle("Opponent")
-                .setItems(rivals) { _, selected ->
-                    android.app.AlertDialog.Builder(context).setOnDismissListener { selecting = false }
-                        .setTitle(rivals[selected])
-                        .setItems(difficulties) { _, mode ->
-                            rival = selected
-                            difficulty = mode
-                            restartGame()
-                        }.show()
-                }.show()
-        }
+        setOnClickListener { showPicker() }
         textSize = 13f
         setTextColor(Color.parseColor(PongViewConsts.MUTED_TEXT))
         gravity = Gravity.CENTER
@@ -90,10 +78,8 @@ internal fun PongView.initView() {
             restartGame()
         }
     }
-    restartButton = createStyledButton("Restart", PongViewConsts.NEON_CYAN).apply {
-        setOnClickListener {
-            restartGame()
-        }
+    restartButton = createStyledButton("Pause", PongViewConsts.NEON_CYAN).apply {
+        setOnClickListener { showPongPause() }
     }
 
     controls.addView(
@@ -111,14 +97,10 @@ internal fun PongView.initView() {
     addView(controls, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 }
 
-internal fun PongView.startLoop() {
-    handler.removeCallbacks(tickRunnable)
-    if (!gameOver) {
-        handler.postDelayed(tickRunnable, PongViewConsts.FRAME_DELAY_MS)
-    }
-}
-
 internal fun PongView.restartGame() {
+    loop.stop()
+    juice.clear()
+    boardView.activePointers.clear()
     playerScore = 0
     opponentScore = 0
     gameOver = false
@@ -126,7 +108,7 @@ internal fun PongView.restartGame() {
     scoreText.text = formatScore()
     statusText.text = if (vsAi) "${rivals[rival]} · ${difficulties[difficulty]} · Tap to change" else "2P: Drag top & bottom paddles"
     boardView.resetBoard(serveTowardPlayer = true)
-    startLoop()
+    loop.start()
 }
 
 internal fun PongView.formatScore(): String {
@@ -134,21 +116,16 @@ internal fun PongView.formatScore(): String {
     return "$topLabel $opponentScore  :  $playerScore P1"
 }
 
-internal fun PongView.playTone(tone: Int, durationMs: Int) {
-    if (!isSoundOn()) return
-    try {
-        toneGenerator?.startTone(tone, durationMs)
-    } catch (_: Exception) {
-    }
-}
-
 internal fun PongView.handlePointScored(scoredByPlayer: Boolean) {
+    juice.shake(dp(5).toFloat(), 0.18f)
+    juice.flash(if (scoredByPlayer) Color.CYAN else Color.MAGENTA, 0.42f)
+    ctx.haptics.medium()
     if (scoredByPlayer) {
         playerScore++
-        playTone(ToneGenerator.TONE_PROP_ACK, 120)
+        ctx.audio.playMaterial("coin")
     } else {
         opponentScore++
-        playTone(ToneGenerator.TONE_PROP_NACK, 160)
+        ctx.audio.playMaterial("metal")
     }
     scoreText.text = formatScore()
 
@@ -161,8 +138,8 @@ internal fun PongView.handlePointScored(scoredByPlayer: Boolean) {
             else -> "P2 WINS!"
         }
         statusText.text = if (vsAi) "$winnerText · Tap to change opponent" else "$winnerText • Score: ${playerScore * 10}"
-        onScore(gameKey, playerScore * 10)
-        handler.removeCallbacks(tickRunnable)
+        loop.stop()
+        finishPong(playerWon)
     } else {
         boardView.resetBall(serveTowardPlayer = !scoredByPlayer)
     }

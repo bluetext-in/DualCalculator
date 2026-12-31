@@ -8,10 +8,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -26,26 +22,25 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
 
-import `in`.bluetext.dualcalculator.games.core.PausableGame
+import `in`.bluetext.dualcalculator.games.core.*
 
 class PongView(
     context: Context,
-    internal val gameKey: String = "pong",
-    internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context), PausableGame {
-    internal var toneGenerator: ToneGenerator? = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 65)
-    } catch (_: Exception) {
-        null
-    }
-    internal val handler = Handler(Looper.getMainLooper())
+    internal val ctx: GameContext
+) : LinearLayout(context), GameSession {
+    internal val gameKey = ctx.gameId
+    internal val juice = ctx.juice as GameJuice
+    internal val prefs = context.getSharedPreferences(ProgressionService.PREFS_NAME, Context.MODE_PRIVATE)
+    internal lateinit var frame: GameHostFrame
+    internal lateinit var home: () -> Unit
+    internal var unlocked = ctx.levels().indexOfFirst { ctx.progression.getStars(gameKey, it.id) == 0 }
+        .let { if (it < 0) ctx.levels().lastIndex else it }
+    internal var best = ctx.progression.getBestScore(gameKey)
     internal var vsAi = true
-    internal val rivals = arrayOf("Pip", "Echo", "Flux", "Nova", "Dash", "Volt", "Luna", "Orbit", "Jet", "Zenith")
+    internal val rivals = ctx.levels().map { it.name }
     internal val difficulties = arrayOf("Easy", "Normal", "Hard")
     internal var rival = 0
     internal var difficulty = 1
-    internal var selecting = false
     internal var playerScore = 0
     internal var opponentScore = 0
     internal var gameOver = false
@@ -55,30 +50,25 @@ class PongView(
     internal lateinit var modeButton: Button
     internal lateinit var restartButton: Button
     internal lateinit var boardView: PongCanvasView
-    internal val tickRunnable = object : Runnable {
-        override fun run() {
-            if (!selecting) boardView.stepPhysics()
-            if (!gameOver) {
-                handler.postDelayed(this, PongViewConsts.FRAME_DELAY_MS)
-            }
-        }
+    internal val loop = GameLoop { dt ->
+        boardView.frameSeconds = dt
+        pongcanvasview_stepPhysics(boardView, juice.update(dt))
     }
     init { initView() }
-    override fun onAttachedToWindow() {
-        super.onAttachedToWindow()
-        startLoop()
+    fun host(exit: () -> Unit): GameHostFrame {
+        home = exit
+        frame = GameHostFrame(context, this, this)
+        return frame
     }
-    override fun pauseGame() {
-        handler.removeCallbacks(tickRunnable)
-    }
-    override fun resumeGame() {
-        handler.removeCallbacks(tickRunnable)
-        if (!gameOver) handler.post(tickRunnable)
-    }
+    override fun start() = showPicker()
+    override fun pause() = loop.pause()
+    override fun resume() { if (!frame.hasOverlay() && !gameOver) loop.resume() }
+    override fun restart() { frame.clearOverlay(); restartGame() }
+    override fun dispose() = loop.stop()
+    override fun saveState() = savePong()
+    override fun restoreState(state: String) = restorePong(state)
     override fun onDetachedFromWindow() {
-        handler.removeCallbacks(tickRunnable)
-        toneGenerator?.release()
-        toneGenerator = null
+        dispose()
         super.onDetachedFromWindow()
     }
     internal inner class PongCanvasView(context: Context) : View(context) {
@@ -121,6 +111,8 @@ class PongView(
         internal val topPaddleRect = RectF()
         internal val bottomPaddleRect = RectF()
         internal var initialized = false
+        internal var frameSeconds = 1f / 60f
+        internal lateinit var viewport: GameViewport
         internal val trailX = FloatArray(12)
         internal val trailY = FloatArray(12)
         internal var trailHead = 0
@@ -154,7 +146,6 @@ class PongView(
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { super.onSizeChanged(w, h, oldw, oldh); this@PongView.pongcanvasview_onSizeChangedImpl(this, w, h, oldw, oldh) }
         internal fun resetBoard(serveTowardPlayer: Boolean) = this@PongView.pongcanvasview_resetBoard(this, serveTowardPlayer)
         internal fun resetBall(serveTowardPlayer: Boolean) = this@PongView.pongcanvasview_resetBall(this, serveTowardPlayer)
-        internal fun stepPhysics() = this@PongView.pongcanvasview_stepPhysics(this)
         internal fun reflectOffPaddle(paddle: RectF, bounceUp: Boolean) = this@PongView.pongcanvasview_reflectOffPaddle(this, paddle, bounceUp)
         internal fun updatePaddleRects() = this@PongView.pongcanvasview_updatePaddleRects(this)
         override fun onTouchEvent(event: MotionEvent): Boolean {
