@@ -102,25 +102,4 @@ private fun GamesActivity.iconTopBtn(
     setOnClickListener(onClick)
 }
 
-internal fun GamesActivity.showAchievementsDialog() {
-    val played = getGamesPlayed()
-    val xp = getXp()
-    val coins = getCoins()
-    val lvl = getLevel()
-    val items = arrayOf(
-        (if (played >= 1) "✅" else "🔒") + " First Game  ($played/1)",
-        (if (played >= 10) "✅" else "🔒") + " Arcade Regular  ($played/10)",
-        (if (xp >= 100) "✅" else "🔒") + " Level 2 Player  ($xp/100 XP)",
-        (if (coins >= 50) "✅" else "🔒") + " Coin Collector  ($coins/50 🪙)",
-        (if (getBest("gomoku") >= 1) "✅" else "🔒") + " Gomoku Winner",
-        (if (getBest("watersort") >= 10) "✅" else "🔒") + " Water Sort Solver",
-        (if (getBest("pianotiles") >= 15) "✅" else "🔒") + " Rhythm Pro (15+ tiles)"
-    )
-    suppressFocusPause = true
-    AlertDialog.Builder(this)
-        .setTitle("🏆 Achievements  •  LVL $lvl")
-        .setItems(items, null)
-        .setPositiveButton("Close", null)
-        .setOnDismissListener { suppressFocusPause = false }
-        .show()
-}
+internal fun GamesActivity.showAchievementsDialog() = showAchievementsScreen()

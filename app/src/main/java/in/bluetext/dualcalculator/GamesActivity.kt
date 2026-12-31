@@ -11,6 +11,9 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import `in`.bluetext.dualcalculator.games.GameAudioEngine
+import android.widget.Toast
+import `in`.bluetext.dualcalculator.games.core.AchievementRegistry
+import `in`.bluetext.dualcalculator.games.core.DailyService
 import `in`.bluetext.dualcalculator.games.core.GameContext
 import `in`.bluetext.dualcalculator.games.core.GameDifficulty
 import `in`.bluetext.dualcalculator.games.core.GameSaveStore
@@ -107,13 +110,24 @@ class GamesActivity : AppCompatActivity() {
         val def = games.firstOrNull { it.id == key }
         val scoreType = def?.scoreType ?: ScoreType.POINTS
         val prevBest = progressionService.getBestScore(key)
-        progressionService.recordResultWithReward(
+        val reward = progressionService.recordResultWithReward(
             gameId = key,
             score = score,
             scoreType = scoreType,
             won = scoreType == ScoreType.WINS && score > 0
         )
+        DailyService.recordActivity(prefs(), scoreType == ScoreType.WINS && score > 0, reward.stars, score > prevBest)
+        notifyNewAchievements()
         audioEngine.playSfx(if (score > prevBest) "win" else "coin")
+    }
+
+    internal fun notifyNewAchievements() {
+        val newly = AchievementRegistry.checkAndUnlock(prefs())
+        newly.forEach { ach ->
+            Toast.makeText(this, "🏆 Unlocked: ${ach.title} (+${ach.rewardCoins} coins)", Toast.LENGTH_SHORT).show()
+            audioEngine.playSfx("level")
+            activeContext?.haptics?.success()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -137,7 +151,7 @@ class GamesActivity : AppCompatActivity() {
         }
         root.addView(content)
         setContentView(root)
-
+        DailyService.updateLoginStreak(prefs())
         showHub()
         val today = Calendar.getInstance().let { "${it.get(Calendar.YEAR)}-${it.get(Calendar.DAY_OF_YEAR)}" }
         if (!bootShown && prefs().getString("last_intro_day", null) != today) {
