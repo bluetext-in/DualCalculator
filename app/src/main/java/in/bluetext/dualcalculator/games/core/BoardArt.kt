@@ -41,7 +41,12 @@ internal class BoardArt {
             val radius = if (i == board.last) r * (1f + .14f * sin(t * 3.14159f)) else r
             paint.color = if (piece > 0) Color.WHITE else blue
             paint.strokeWidth = r * .18f
-            if (piece > 0) {
+            if (id == "connect4") {
+                val drop = if (i != board.last || t >= 1f) 0f else if (t < .8f) {
+                    (y - 135f) * (1f - t * t / .64f)
+                } else r * .35f * sin((t - .8f) * 15.708f)
+                c.drawCircle(x, y - drop, radius, paint)
+            } else if (piece > 0) {
                 c.drawLine(x-radius, y-radius, x+radius, y+radius, paint)
                 c.drawLine(x-radius, y+radius, x+radius, y-radius, paint)
             } else {

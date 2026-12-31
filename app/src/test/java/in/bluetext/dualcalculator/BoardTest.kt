@@ -5,6 +5,16 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class BoardTest {
+    @Test fun gravityAndForcedBlock() {
+        val rules = LineRules(7, 6, 4, true)
+        var p = rules.initial()
+        for (m in listOf(35,41,36,34,37)) {
+            assertTrue(m in rules.moves(p))
+            p = rules.play(p,m)
+        }
+        assertFalse(31 in rules.moves(p))
+        assertEquals(38, BoardAi.choose(rules,p,3))
+    }
     @Test fun hardCannotLoseThreeByThree() {
         val rules = LineRules(3)
         val visited = mutableSetOf<String>()

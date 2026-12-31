@@ -94,7 +94,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.WATERSORT -> WaterSortView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.BUBBLE -> BubblePopView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.CAT -> ChattyCatView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.CONNECT4 -> ConnectFourView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.CONNECT4 -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.MINESWEEPER -> MinesweeperView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.FALLING -> wrapFallingShowcase(g, ctx)
         GameEngine.WOODBLOCK -> WoodBlockPuzzleView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }

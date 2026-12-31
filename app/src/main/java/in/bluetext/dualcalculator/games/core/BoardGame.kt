@@ -8,6 +8,7 @@ import java.util.concurrent.Future
 
 internal val boardTitles = mapOf(
     "tictac" to "Tic Tac Toe",
+    "connect4" to "Connect Four",
 )
 
 internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
@@ -25,6 +26,7 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
     }
     private fun create(): BoardRules = when (id) {
         "tictac" -> LineRules(3 + variant)
+        "connect4" -> LineRules(7, 6, 4, gravity = true)
         else -> error("Missing board rules: $id")
     }
     var rules = create()
@@ -171,7 +173,8 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
                 val col = ((x - 20) * rules.width / 560).toInt()
                 val row = ((y - 135) * rules.height / 560).toInt()
                 val cell = row * rules.width + col
-                if (cell in legal) play(cell)
+                if (id == "connect4") legal.firstOrNull { it % rules.width == col }?.let(::play)
+                else if (cell in legal) play(cell)
             }
         }
         return true
