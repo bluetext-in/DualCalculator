@@ -3,6 +3,7 @@ package `in`.bluetext.dualcalculator.ui
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import `in`.bluetext.dualcalculator.ui.theme.DualCalcTheme
 
@@ -13,6 +14,8 @@ fun ComposeCalculatorHost(
     initialSessions: List<SessionSnapshot>? = null,
     initialVariables: List<Pair<String, String>>? = null,
     initialActiveIndex: Int = 0,
+    insertValue: String? = null,
+    onInserted: () -> Unit = {},
     onStateChanged: (List<SessionSnapshot>, List<Pair<String, String>>, Int) -> Unit = { _, _, _ -> },
     onAddSession: () -> Unit = {},
     onOpenHistory: () -> Unit = {},
@@ -48,6 +51,13 @@ fun ComposeCalculatorHost(
             variables = variables.map { (k, old) -> if (k == name) k to v else k to old }; isStoreMode = false
         } else sessions.getOrNull(activeIdx)?.let { s -> insertCalcToken(s.input, name)?.let { updateActive(it, evalCalcExpression(it.text, variables)) } }
     }
+    LaunchedEffect(insertValue) {
+        insertValue?.let { value ->
+            selectedTab = 0
+            updateActive(TextFieldValue(value, TextRange(value.length)), evalCalcExpression(value, variables))
+            onInserted()
+        }
+    }
 
     DualCalcTheme {
         if (selectedTab == 1) { ToolsScreen(onToolClick = onToolSelected, onBack = { selectedTab = 0 }); return@DualCalcTheme }
@@ -58,11 +68,17 @@ fun ComposeCalculatorHost(
             onSelectPane = { activeIdx = if (it && sessions.size > 1) 1 else 0 },
             onSelectSession = { if (it in sessions.indices) activeIdx = it },
             onSessionLongClick = { if (it in sessions.indices) { editingIdx = it; renameText = sessions[it].label } },
-            onAddSession = { val n = (sessions.maxOfOrNull { it.id } ?: 0) + 1; sessions.add(CalcSessionState(n, "Calc $n")); activeIdx = sessions.lastIndex; onAddSession() },
+            onAddSession = {
+                val n = (sessions.maxOfOrNull { it.id } ?: 0) + 1
+                sessions.add(CalcSessionState(n, "Calc $n"))
+                activeIdx = sessions.lastIndex
+                notifyChanged()
+                onAddSession()
+            },
             onOpenHistory = onOpenHistory, onOpenMenu = { showVarsDialog = true }, onOpenVault = onOpenVault, onVariableClick = ::handleVariable,
             onToggleStoreMode = { newVarName = ""; newVarValue = sessions.getOrNull(activeIdx)?.result?.takeIf { it != "Error" } ?: ""; showAddVarDialog = true },
             onKeyPress = { key -> sessions.getOrNull(activeIdx)?.let { handleCalcKey(key, it, variables, context, ::updateActive, onOpenVault, onEvaluationCommitted) } },
-            onBottomTabSelected = { selectedTab = it; if (it == 2) onOpenGames() else if (it == 4) onOpenMore() }, adSlot = adSlot
+            onBottomTabSelected = { notifyChanged(); selectedTab = it; if (it == 2) onOpenGames() else if (it == 4) onOpenMore() }, adSlot = adSlot
         )
         val validEditIdx = editingIdx?.takeIf { it in sessions.indices }
         CalcHostDialogs(

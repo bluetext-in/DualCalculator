@@ -60,6 +60,7 @@
     <string name="tool_in_years">Years</string>
     <string name="tool_in_original_price">Original Price</string>
     <string name="tool_in_discount_pct">Discount %</string>
+    <string name="tool_in_tax_pct">Tax %</string>
     <string name="tool_in_amount">Amount</string>
     <string name="tool_in_value">Value</string>
     <string name="tool_in_start_date">Start (YYYY-MM-DD)</string>

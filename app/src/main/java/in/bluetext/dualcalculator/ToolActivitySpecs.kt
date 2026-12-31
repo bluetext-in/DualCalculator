@@ -4,6 +4,8 @@ import `in`.bluetext.dualcalculator.calc.FeedbackMessage
 import `in`.bluetext.dualcalculator.calc.ToolMath
 import `in`.bluetext.dualcalculator.calc.ToolOutput
 import `in`.bluetext.dualcalculator.calc.ToolTemplate
+import `in`.bluetext.dualcalculator.calc.checkout
+import `in`.bluetext.dualcalculator.calc.financialDisplay
 import `in`.bluetext.dualcalculator.ui.ToolKind
 
 internal data class ToolInputSpec(
@@ -31,7 +33,9 @@ internal fun inputSpecsFor(tool: ToolKind): List<ToolInputSpec> = when (tool) {
     ToolKind.EMI -> listOf(ToolInputSpec(R.string.tool_in_loan_principal, "100000"), ToolInputSpec(R.string.tool_in_annual_interest_pct, "9.5"), ToolInputSpec(R.string.tool_in_tenure_months, "12"))
     ToolKind.MORTGAGE -> listOf(ToolInputSpec(R.string.tool_in_property_price, "5000000"), ToolInputSpec(R.string.tool_in_down_payment, "1000000"), ToolInputSpec(R.string.tool_in_annual_rate_pct, "8.5"), ToolInputSpec(R.string.tool_in_tenure_years, "20"))
     ToolKind.INTEREST -> listOf(ToolInputSpec(R.string.tool_in_principal, "50000"), ToolInputSpec(R.string.tool_in_annual_rate_pct, "7.5"), ToolInputSpec(R.string.tool_in_years, "3"))
-    ToolKind.DISCOUNT -> listOf(ToolInputSpec(R.string.tool_in_original_price, "1200"), ToolInputSpec(R.string.tool_in_discount_pct, "15"))
+    ToolKind.DISCOUNT -> listOf(ToolInputSpec(R.string.tool_in_original_price, "1200"),
+        ToolInputSpec(R.string.tool_in_discount_pct, "15"), ToolInputSpec(R.string.tool_in_tax_pct, "0"),
+        ToolInputSpec(R.string.tool_in_tip_pct, "0"))
     ToolKind.CURRENCY -> listOf(ToolInputSpec(R.string.tool_in_amount, "100"))
     ToolKind.UNIT -> listOf(ToolInputSpec(R.string.tool_in_value, "10"))
     ToolKind.DATE_AGE -> listOf(ToolInputSpec(R.string.tool_in_start_date, "2026-01-01", isDate = true), ToolInputSpec(R.string.tool_in_end_date, ToolMath.todayUtc(), isDate = true))
@@ -59,12 +63,12 @@ internal fun computeToolOutput(
     spin2: Int
 ): ToolOutput {
     fun num(idx: Int, fallback: Double = 0.0): Double = values.getOrNull(idx)?.toDoubleOrNull() ?: fallback
-    return when (tool) {
+    val output = when (tool) {
         ToolKind.GST -> ToolMath.gst(num(0), num(1))
         ToolKind.EMI -> ToolMath.emi(num(0), num(1), num(2, 1.0))
         ToolKind.MORTGAGE -> ToolMath.mortgage(num(0), num(1), num(2), num(3, 1.0))
         ToolKind.INTEREST -> ToolMath.interest(num(0), num(1), num(2))
-        ToolKind.DISCOUNT -> ToolMath.discount(num(0), num(1))
+        ToolKind.DISCOUNT -> return checkout(values)
         ToolKind.CURRENCY -> ToolMath.currency(num(0), currencyKeys.getOrElse(spin1) { "USD" }, currencyKeys.getOrElse(spin2) { "INR" })
         ToolKind.UNIT -> ToolMath.unitConvert(num(0), spin1)
         ToolKind.DATE_AGE -> ToolMath.dateDiff(values.getOrElse(0) { "" }, values.getOrElse(1) { "" })
@@ -82,6 +86,10 @@ internal fun computeToolOutput(
         ToolKind.ELECTRICITY -> ToolMath.electricity(num(0), num(1), num(2))
         ToolKind.QUADRATIC -> ToolMath.quadratic(num(0), num(1), num(2))
         ToolKind.ASPECT_RATIO -> ToolMath.aspectRatio(num(0).toInt(), num(1).toInt())
+    }
+    return when (tool) {
+        ToolKind.CURRENCY, ToolKind.TIP, ToolKind.FUEL_COST, ToolKind.ELECTRICITY -> output.financialDisplay()
+        else -> if (templateFor(tool) == ToolTemplate.FINANCE) output.financialDisplay() else output
     }
 }
 

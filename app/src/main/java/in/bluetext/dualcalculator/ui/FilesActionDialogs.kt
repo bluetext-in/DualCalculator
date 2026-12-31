@@ -42,6 +42,7 @@ internal fun FileActionsDialog(
     isFavorite: Boolean,
     onRestore: () -> Unit,
     onOpen: () -> Unit,
+    onOpenWith: () -> Unit,
     onShare: () -> Unit,
     onToggleFavorite: () -> Unit,
     onRename: () -> Unit,
@@ -64,6 +65,9 @@ internal fun FileActionsDialog(
                     TextButton(onClick = onDelete) { Text("Delete Permanently", color = colors.error) }
                 } else {
                     TextButton(onClick = onOpen) { Text(if (file.isDirectory) "Open Folder" else "Open") }
+                    if (!file.isDirectory && playerMode(fileMimeType(file)) != null) {
+                        TextButton(onClick = onOpenWith) { Text("Open with…") }
+                    }
                     if (!file.isDirectory) TextButton(onClick = onShare) { Text("Share") }
                     TextButton(onClick = onToggleFavorite) { Text(if (isFavorite) "Remove Favorite" else "Add Favorite") }
                     TextButton(onClick = onRename) { Text("Rename") }

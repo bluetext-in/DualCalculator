@@ -18,6 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.IOException
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -53,43 +60,92 @@ internal fun CropImageTool() {
 @Composable
 internal fun DrawMarkupTool() {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var bitmap by remember { mutableStateOf<Bitmap?>(null) }
     var strokes by remember { mutableStateOf<List<List<Offset>>>(emptyList()) }
+    var preview by remember { mutableStateOf(IntSize.Zero) }
+    var busy by remember { mutableStateOf(false) }
     var status by rememberSaveable { mutableStateOf("Pick an image and draw on it.") }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) { bitmap = decodeBitmapFromUri(context, uri); strokes = emptyList(); status = "Drag on the image to draw." }
+    fun process(work: suspend () -> String) {
+        busy = true
+        scope.launch {
+            try {
+                status = work()
+            } catch (e: IOException) {
+                status = "Image error: ${e.localizedMessage}"
+            } catch (e: SecurityException) {
+                status = "Cannot access image: ${e.localizedMessage}"
+            } catch (_: OutOfMemoryError) {
+                status = "Image too large for this device"
+            } finally {
+                busy = false
+            }
+        }
     }
-    Button(onClick = { picker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) { Text("Pick Image") }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) process {
+            bitmap = withContext(Dispatchers.IO) { decodeSampledWithExif(context, uri) }
+            strokes = emptyList()
+            if (bitmap != null) "Drag on the image to draw." else "Could not decode image"
+        }
+    }
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/jpeg")) { uri ->
+        val source = bitmap
+        val points = strokes
+        if (uri != null && source != null) process {
+            withContext(Dispatchers.IO) {
+                val out = source.copy(Bitmap.Config.ARGB_8888, true) ?: throw IOException("Cannot create bitmap")
+                try {
+                    val canvas = Canvas(out)
+                    val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color.RED; strokeWidth = 10f; strokeCap = Paint.Cap.ROUND
+                    }
+                    for (stroke in points) for (i in 1 until stroke.size) {
+                        canvas.drawLine(stroke[i - 1].x, stroke[i - 1].y, stroke[i].x, stroke[i].y, paint)
+                    }
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        if (!out.compress(Bitmap.CompressFormat.JPEG, 92, it)) throw IOException("JPEG encoding failed")
+                    } ?: throw IOException("Cannot open destination")
+                } finally {
+                    out.recycle()
+                }
+            }
+            "Saved marked-up image!"
+        }
+    }
+    Button({ picker.launch(arrayOf("image/*")) }, Modifier.fillMaxWidth(), enabled = !busy) { Text("Pick Image") }
+    if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
     Text(status, style = MaterialTheme.typography.bodySmall)
     bitmap?.let { bmp ->
+        val fit = remember(preview, bmp) { MarkupFit(preview.width.coerceAtLeast(1), preview.height.coerceAtLeast(1), bmp.width, bmp.height) }
+        fun map(p: Offset) = Offset(fit.imageX(p.x), fit.imageY(p.y))
+        fun project(p: Offset) = Offset(fit.screenX(p.x), fit.screenY(p.y))
         Box(modifier = Modifier.fillMaxWidth().heightIn(min = 180.dp, max = 340.dp).background(androidx.compose.ui.graphics.Color.Black)) {
             Image(bmp.asImageBitmap(), null, contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
             ComposeCanvas(
-                modifier = Modifier.fillMaxSize().pointerInput(Unit) {
+                modifier = Modifier.fillMaxSize().onSizeChanged { preview = it }.pointerInput(fit, busy) {
+                    if (busy) return@pointerInput
                     detectDragGestures(
-                        onDragStart = { start -> strokes = strokes + listOf(listOf(start)) },
+                        onDragStart = { start -> strokes = strokes + listOf(listOf(map(start))) },
                         onDrag = { change, _ ->
                             change.consume()
                             val last = strokes.lastOrNull() ?: return@detectDragGestures
-                            strokes = strokes.dropLast(1) + listOf(last + change.position)
+                            strokes = strokes.dropLast(1) + listOf(last + map(change.position))
                         }
                     )
                 }
             ) {
-                strokes.forEach { pts ->
-                    for (i in 0 until pts.size - 1) drawLine(androidx.compose.ui.graphics.Color.Red, pts[i], pts[i + 1], strokeWidth = 8f, cap = StrokeCap.Round)
+                clipRect(fit.left, fit.top, size.width - fit.left, size.height - fit.top) {
+                    for (pts in strokes) for (i in 1 until pts.size) {
+                        drawLine(androidx.compose.ui.graphics.Color.Red, project(pts[i - 1]), project(pts[i]),
+                            strokeWidth = 10f * fit.scale, cap = StrokeCap.Round)
+                    }
                 }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton({ strokes = emptyList() }, Modifier.weight(1f)) { Text("Clear") }
-            Button({
-                val out = bmp.copy(Bitmap.Config.ARGB_8888, true)
-                val c = Canvas(out)
-                val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.RED; strokeWidth = 10f; strokeCap = Paint.Cap.ROUND }
-                strokes.forEach { pts -> for (i in 0 until pts.size - 1) c.drawLine(pts[i].x, pts[i].y, pts[i + 1].x, pts[i + 1].y, paint) }
-                saveBitmapToPictures(context, out, "markup"); status = "Saved marked-up image!"
-            }, Modifier.weight(1f)) { Text("Save") }
+            OutlinedButton({ strokes = emptyList() }, Modifier.weight(1f), enabled = !busy) { Text("Clear") }
+            Button({ save.launch("markup.jpg") }, Modifier.weight(1f), enabled = !busy) { Text("Save") }
         }
     }
 }

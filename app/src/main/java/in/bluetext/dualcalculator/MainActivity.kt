@@ -4,6 +4,8 @@ import android.content.Intent
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.material3.AlertDialog
@@ -67,8 +69,19 @@ class MainActivity : AppCompatActivity() {
             val showHistorySheet = rememberSaveable { mutableStateOf(false) }
             val showSettingsSheet = rememberSaveable { mutableStateOf(false) }
             val comingSoonLabel = rememberSaveable { mutableStateOf<String?>(null) }
+            val insert = rememberSaveable { mutableStateOf<String?>(null) }
+            val toolResult = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                // ToolActivity can also persist history before returning (including via Back).
+                state = storage.load()
+                val data = result.data
+                if (result.resultCode == RESULT_OK && data?.getStringExtra(ToolActivity.EXTRA_ACTION) == ToolActivity.ACTION_INSERT) {
+                    insert.value = data.getStringExtra(ToolActivity.EXTRA_INSERT_VALUE)
+                }
+            }
 
             ComposeCalculatorHost(
+                insertValue = insert.value,
+                onInserted = { insert.value = null },
                 initialState = CalculatorUiState(
                     expression = mappedInit.sessions.getOrNull(mappedInit.activeIndex)?.currentInput.orEmpty(),
                     result = mappedInit.sessions.getOrNull(mappedInit.activeIndex)?.result ?: "0",
@@ -84,7 +97,10 @@ class MainActivity : AppCompatActivity() {
                 onOpenHistory = { showHistorySheet.value = true },
                 onOpenTools = { startActivity(Intent(this, MediaToolsActivity::class.java)) },
                 onToolSelected = { toolId ->
-                    launchToolRoute(this, toolId) { comingSoonLabel.value = it }
+                    launchToolRoute(this, toolId, { intent ->
+                        flushSaveNow()
+                        toolResult.launch(intent.putExtra(ToolActivity.EXTRA_TARGET_SESSION_ID, state.primarySessionId))
+                    }) { comingSoonLabel.value = it }
                 },
                 onOpenGames = { startActivity(Intent(this, GamesActivity::class.java)) },
                 onOpenMore = { showSettingsSheet.value = true },

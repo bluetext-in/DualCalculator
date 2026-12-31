@@ -33,6 +33,7 @@ private val MediaStringListSaver = Saver<List<String>, ArrayList<String>>(
 @Composable
 internal fun MediaToolsScreen(
     mode: MediaToolsActivity.Mode,
+    initialUri: String? = null,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -41,7 +42,7 @@ internal fun MediaToolsScreen(
     val colors = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
 
-    var selectedUriStrings by rememberSaveable(stateSaver = MediaStringListSaver) { mutableStateOf(emptyList()) }
+    var selectedUriStrings by rememberSaveable(stateSaver = MediaStringListSaver) { mutableStateOf(listOfNotNull(initialUri)) }
     var moving by remember { mutableStateOf(false) }
 
     val multiPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->

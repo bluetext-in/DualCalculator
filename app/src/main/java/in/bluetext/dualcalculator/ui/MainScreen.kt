@@ -22,6 +22,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 
@@ -80,6 +85,10 @@ fun MainCalculatorScreen(
             .focusRequester(calcFocusRequester)
             .focusable()
             .onPreviewKeyEvent { event ->
+                if (event.isCtrlPressed && event.key == Key.N) {
+                    if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) onAddSession()
+                    return@onPreviewKeyEvent true
+                }
                 val mapped = mapHardwareCalcKey(event) ?: return@onPreviewKeyEvent false
                 onKeyPress(mapped)
                 true

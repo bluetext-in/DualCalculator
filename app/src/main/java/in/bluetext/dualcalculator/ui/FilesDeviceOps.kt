@@ -8,6 +8,11 @@ import android.os.StatFs
 import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.core.content.FileProvider
+import androidx.compose.runtime.*
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import `in`.bluetext.dualcalculator.MediaToolsActivity
 import java.io.File
 import java.util.Locale
 
@@ -39,13 +44,38 @@ internal fun fileMimeType(file: File): String {
 internal fun fileSubtitle(file: File): String =
     if (file.isDirectory) "${file.list()?.size ?: 0} item(s)" else formatFileSize(file.length())
 
-internal fun openDeviceFile(context: Context, file: File): Boolean = try {
-    val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-    val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, fileMimeType(file))
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+@Composable
+internal fun rememberFilesAccess(): Boolean {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    fun allowed() = android.os.Build.VERSION.SDK_INT < 30 || Environment.isExternalStorageManager()
+    var access by remember { mutableStateOf(allowed()) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) access = allowed() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
     }
-    context.startActivity(Intent.createChooser(intent, "Open ${file.name}"))
+    return access
+}
+
+internal fun playerMode(mime: String) = when {
+    mime.startsWith("audio/") -> MediaToolsActivity.Mode.MUSIC
+    mime.startsWith("video/") -> MediaToolsActivity.Mode.VIDEO
+    else -> null
+}
+
+internal fun openDeviceFile(context: Context, file: File, external: Boolean = false): Boolean = try {
+    val uri: Uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val mime = fileMimeType(file)
+    val mode = if (external) null else playerMode(mime)
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, mime)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        if (mode != null) {
+            setClass(context, MediaToolsActivity::class.java)
+            putExtra(MediaToolsActivity.EXTRA_MODE, mode.name)
+        }
+    }
+    context.startActivity(if (mode != null) intent else Intent.createChooser(intent, "Open ${file.name}"))
     true
 } catch (_: Exception) {
     Toast.makeText(context, "No app found to open this file", Toast.LENGTH_SHORT).show()

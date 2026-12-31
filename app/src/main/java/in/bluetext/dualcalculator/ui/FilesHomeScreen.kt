@@ -31,7 +31,7 @@ fun FilesHomeScreen(
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("dual_calculator_files", Context.MODE_PRIVATE) }
-    val hasAccess = Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+    val hasAccess = rememberFilesAccess()
     val rootDir = remember { Environment.getExternalStorageDirectory() }
     val recycleDir = remember { File(context.filesDir, "recycle_bin").apply { mkdirs() } }
     val scope = rememberCoroutineScope()
@@ -146,7 +146,7 @@ fun FilesHomeScreen(
                     FilesListContent(
                         entries, hasAccess, query, gridMode, favorites, selectionMode, selectedPaths,
                         onItemOpen = { f -> if (selectionMode) toggleSelect(f) else openEntry(f) },
-                        onItemLongClick = { f -> if (!selectionMode) { selectionMode = true; selectedPaths = setOf(f.absolutePath) } else toggleSelect(f) }
+                        onItemLongClick = { f -> if (selectionMode) toggleSelect(f) else actionFile = f }
                     )
                 }
             }
@@ -168,6 +168,7 @@ fun FilesHomeScreen(
     actionFile?.let { f -> FileActionsDialog(f, inRecycle, f.absolutePath in favorites,
         onRestore = { actionFile = null; val ok = restoreFileFromRecycleBin(prefs, rootDir, f); if (ok) recycleVersion++; Toast.makeText(context, if (ok) "Restored" else "Could not restore item", Toast.LENGTH_SHORT).show() },
         onOpen = { actionFile = null; openEntry(f) }, onShare = { actionFile = null; shareDeviceFile(context, f) },
+        onOpenWith = { actionFile = null; openDeviceFile(context, f, external = true) },
         onToggleFavorite = { actionFile = null; toggleFav(f) }, onRename = { renameText = f.name; renameFile = f; actionFile = null },
         onDetails = { detailsFile = f; actionFile = null }, onDelete = { deleteFile = f; actionFile = null }, onDismiss = { actionFile = null }) }
     renameFile?.let { f -> RenameFileDialog(renameText, { renameText = it }, onSave = {

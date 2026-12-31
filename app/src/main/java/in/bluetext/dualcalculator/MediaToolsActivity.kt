@@ -28,6 +28,7 @@ class MediaToolsActivity : ComponentActivity() {
             DualCalcTheme {
                 MediaToolsScreen(
                     mode = mode,
+                    initialUri = intent.dataString,
                     onBack = { finish() }
                 )
             }

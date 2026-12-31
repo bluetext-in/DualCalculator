@@ -124,22 +124,29 @@ internal fun ImageStudioTool() {
                 else OutlinedButton({ selectedFilter = f }, Modifier.weight(1f)) { Text(f.label, maxLines = 1) }
             }
         }
-        OutlinedButton(
-            onClick = {
-                busy = true; status = "Rotating…"
-                scope.launch {
+        fun transform(name: String, matrix: Matrix) {
+            busy = true
+            status = "Transforming…"
+            scope.launch {
+                try {
                     val result = withContext(Dispatchers.IO) {
-                        try { Result.success(Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(90f) }, true)) }
-                        catch (_: OutOfMemoryError) { Result.failure(IllegalStateException("Image too large for this device")) }
-                        catch (e: Exception) { Result.failure(e) }
+                        Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, matrix, true)
                     }
+                    bitmap = result
+                    syncDimensions(result)
+                    status = "$name · ${result.width}×${result.height}"
+                } catch (_: OutOfMemoryError) {
+                    status = "Image too large for this device"
+                } finally {
                     busy = false
-                    result.onSuccess { rotated -> bitmap = rotated; syncDimensions(rotated); status = "Rotated to ${rotated.width}×${rotated.height}" }
-                        .onFailure { err -> status = err.message ?: "Rotate failed"; Toast.makeText(context, status, Toast.LENGTH_SHORT).show() }
                 }
-            },
-            enabled = !busy, modifier = Modifier.fillMaxWidth()
-        ) { Text("Rotate 90°") }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            OutlinedButton({ transform("Rotated", Matrix().apply { setRotate(90f) }) }, Modifier.weight(1f), enabled = !busy) { Text("Rotate 90°") }
+            OutlinedButton({ transform("Mirrored", Matrix().apply { setScale(-1f, 1f) }) }, Modifier.weight(1f), enabled = !busy) { Text("Flip X") }
+            OutlinedButton({ transform("Flipped", Matrix().apply { setScale(1f, -1f) }) }, Modifier.weight(1f), enabled = !busy) { Text("Flip Y") }
+        }
         Button(
             onClick = {
                 busy = true; status = "Saving ${out.width}×${out.height} $format…"

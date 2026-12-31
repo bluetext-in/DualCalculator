@@ -10,6 +10,7 @@ import `in`.bluetext.dualcalculator.ui.ToolKind
 internal fun launchToolRoute(
     activity: Activity,
     toolId: String,
+    launchCalculator: (Intent) -> Unit,
     onComingSoon: (String) -> Unit
 ) {
     when (ToolRoutes.targetFor(toolId)) {
@@ -54,7 +55,7 @@ internal fun launchToolRoute(
                 "currency" -> ToolKind.CURRENCY
                 else -> ToolKind.DATE_AGE
             }
-            activity.startActivity(Intent(activity, ToolActivity::class.java).apply {
+            launchCalculator(Intent(activity, ToolActivity::class.java).apply {
                 putExtra(ToolActivity.EXTRA_TOOL_NAME, kind.name)
             })
         }
