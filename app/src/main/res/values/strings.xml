@@ -4,6 +4,9 @@
     <!-- Production AdMob IDs -->
     <string name="admob_app_id" translatable="false">ca-app-pub-2549187779179978~1895876765</string>
     <string name="admob_banner_unit_id" translatable="false">ca-app-pub-2549187779179978/1352630485</string>
+    <!-- Replace with real AdMob unit IDs before production rollout -->
+    <string name="admob_interstitial_unit_id" translatable="false">ca-app-pub-3940256099942544/1033173712</string>
+    <string name="admob_rewarded_unit_id" translatable="false">ca-app-pub-3940256099942544/5224354917</string>
 
     <string name="dual_view">Dual</string>
     <string name="single_view">Single</string>
