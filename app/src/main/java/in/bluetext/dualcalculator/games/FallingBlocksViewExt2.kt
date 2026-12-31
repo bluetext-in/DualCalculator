@@ -77,11 +77,11 @@ internal fun FallingBlocksView.lockAndAdvance(piece: ActivePiece) {
             juice.shake(20f, 0.35f)
             juice.hitStop(60L)
             juice.flash(Color.WHITE, 0.45f)
-            juice.popup("QUAD! +${base * level}", boardView.width * 0.5f, boardView.height * 0.4f, 0xFFFDE047.toInt())
+            juice.popup("QUAD! +${base * level}", 540f, 580f, 0xFFFDE047.toInt())
             gameContext?.audio?.playSfx("win") ?: playTone(ToneGenerator.TONE_PROP_ACK, 120)
             gameContext?.haptics?.heavy()
         } else {
-            juice.popup("+$cleared LINE${if (cleared > 1) "S" else ""}", boardView.width * 0.5f, boardView.height * 0.45f, 0xFF7DF5E1.toInt())
+            juice.popup("+$cleared LINE${if (cleared > 1) "S" else ""}", 540f, 640f, 0xFF7DF5E1.toInt())
             gameContext?.audio?.playSfx("coin", cleared) ?: playTone(ToneGenerator.TONE_PROP_ACK, 120)
             gameContext?.haptics?.medium()
         }

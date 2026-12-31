@@ -21,15 +21,17 @@ import `in`.bluetext.dualcalculator.games.FallingBlocksView.*
 internal fun FallingBlocksView.boardcanvasview_onDrawImpl(view: BoardCanvasView, canvas: Canvas) = with(view) {
     canvas.drawColor(FallingBlocksViewConsts.BG_COLOR)
 
-    val sideWidth = (width * 0.24f).coerceAtLeast(dp(64).toFloat())
-    val availableW = (width - sideWidth - dp(10)).coerceAtLeast(100f)
-    val availableH = (height - dp(8)).toFloat().coerceAtLeast(200f)
+    val lw = 1080f
+    val lh = 1440f
+    val sideWidth = (lw * 0.24f).coerceAtLeast(180f)
+    val availableW = (lw - sideWidth - 28f).coerceAtLeast(100f)
+    val availableH = (lh - 24f).coerceAtLeast(200f)
 
     val cellSize = minOf(availableW / FallingBlocksViewConsts.COLS, availableH / FallingBlocksViewConsts.ROWS)
     val boardW = cellSize * FallingBlocksViewConsts.COLS
     val boardH = cellSize * FallingBlocksViewConsts.ROWS
     val left = ((availableW - boardW) / 2f).coerceAtLeast(dp(2).toFloat())
-    val top = (height - boardH) / 2f
+    val top = (1440f - boardH) / 2f
 
     // Board background & border
     fillPaint.color = FallingBlocksViewConsts.PANEL_COLOR
@@ -102,7 +104,7 @@ internal fun FallingBlocksView.boardcanvasview_onDrawImpl(view: BoardCanvasView,
 
     // Next piece indicator panel
     val panelLeft = left + boardW + dp(10)
-    val panelW = (width - panelLeft - dp(2)).coerceAtLeast(dp(56).toFloat())
+    val panelW = (1080f - panelLeft - 8f).coerceAtLeast(150f)
     val panelH = dp(112).toFloat()
     val panelTop = top
 

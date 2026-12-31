@@ -8,6 +8,8 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.view.MotionEvent
 import android.view.View
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import `in`.bluetext.dualcalculator.games.core.EndSummary
 import `in`.bluetext.dualcalculator.games.core.GameContext
 import `in`.bluetext.dualcalculator.games.core.GameJuice
@@ -61,7 +63,13 @@ class Merge2048View(
     private var goalTile = 2048
     private var dx0 = 0f; private var dy0 = 0f; private var paused = false
     internal var onEndCallback: ((EndSummary) -> Unit)? = null
-    init { resetBoard() }
+    init {
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            viewport.updateInsets(bars.left, bars.top, bars.right, bars.bottom); insets
+        }
+        resetBoard()
+    }
 
     private fun anyMergeAnim(): Boolean {
         for (r in 0..3) for (c in 0..3) if (popScale[r][c] > 1f) return true
@@ -179,13 +187,9 @@ class Merge2048View(
         juice.draw(canvas, 1080f, 1920f); viewport.endFrame(canvas)
     }
     private fun tileColor(v: Int): Int = when (v) { 0 -> 0xFF334155.toInt(); 2 -> 0xFFEEE4DA.toInt(); 4 -> 0xFFEDE0C8.toInt(); 8 -> 0xFFF2B179.toInt(); 16 -> 0xFFF59563.toInt(); 32 -> 0xFFF67C5F.toInt(); 64 -> 0xFFF65E3B.toInt(); 128 -> 0xFFEDCF72.toInt(); 256 -> 0xFFEDCC61.toInt(); 512 -> 0xFFEDC850.toInt(); 1024 -> 0xFF0F766E.toInt(); else -> 0xFF6750A4.toInt() }
-    override fun start() { paused = false; loop.start() }
-    override fun pause() { paused = true; loop.pause() }
-    override fun resume() { paused = false; loop.resume() }
-    override fun restart() { resetBoard(); resume() }
-    override fun dispose() { loop.stop() }
-    override fun pauseGame() = pause()
-    override fun resumeGame() = resume()
+    override fun start() { paused = false; loop.start() }; override fun pause() { paused = true; loop.pause() }
+    override fun resume() { paused = false; loop.resume() }; override fun restart() { resetBoard(); resume() }
+    override fun dispose() { loop.stop() }; override fun pauseGame() = pause(); override fun resumeGame() = resume()
     override fun saveState(): String = JSONObject().put("score", score).put("goal", goalTile).put("board", JSONArray().apply { for (r in 0..3) for (c in 0..3) put(board[r][c]) }).toString()
     override fun restoreState(state: String) {
         val obj = JSONObject(state); score = obj.optInt("score", 0); goalTile = obj.optInt("goal", 2048)

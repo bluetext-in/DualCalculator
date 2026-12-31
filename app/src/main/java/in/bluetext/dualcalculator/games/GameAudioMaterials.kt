@@ -15,6 +15,8 @@ internal data class MusicTheme(
  */
 internal object GameAudioMaterials {
 
+    const val SFX_CACHE_VERSION = 2
+
     val PRELOAD_KEYS = listOf(
         "click", "coin", "jump", "pop", "hit", "level", "win", "over",
         "wood", "stone", "glass", "water", "card", "chip", "metal",

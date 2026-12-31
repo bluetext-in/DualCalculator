@@ -60,6 +60,13 @@ class GameAudioEngine(
         soundPool = pool
         Thread {
             val dir = File(ctx.cacheDir, "dc_sfx")
+            val verFile = File(dir, "version.txt")
+            val cachedVer = runCatching { verFile.readText().trim().toInt() }.getOrDefault(0)
+            if (cachedVer != GameAudioMaterials.SFX_CACHE_VERSION) {
+                runCatching { dir.listFiles()?.forEach { it.delete() } }
+                dir.mkdirs()
+                runCatching { verFile.writeText(GameAudioMaterials.SFX_CACHE_VERSION.toString()) }
+            }
             for (key in GameAudioMaterials.PRELOAD_KEYS) {
                 runCatching {
                     val f = File(dir, "$key.wav")
@@ -156,19 +163,8 @@ class GameAudioEngine(
         } finally { stopTrackOnly(); musicRunning = false }
     }
 
-    fun stopMusic() {
-        musicTargetGain = 0f
-        musicRunning = false
-        abandonFocus()
-        stopTrackOnly()
-    }
-
-    fun release() {
-        stopMusic()
-        runCatching { soundPool?.release() }
-        soundPool = null
-        soundIds.clear()
-    }
+    fun stopMusic() { musicTargetGain = 0f; musicRunning = false; abandonFocus(); stopTrackOnly() }
+    fun release() { stopMusic(); runCatching { soundPool?.release() }; soundPool = null; soundIds.clear() }
 
     @Suppress("DEPRECATION")
     private fun requestFocus() {

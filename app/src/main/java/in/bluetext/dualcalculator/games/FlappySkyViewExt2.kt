@@ -34,15 +34,18 @@ internal fun FlappySkyView.flappycanvasview_triggerGameOver(view: FlappyCanvasVi
     gameContext?.haptics?.heavy()
     if (!scoreReported) {
         scoreReported = true
-        onScore(gameKey, score)
-        val stars = when { score >= 25 -> 3; score >= 12 -> 2; score >= 5 -> 1; else -> 0 }
+        val lvl = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)
+        val stars = lvl?.starsForScore(score) ?: when { score >= 25 -> 3; score >= 12 -> 2; score >= 5 -> 1; else -> 0 }
+        val prog = gameContext?.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService
+        val reward = prog?.recordResultWithReward(gameKey, score, `in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, currentLevelId, stars, stars > 0, stars > 0)
+            ?: run { onScore(gameKey, score); `in`.bluetext.dualcalculator.games.core.RewardCalculator.calculate(`in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, score, stars, stars > 0, stars > 0, isNewBest) }
         onEndCallback?.invoke(
             `in`.bluetext.dualcalculator.games.core.EndSummary(
                 title = "GAME OVER", scoreLabel = "Score", score = score,
                 bestScore = bestScore, isNewBest = isNewBest && score > 0,
-                stars = stars, coinsEarned = (stars * 8 + score).coerceAtLeast(3),
-                xpEarned = (stars * 18 + score * 2).coerceAtLeast(8),
-                hasNextLevel = stars >= 1 && currentLevelId < 5
+                stars = reward.stars, coinsEarned = reward.coins,
+                xpEarned = reward.xp,
+                hasNextLevel = reward.stars >= 1 && currentLevelId < 5
             )
         )
     }

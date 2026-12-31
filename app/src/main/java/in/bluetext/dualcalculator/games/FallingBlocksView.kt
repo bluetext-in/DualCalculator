@@ -21,7 +21,10 @@ import kotlin.random.Random
 import `in`.bluetext.dualcalculator.games.core.EndSummary
 import `in`.bluetext.dualcalculator.games.core.GameContext
 import `in`.bluetext.dualcalculator.games.core.GameJuice
+import `in`.bluetext.dualcalculator.games.core.GameViewport
 import `in`.bluetext.dualcalculator.games.core.PausableGame
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 
 class FallingBlocksView(
     context: Context,
@@ -118,14 +121,24 @@ class FallingBlocksView(
             textAlign = Paint.Align.CENTER
         }
         internal val rect = RectF()
+        internal val viewport = GameViewport(1080f, 1440f)
+        init {
+            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                viewport.updateInsets(bars.left, bars.top, bars.right, bars.bottom); insets
+            }
+        }
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { super.onSizeChanged(w, h, oldw, oldh); viewport.updateSize(w, h) }
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             juice.update(0.016f)
+            viewport.beginFrame(canvas, FallingBlocksViewConsts.BG_COLOR, 0xFF11192B.toInt())
             canvas.save()
             canvas.translate(juice.shakeX, juice.shakeY)
             this@FallingBlocksView.boardcanvasview_onDrawImpl(this, canvas)
-            juice.draw(canvas, width.toFloat(), height.toFloat())
+            juice.draw(canvas, 1080f, 1440f)
             canvas.restore()
+            viewport.endFrame(canvas)
             if (juice.shakeX != 0f || juice.shakeY != 0f || juice.flashAlpha > 0f) postInvalidateOnAnimation()
         }
         internal fun drawCell(canvas: Canvas,

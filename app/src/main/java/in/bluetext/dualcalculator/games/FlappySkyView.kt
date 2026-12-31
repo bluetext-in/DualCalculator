@@ -19,7 +19,10 @@ import kotlin.math.min
 import `in`.bluetext.dualcalculator.games.core.EndSummary
 import `in`.bluetext.dualcalculator.games.core.GameContext
 import `in`.bluetext.dualcalculator.games.core.GameJuice
+import `in`.bluetext.dualcalculator.games.core.GameViewport
 import `in`.bluetext.dualcalculator.games.core.PausableGame
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import kotlin.math.sin
 import kotlin.random.Random
 
@@ -79,6 +82,13 @@ class FlappySkyView(
         gameCanvas.startLoop()
     }
     internal inner class FlappyCanvasView(context: Context) : View(context) {
+        internal val viewport = GameViewport(1080f, 1920f)
+        init {
+            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                viewport.updateInsets(bars.left, bars.top, bars.right, bars.bottom); insets
+            }
+        }
         internal val paints = FlappyPaints()
         internal val skyPaint get() = paints.skyPaint
         internal val groundPaint get() = paints.groundPaint

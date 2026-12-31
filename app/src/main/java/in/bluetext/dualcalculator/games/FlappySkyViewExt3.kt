@@ -21,44 +21,29 @@ import `in`.bluetext.dualcalculator.games.FlappySkyView.*
 
 internal fun FlappySkyView.flappycanvasview_onSizeChangedImpl(view: FlappyCanvasView, w: Int, h: Int, oldw: Int, oldh: Int) = with(view) {
     if (w <= 0 || h <= 0) return@with
-
-    skyPaint.shader = LinearGradient(
-        0f, 0f, 0f, h.toFloat(),
-        Color.parseColor("#38BDF8"),
-        Color.parseColor("#BAE6FD"),
-        Shader.TileMode.CLAMP
-    )
-
-    groundHeight = max(56f, h * 0.11f)
-    birdRadius = (min(w, h) * 0.036f).coerceIn(18f, 34f)
-    birdX = w * 0.28f
-    pipeWidth = (w * 0.16f).coerceIn(76f, 130f)
-    pipeSpacing = max(pipeWidth * 3.3f, w * 0.56f)
-    pipeSpeed = (w * 0.38f).coerceIn(220f, 460f)
-    gravity = (h * 1.45f).coerceIn(1100f, 2200f)
-    flapImpulse = -(h * 0.52f).coerceIn(380f, 760f)
-
-    scorePaint.textSize = (min(w, h) * 0.09f).coerceIn(40f, 84f)
-    titlePaint.textSize = (min(w, h) * 0.068f).coerceIn(30f, 60f)
-    subtitlePaint.textSize = (min(w, h) * 0.036f).coerceIn(18f, 34f)
-    ctaPaint.textSize = (min(w, h) * 0.042f).coerceIn(22f, 40f)
-
-    if (clouds.isEmpty()) {
-        initClouds(w, h)
-    }
-    if (state == GameState.READY) {
-        resetWorld()
-    }
+    viewport.updateSize(w, h)
+    val lw = 1080f
+    val lh = 1920f
+    skyPaint.shader = LinearGradient(0f, 0f, 0f, lh, Color.parseColor("#38BDF8"), Color.parseColor("#BAE6FD"), Shader.TileMode.CLAMP)
+    groundHeight = max(140f, lh * 0.11f)
+    birdRadius = (min(lw, lh) * 0.036f).coerceIn(32f, 48f)
+    birdX = lw * 0.28f
+    pipeWidth = (lw * 0.15f).coerceIn(130f, 175f)
+    pipeSpacing = max(pipeWidth * 3.3f, lw * 0.56f)
+    pipeSpeed = (lw * 0.38f).coerceIn(360f, 520f)
+    gravity = (lh * 1.45f).coerceIn(1800f, 2900f)
+    flapImpulse = -(lh * 0.44f).coerceIn(680f, 960f)
+    scorePaint.textSize = 96f; titlePaint.textSize = 72f; subtitlePaint.textSize = 38f; ctaPaint.textSize = 44f
+    if (clouds.isEmpty()) initClouds(lw.toInt(), lh.toInt())
+    if (state == GameState.READY) resetWorld()
 }
 
 internal fun FlappySkyView.flappycanvasview_onDrawImpl(view: FlappyCanvasView, canvas: Canvas) = with(view) {
-    val w = width.toFloat()
-    val h = height.toFloat()
-    if (w <= 0f || h <= 0f) return@with
-
+    val w = 1080f
+    val h = 1920f
+    if (width <= 0 || height <= 0) return@with
     val playableH = h - groundHeight
-
-    // Sky gradient
+    viewport.beginFrame(canvas, Color.parseColor("#38BDF8"), Color.parseColor("#D6A77A"))
     canvas.save()
     canvas.translate(juice.shakeX, juice.shakeY)
     canvas.drawRect(0f, 0f, w, h, skyPaint)
@@ -92,6 +77,7 @@ internal fun FlappySkyView.flappycanvasview_onDrawImpl(view: FlappyCanvasView, c
 
     juice.draw(canvas, w, h)
     canvas.restore()
+    viewport.endFrame(canvas)
 
     // Overlays (legacy canvas card suppressed when shared overlay host manages them)
     if (onEndCallback == null && state == GameState.READY) {

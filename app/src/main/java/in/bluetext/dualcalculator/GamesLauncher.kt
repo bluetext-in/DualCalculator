@@ -50,24 +50,13 @@ import `in`.bluetext.dualcalculator.games.core.ScoreType
 import `in`.bluetext.dualcalculator.games.core.createPauseResumeOverlay
 
 internal fun GamesActivity.buildGameContext(g: GameDef): GameContext {
-    val progression = object : GameProgressionPort {
-        override fun getBestScore(gameId: String): Int = getBest(gameId)
-        override fun getStars(gameId: String, levelId: Int): Int =
-            prefs().getInt("stars_${gameId}_$levelId", 0)
-        override fun getTotalStars(gameId: String): Int =
-            prefs().getInt("total_stars_$gameId", 0)
-        override fun recordResult(
-            gameId: String, score: Int, scoreType: ScoreType,
-            levelId: Int, starsEarned: Int, won: Boolean
-        ) = recordScore(gameId, score)
-    }
     return GameContext(
         activity = this,
         gameDef = g,
         audio = DefaultGameAudioPort(audioEngine),
         haptics = GameHaptics(this, ::isHapticsOn),
         juice = GameJuice(),
-        progression = progression,
+        progression = progressionService,
         ads = NoOpAdsPort,
         saveStore = saveStore,
         settings = {
@@ -133,6 +122,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
     activeContext = ctx
     pausedForResume = false
     saveStore.restoreSession(g.id, session)
+    activeGameStartMs = System.currentTimeMillis()
     session.start()
 }
 
@@ -167,6 +157,10 @@ internal fun GamesActivity.hideResumeOverlay() {
 internal fun GamesActivity.disposeActiveSession() {
     hideResumeOverlay()
     activeGameId?.let { id ->
+        if (activeGameStartMs > 0L) {
+            progressionService.recordTimePlayed(id, (System.currentTimeMillis() - activeGameStartMs) / 1000L)
+            activeGameStartMs = 0L
+        }
         activeSession?.let { saveStore.saveSession(id, it) }
     }
     activeSession?.dispose()

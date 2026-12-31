@@ -15,6 +15,8 @@ import `in`.bluetext.dualcalculator.games.core.GameContext
 import `in`.bluetext.dualcalculator.games.core.GameDifficulty
 import `in`.bluetext.dualcalculator.games.core.GameSaveStore
 import `in`.bluetext.dualcalculator.games.core.GameSession
+import `in`.bluetext.dualcalculator.games.core.ProgressionService
+import `in`.bluetext.dualcalculator.games.core.ScoreType
 import java.util.Calendar
 
 /**
@@ -40,15 +42,17 @@ class GamesActivity : AppCompatActivity() {
     internal var searchQuery = ""
     internal val games: List<GameDef> by lazy { loadCatalogGames() }
     internal val saveStore by lazy { GameSaveStore(this) }
+    internal val progressionService by lazy { ProgressionService(this) }
+    internal var activeGameStartMs = 0L
 
     internal val audioEngine by lazy { GameAudioEngine(::isSoundOn, ::isMusicOn, this) }
 
     internal fun prefs() = getSharedPreferences("dc_native_games", Context.MODE_PRIVATE)
-    internal fun getBest(key: String) = prefs().getInt("best_$key", 0)
-    internal fun getXp() = prefs().getInt("xp", 0)
-    internal fun getCoins() = prefs().getInt("coins", 0)
-    internal fun getLevel() = (getXp() / 100) + 1
-    internal fun getGamesPlayed() = prefs().getInt("played", 0)
+    internal fun getBest(key: String) = progressionService.getBestScore(key)
+    internal fun getXp() = progressionService.getXp()
+    internal fun getCoins() = progressionService.getCoins()
+    internal fun getLevel() = progressionService.getLevel()
+    internal fun getGamesPlayed() = progressionService.getGamesPlayed()
     internal fun isSoundOn() = prefs().getBoolean("sound_on", true)
     internal fun setSoundOn(on: Boolean) = prefs().edit().putBoolean("sound_on", on).apply()
     internal fun isMusicOn() = prefs().getBoolean("music_on", true)
@@ -100,17 +104,16 @@ class GamesActivity : AppCompatActivity() {
     }
 
     internal fun recordScore(key: String, score: Int) {
-        val prev = getBest(key)
-        val earnedXp = (score / 2).coerceAtLeast(5)
-        val earnedCoins = (score / 5).coerceAtLeast(2)
-        prefs().edit().apply {
-            if (score > prev) putInt("best_$key", score)
-            putInt("xp", getXp() + earnedXp)
-            putInt("coins", getCoins() + earnedCoins)
-            putInt("played", getGamesPlayed() + 1)
-            apply()
-        }
-        audioEngine.playSfx(if (score > prev) "win" else "coin")
+        val def = games.firstOrNull { it.id == key }
+        val scoreType = def?.scoreType ?: ScoreType.POINTS
+        val prevBest = progressionService.getBestScore(key)
+        progressionService.recordResultWithReward(
+            gameId = key,
+            score = score,
+            scoreType = scoreType,
+            won = scoreType == ScoreType.WINS && score > 0
+        )
+        audioEngine.playSfx(if (score > prevBest) "win" else "coin")
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -47,7 +47,7 @@ internal fun FlappySkyView.flappycanvasview_initClouds(view: FlappyCanvasView, w
 }
 
 internal fun FlappySkyView.flappycanvasview_resetWorld(view: FlappyCanvasView) = with(view) {
-    val h = height.toFloat()
+    val h = 1920f
     val playableH = max(100f, h - groundHeight)
     birdY = playableH * 0.45f
     birdVelocity = 0f
@@ -62,13 +62,13 @@ internal fun FlappySkyView.flappycanvasview_startGame(view: FlappyCanvasView) = 
     resetWorld()
     state = GameState.PLAYING
     birdVelocity = flapImpulse
-    spawnPipe(width.toFloat() + pipeWidth * 0.5f)
+    spawnPipe(1080f + pipeWidth * 0.5f)
     gameContext?.audio?.playSfx("jump") ?: playTone(ToneGenerator.TONE_PROP_BEEP, 55)
     gameContext?.haptics?.light()
 }
 
 internal fun FlappySkyView.flappycanvasview_spawnPipe(view: FlappyCanvasView, startX: Float) = with(view) {
-    val playableH = max(120f, height - groundHeight)
+    val playableH = max(120f, 1920f - groundHeight)
     val gapHeight = (playableH * 0.27f).coerceIn(birdRadius * 6.0f, playableH * 0.42f)
     val minTop = playableH * 0.14f
     val maxTop = max(minTop + 10f, playableH - gapHeight - playableH * 0.14f)
@@ -89,9 +89,9 @@ internal fun FlappySkyView.flappycanvasview_stopLoop(view: FlappyCanvasView) = w
 }
 
 internal fun FlappySkyView.flappycanvasview_update(view: FlappyCanvasView, dt: Float) = with(view) {
-    val w = width.toFloat()
-    val h = height.toFloat()
-    if (w <= 0f || h <= 0f) return@with
+    val w = 1080f
+    val h = 1920f
+    if (width <= 0 || height <= 0) return@with
 
     timeSeconds += dt
     val scaledDt = juice.update(dt)
