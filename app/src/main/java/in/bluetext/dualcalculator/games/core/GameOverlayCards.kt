@@ -119,4 +119,43 @@ internal object GameOverlayTheme {
             this.text = text; textSize = 12.5f; setTextColor(ON_SURFACE)
         })
     }
+
+    fun doubleCoinsButton(
+        ctx: Context,
+        coinsEarned: Int,
+        ads: GameAdsPort?,
+        rewardTv: TextView,
+        xpEarned: Int,
+        onEarned: ((Int) -> Unit)?
+    ): View? {
+        if (ads == null || !ads.isRewardedReady() || coinsEarned <= 0 || onEarned == null) return null
+        var claimed = false
+        var btn: TextView? = null
+        btn = pillButton(
+            ctx,
+            "🎬  Double coins (+$coinsEarned 🪙)",
+            primary = true,
+            bgColor = GOLD,
+            fgColor = ON_SURFACE
+        ) {
+            if (claimed) return@pillButton
+            btn?.isEnabled = false
+            ads.showRewarded(
+                placement = "double_coins",
+                onReward = {
+                    if (!claimed) {
+                        claimed = true
+                        onEarned(coinsEarned)
+                        rewardTv.text = "+${coinsEarned * 2} 🪙 (2x!)   ·   +$xpEarned XP"
+                        btn?.text = "✓ Coins doubled!"
+                        btn?.alpha = 0.7f
+                    }
+                },
+                onClosed = {
+                    if (!claimed) btn?.isEnabled = true
+                }
+            )
+        }
+        return btn
+    }
 }

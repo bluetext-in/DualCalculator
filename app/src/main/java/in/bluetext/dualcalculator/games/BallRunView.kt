@@ -1,46 +1,48 @@
 package `in`.bluetext.dualcalculator.games
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RadialGradient
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
-import android.media.AudioManager
+import android.graphics.*
 import android.media.ToneGenerator
 import android.os.SystemClock
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
-import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.cos
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import `in`.bluetext.dualcalculator.games.core.*
+import org.json.JSONObject
 import kotlin.math.floor
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
 import kotlin.random.Random
-
-import `in`.bluetext.dualcalculator.games.core.PausableGame
 
 class BallRunView(
     context: Context,
-    internal val gameKey: String = "ball_run",
+    internal val gameKey: String = "ballrun",
     internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context), PausableGame {
+    internal val onScore: (String, Int) -> Unit = { _, _ -> },
+    internal val gameContext: GameContext? = null
+) : LinearLayout(context), PausableGame, GameSession {
+    internal val juice = (gameContext?.juice as? GameJuice) ?: GameJuice()
+    internal var onEndCallback: ((EndSummary) -> Unit)? = null
+    internal var currentLevelId = 1
+    internal var coyoteTimer = 0f
+    internal var nearMissRow = -1
     internal var pausedByHost = false
     override fun pauseGame() { pausedByHost = true }
     override fun resumeGame() {
         pausedByHost = false
         lastFrameMs = SystemClock.uptimeMillis()
         canvasView.invalidate()
+    }
+    override fun start() { startGame(); resumeGame() }
+    override fun pause() = pauseGame()
+    override fun resume() = resumeGame()
+    override fun restart() { resetWorld(); startGame(); resumeGame() }
+    override fun dispose() = pauseGame()
+    override fun saveState(): String = JSONObject().put("levelId", currentLevelId).put("best", bestScore).toString()
+    override fun restoreState(state: String) {
+        val obj = runCatching { JSONObject(state) }.getOrNull() ?: return
+        currentLevelId = obj.optInt("levelId", currentLevelId).coerceIn(1, 25)
+        bestScore = maxOf(bestScore, obj.optInt("best", 0))
     }
     data class ZonePalette(
         val name: String,
@@ -128,6 +130,14 @@ class BallRunView(
         toneGen = null
     }
     internal inner class GameCanvasView(context: Context) : View(context) {
+        internal val viewport = GameViewport(BallRunViewConsts.LOGICAL_W, BallRunViewConsts.LOGICAL_H)
+        init {
+            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                viewport.updateInsets(bars.left, bars.top, bars.right, bars.bottom); insets
+            }
+        }
+        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { super.onSizeChanged(w, h, oldw, oldh); viewport.updateSize(w, h) }
         internal val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         internal val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             style = Paint.Style.STROKE

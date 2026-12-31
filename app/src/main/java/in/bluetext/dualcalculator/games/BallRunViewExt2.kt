@@ -141,7 +141,12 @@ internal fun BallRunView.update(dtRaw: Float) {
         rows.add(generateRow(lastGeneratedRow))
     }
 
+    juice.update(dt)
     checkCollisions()
+    val lvl = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)
+    if (lvl != null && currentScore() >= lvl.target && lvl.target > 0) {
+        endGame("STAGE CLEAR!", levelWon = true)
+    }
 }
 
 internal fun BallRunView.sweeperLaneAt(row: TrackRow): Float {

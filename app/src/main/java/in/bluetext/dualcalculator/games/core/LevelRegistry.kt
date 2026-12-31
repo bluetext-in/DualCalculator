@@ -71,6 +71,13 @@ object LevelRegistry {
                 params = mapOf("size" to size.toFloat(), "seed" to i.toFloat())
             )
         })
+        register("tower", listOf(
+            LevelDef(1, "Skyscraper", GameDifficulty.EASY, 15, 5, 10, 15, mapOf("speed" to 0.44f)),
+            LevelDef(2, "Cloud Line", GameDifficulty.EASY, 25, 10, 18, 25, mapOf("speed" to 0.52f)),
+            LevelDef(3, "Stratosphere", GameDifficulty.NORMAL, 40, 15, 28, 40, mapOf("speed" to 0.60f)),
+            LevelDef(4, "Orbit", GameDifficulty.NORMAL, 60, 22, 40, 60, mapOf("speed" to 0.68f)),
+            LevelDef(5, "Space Needle", GameDifficulty.HARD, 80, 30, 55, 80, mapOf("speed" to 0.76f))
+        ))
     }
 
     fun register(gameId: String, levels: List<LevelDef>) {

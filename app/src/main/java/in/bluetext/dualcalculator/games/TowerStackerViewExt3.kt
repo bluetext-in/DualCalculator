@@ -21,15 +21,12 @@ import `in`.bluetext.dualcalculator.games.TowerStackerView.*
 
 internal fun TowerStackerView.stackercanvas_onSizeChangedImpl(view: StackerCanvas, w: Int, h: Int, oldw: Int, oldh: Int) = with(view) {
     if (w > 0 && h > 0) {
-        blockHeight = max(28f, min(h * 0.055f, 52f))
-        baseY = h * 0.78f
-        perfectTolerance = max(8f, w * 0.018f)
-        bgPaint.shader = LinearGradient(
-            0f, 0f, 0f, h.toFloat(),
-            Color.parseColor("#0F172A"),
-            Color.parseColor("#1E293B"),
-            Shader.TileMode.CLAMP
-        )
+        viewport.updateSize(w, h)
+        val lw = 1080f; val lh = 1920f
+        blockHeight = 76f
+        baseY = lh * 0.78f
+        perfectTolerance = 24f
+        bgPaint.shader = LinearGradient(0f, 0f, 0f, lh, Color.parseColor("#0F172A"), Color.parseColor("#1E293B"), Shader.TileMode.CLAMP)
         if (!initialized) {
             resetGame()
             initialized = true
@@ -39,58 +36,47 @@ internal fun TowerStackerView.stackercanvas_onSizeChangedImpl(view: StackerCanva
 }
 
 internal fun TowerStackerView.stackercanvas_onDrawImpl(view: StackerCanvas, canvas: Canvas) = with(view) {
-    canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
+    val lw = 1080f; val lh = 1920f
+    viewport.beginFrame(canvas, 0xFF0F172A.toInt(), 0xFF1E293B.toInt())
+    canvas.save()
+    canvas.translate(juice.shakeX, juice.shakeY)
+    canvas.drawRect(0f, 0f, lw, lh, bgPaint)
 
     for (b in blocks) {
         val y = blockScreenY(b.level)
-        if (y > height + blockHeight || y + blockHeight < -blockHeight) continue
-        val expand = b.popScale * 6f
+        if (y > lh + blockHeight || y + blockHeight < -blockHeight) continue
+        val expand = b.popScale * 10f
         drawBlock(canvas, b.left - expand, y, b.right + expand, blockHeight, b.colorTop, b.colorBottom)
     }
 
-    activeBlock?.let { a ->
-        val y = blockScreenY(a.level)
-        drawBlock(canvas, a.left, y, a.right, blockHeight, a.colorTop, a.colorBottom)
-    }
+    activeBlock?.let { a -> drawBlock(canvas, a.left, blockScreenY(a.level), a.right, blockHeight, a.colorTop, a.colorBottom) }
 
     for (s in slices) {
-        val y = s.y + cameraY
-        drawBlock(
-            canvas,
-            s.left,
-            y,
-            s.right,
-            blockHeight,
-            s.colorTop,
-            s.colorBottom,
-            (s.alpha * 255).toInt()
-        )
+        drawBlock(canvas, s.left, s.y + cameraY, s.right, blockHeight, s.colorTop, s.colorBottom, (s.alpha * 255).toInt())
     }
 
     for (r in popRings) {
         ringPaint.alpha = (r.alpha * 220).toInt()
-        rect.set(
-            r.cx - r.halfWidth - r.expand,
-            r.cy - blockHeight / 2f - r.expand * 0.4f,
-            r.cx + r.halfWidth + r.expand,
-            r.cy + blockHeight / 2f + r.expand * 0.4f
-        )
-        canvas.drawRoundRect(rect, 10f, 10f, ringPaint)
+        rect.set(r.cx - r.halfWidth - r.expand, r.cy - blockHeight / 2f - r.expand * 0.4f, r.cx + r.halfWidth + r.expand, r.cy + blockHeight / 2f + r.expand * 0.4f)
+        canvas.drawRoundRect(rect, 14f, 14f, ringPaint)
     }
 
     if (feedbackAlpha > 0f && feedbackText.isNotEmpty()) {
-        textPaint.textSize = max(24f, width * 0.055f)
-        textPaint.alpha = (feedbackAlpha * 255).toInt()
-        canvas.drawText(feedbackText, width / 2f, height * 0.22f, textPaint)
+        textPaint.textSize = 62f; textPaint.alpha = (feedbackAlpha * 255).toInt()
+        canvas.drawText(feedbackText, lw / 2f, lh * 0.22f, textPaint)
         textPaint.alpha = 255
     }
 
     if (blocks.size == 1 && !isGameOver) {
-        subTextPaint.textSize = max(14f, width * 0.036f)
-        canvas.drawText("Tap anywhere to drop", width / 2f, height * 0.16f, subTextPaint)
+        subTextPaint.textSize = 40f
+        canvas.drawText("Tap anywhere to drop", lw / 2f, lh * 0.16f, subTextPaint)
     }
 
-    if (isGameOver) {
+    juice.draw(canvas, lw, lh)
+    canvas.restore()
+    viewport.endFrame(canvas)
+
+    if (onEndCallback == null && isGameOver) {
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), overlayPaint)
         textPaint.textSize = max(30f, width * 0.08f)
         canvas.drawText("GAME OVER", width / 2f, height * 0.42f, textPaint)

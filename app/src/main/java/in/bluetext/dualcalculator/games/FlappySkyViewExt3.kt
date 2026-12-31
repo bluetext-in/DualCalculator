@@ -24,7 +24,9 @@ internal fun FlappySkyView.flappycanvasview_onSizeChangedImpl(view: FlappyCanvas
     viewport.updateSize(w, h)
     val lw = 1080f
     val lh = 1920f
-    skyPaint.shader = LinearGradient(0f, 0f, 0f, lh, Color.parseColor("#38BDF8"), Color.parseColor("#BAE6FD"), Shader.TileMode.CLAMP)
+    val world = FlappyWorlds.forLevel(currentLevelId)
+    FlappyWorlds.applyTheme(this, world)
+    appliedWorldId = currentLevelId
     groundHeight = max(140f, lh * 0.11f)
     birdRadius = (min(lw, lh) * 0.036f).coerceIn(32f, 48f)
     birdX = lw * 0.28f
@@ -43,10 +45,13 @@ internal fun FlappySkyView.flappycanvasview_onDrawImpl(view: FlappyCanvasView, c
     val h = 1920f
     if (width <= 0 || height <= 0) return@with
     val playableH = h - groundHeight
-    viewport.beginFrame(canvas, Color.parseColor("#38BDF8"), Color.parseColor("#D6A77A"))
+    val world = FlappyWorlds.forLevel(currentLevelId)
+    if (appliedWorldId != currentLevelId) { FlappyWorlds.applyTheme(this, world); appliedWorldId = currentLevelId }
+    viewport.beginFrame(canvas, world.skyTop, world.dirt)
     canvas.save()
     canvas.translate(juice.shakeX, juice.shakeY)
     canvas.drawRect(0f, 0f, w, h, skyPaint)
+    FlappyWorlds.drawParallax(canvas, world, w, playableH, worldScroll, timeSeconds)
 
     // Drifting clouds
     for (cloud in clouds) {
@@ -57,6 +62,7 @@ internal fun FlappySkyView.flappycanvasview_onDrawImpl(view: FlappyCanvasView, c
     for (pipe in pipes) {
         drawPipe(canvas, pipe, playableH)
     }
+    FlappyWorlds.drawWeather(canvas, world, w, playableH, timeSeconds)
 
     // Ground
     canvas.drawRect(0f, playableH, w, playableH + groundHeight * 0.28f, groundPaint)

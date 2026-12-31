@@ -33,44 +33,36 @@ internal fun BallRunView.gamecanvasview_onDrawImpl(view: GameCanvasView, canvas:
     lastFrameMs = now
     update(dt)
 
-    val scaleX = width / BallRunViewConsts.LOGICAL_W
-    val scaleY = height / BallRunViewConsts.LOGICAL_H
-    val scale = min(scaleX, scaleY)
-    val offsetX = (width - BallRunViewConsts.LOGICAL_W * scale) * 0.5f
-    val offsetY = (height - BallRunViewConsts.LOGICAL_H * scale) * 0.5f
-
     val palette = zones[zoneIndex]
     ensureShaders(palette)
-
+    viewport.beginFrame(canvas, palette.skyTop, 0xFF0C0716.toInt())
     canvas.save()
-    canvas.translate(offsetX, offsetY)
-    canvas.scale(scale, scale)
-
-    if (shakeTimer > 0f) {
-        val mag = shakeIntensity * (shakeTimer / 0.35f).coerceIn(0f, 1f)
-        val sx = (rng.nextFloat() * 2f - 1f) * mag
-        val sy = (rng.nextFloat() * 2f - 1f) * mag
-        canvas.translate(sx, sy)
-    }
-
-    canvas.clipRect(0f, 0f, BallRunViewConsts.LOGICAL_W, BallRunViewConsts.LOGICAL_H)
+    val sx = if (shakeTimer > 0f) (rng.nextFloat() * 2f - 1f) * shakeIntensity * (shakeTimer / 0.35f).coerceIn(0f, 1f) else 0f
+    val sy = if (shakeTimer > 0f) (rng.nextFloat() * 2f - 1f) * shakeIntensity * (shakeTimer / 0.35f).coerceIn(0f, 1f) else 0f
+    canvas.translate(sx + juice.shakeX, sy + juice.shakeY)
     drawSky(canvas, palette)
     drawTrack(canvas, palette)
+    if (boostTimer > 0f) {
+        strokePaint.color = Color.argb(90, 134, 239, 172)
+        strokePaint.strokeWidth = 2f
+        for (i in 0 until 8) {
+            val lx = 24f + i * 44f
+            val ly = ((elapsed * 600f + i * 73f) % BallRunViewConsts.LOGICAL_H)
+            canvas.drawLine(lx, ly, lx, ly + 42f, strokePaint)
+        }
+    }
     drawBall(canvas)
     drawParticles(canvas)
     drawHud(canvas, palette)
+    juice.draw(canvas, BallRunViewConsts.LOGICAL_W, BallRunViewConsts.LOGICAL_H)
 
-    if (state == GameState.READY) {
+    if (onEndCallback == null && state == GameState.READY) {
         drawOverlay(canvas, "BALL RUN", "DRAG OR HOLD ◀ ▶ TO DODGE", "TAP TO START")
-    } else if (state == GameState.GAME_OVER) {
-        drawOverlay(
-            canvas,
-            gameOverReason.ifEmpty { "GAME OVER" },
-            "SCORE ${currentScore()}   BEST $bestScore",
-            "TAP TO RESTART"
-        )
+    } else if (onEndCallback == null && state == GameState.GAME_OVER) {
+        drawOverlay(canvas, gameOverReason.ifEmpty { "GAME OVER" }, "SCORE ${currentScore()}   BEST $bestScore", "TAP TO RESTART")
     }
 
     canvas.restore()
+    viewport.endFrame(canvas)
     if (!pausedByHost) postInvalidateOnAnimation()
 }

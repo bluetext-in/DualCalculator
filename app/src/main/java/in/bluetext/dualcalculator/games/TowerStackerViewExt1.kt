@@ -80,37 +80,37 @@ internal fun TowerStackerView.stackercanvas_stopLoop(view: StackerCanvas) = with
 }
 
 internal fun TowerStackerView.stackercanvas_resetGame(view: StackerCanvas) = with(view) {
-    blocks.clear()
-    slices.clear()
-    popRings.clear()
-    score = 0
-    combo = 0
-    isGameOver = false
-    cameraY = 0f
-    targetCameraY = 0f
-    feedbackText = ""
-    feedbackAlpha = 0f
-    updateScoreText()
-
-    val startWidth = width * 0.56f
-    val startLeft = (width - startWidth) / 2f
+    blocks.clear(); slices.clear(); popRings.clear(); juice.clear()
+    score = 0; combo = 0; isGameOver = false; cameraY = 0f; targetCameraY = 0f
+    feedbackText = ""; feedbackAlpha = 0f; updateScoreText()
+    val lw = 1080f
+    val startWidth = lw * 0.56f
+    val startLeft = (lw - startWidth) / 2f
     val (top, bottom) = colorsForLevel(0)
     blocks.add(StackBlock(startLeft, startLeft + startWidth, 0, top, bottom))
     spawnNextBlock()
 }
 
+internal fun TowerStackerView.continueTower() = with(gameCanvas) {
+    if (blocks.isEmpty()) return@with
+    isGameOver = false
+    spawnNextBlock()
+    startLoop()
+}
+
 internal fun TowerStackerView.stackercanvas_spawnNextBlock(view: StackerCanvas) = with(view) {
+    val lw = 1080f; val lh = 1920f
     val topBlock = blocks.last()
     val level = topBlock.level + 1
     val w = topBlock.width
     val (topColor, bottomColor) = colorsForLevel(level)
     val fromLeft = level % 2 == 1
-    val left = if (fromLeft) -w * 0.25f else width - w * 0.75f
+    val left = if (fromLeft) -w * 0.25f else lw - w * 0.75f
     direction = if (fromLeft) 1f else -1f
-    speed = width * (0.48f + min(level * 0.022f, 0.55f))
+    val baseSpd = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)?.params?.get("speed") ?: 0.48f
+    speed = lw * (baseSpd + min(level * 0.022f, 0.55f))
     activeBlock = StackBlock(left, left + w, level, topColor, bottomColor)
-
     val desiredTopY = baseY - (level + 2) * blockHeight
-    val minVisibleY = height * 0.42f
+    val minVisibleY = lh * 0.42f
     targetCameraY = max(0f, minVisibleY - desiredTopY)
 }

@@ -3,9 +3,8 @@
 Running list of items deferred to their target batches. Updated after every batch.
 
 ## Batch 5 (Arcade)
-- Flappy Sky: parallax 3-layer sky worlds (Day, Sunset, Night, Storm, Space) and moving pipes.
-- Ball Run: 25 distance-goal levels, speed lines, coyote time, buffered lane swipes, near-miss bonus; ball skin cosmetics slot.
-- Remaining Arcade games (Tower Stacker, Pong, Bubble Shooter, Alien Wave, Piano Tiles, Whack-A-Mole, Chatty Cat).
+- 5B: Pong, Bubble Shooter, Alien Wave.
+- 5C: Piano Tiles (public-domain melodies only), Whack-A-Mole, Chatty Cat.
 
 ## Batch 6 (Puzzle & Sort)
 - Falling Blocks: real `LevelDef` packs & stars (marathon, sprint 40 lines, ultra 2 min), Hold, next-3 preview, 7-bag randomiser.
@@ -21,6 +20,6 @@ Running list of items deferred to their target batches. Updated after every batc
 ## Batch 9 (6 Hidden Engines)
 - Enable & upgrade Brick Breaker, Asteroids Field, Arrow Duel, Snake, Swat, and Memory in `GamesCatalog.kt` (33 total games).
 
-## Ads / Release Follow-ups (from Batch 4)
-- Replace Google test `admob_interstitial_unit_id` and `admob_rewarded_unit_id` in `app/src/main/res/values/strings.xml` with real AdMob unit IDs before Play Store production rollout.
-- Wire double-coin rewarded button on End cards and Play Billing behind the `remove_ads` placeholder flag when ready.
+## Ads / Release Follow-ups
+- Replace `REPLACE_WITH_REAL_INTERSTITIAL_ID` and `REPLACE_WITH_REAL_REWARDED_ID` in `app/src/main/res/values/strings.xml` before running `assembleRelease` / `bundleRelease` (enforced by Gradle task `verifyReleaseAdIds`).
+- Wire Play Billing behind the `remove_ads` placeholder flag when ready.

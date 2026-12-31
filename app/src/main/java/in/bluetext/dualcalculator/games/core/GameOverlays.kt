@@ -28,17 +28,11 @@ data class EndSummary(
 object GameOverlays {
 
     fun createStartCard(
-        ctx: Context,
-        title: String,
-        icon: String,
-        bestScore: Int,
-        levels: List<LevelDef> = emptyList(),
-        selectedLevelId: Int = 1,
+        ctx: Context, title: String, icon: String, bestScore: Int,
+        levels: List<LevelDef> = emptyList(), selectedLevelId: Int = 1,
         selectedDifficulty: GameDifficulty = GameDifficulty.NORMAL,
-        howToSteps: List<HowToStep> = emptyList(),
-        onSelectLevel: (Int) -> Unit = {},
-        onSelectDifficulty: (GameDifficulty) -> Unit = {},
-        onStart: () -> Unit
+        howToSteps: List<HowToStep> = emptyList(), onSelectLevel: (Int) -> Unit = {},
+        onSelectDifficulty: (GameDifficulty) -> Unit = {}, onStart: () -> Unit
     ): View {
         val root = GameOverlayTheme.backdrop(ctx)
         val card = GameOverlayTheme.cardBox(ctx)
@@ -139,7 +133,9 @@ object GameOverlays {
         onRetry: () -> Unit,
         onNextLevel: (() -> Unit)? = null,
         onHome: () -> Unit,
-        onRewarded: (() -> Unit)? = null
+        onRewarded: (() -> Unit)? = null,
+        ads: GameAdsPort? = null,
+        onDoubleCoinsEarned: ((Int) -> Unit)? = null
     ): View {
         val root = GameOverlayTheme.backdrop(ctx)
         val card = GameOverlayTheme.cardBox(ctx)
@@ -185,6 +181,7 @@ object GameOverlays {
         if (summary.rewardedLabel != null && onRewarded != null) {
             card.addView(GameOverlayTheme.pillButton(ctx, "🎬  ${summary.rewardedLabel}", true, GameOverlayTheme.SECONDARY, Color.WHITE, onRewarded))
         }
+        GameOverlayTheme.doubleCoinsButton(ctx, summary.coinsEarned, ads, rewardTv, summary.xpEarned, onDoubleCoinsEarned)?.let { card.addView(it) }
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)

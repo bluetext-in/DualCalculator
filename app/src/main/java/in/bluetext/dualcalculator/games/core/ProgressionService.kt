@@ -157,7 +157,10 @@ class ProgressionService(
             CosmeticItem("block_pastel", "block", "Pastel", "🍬", 60),
             CosmeticItem("default", "tile", "Warm", "2️⃣", 0),
             CosmeticItem("tile_ocean", "tile", "Ocean", "🌊", 40),
-            CosmeticItem("tile_sunset", "tile", "Sunset", "🌅", 60)
+            CosmeticItem("tile_sunset", "tile", "Sunset", "🌅", 60),
+            CosmeticItem("default", "ball", "Cyan Core", "🔵", 0),
+            CosmeticItem("ball_solar", "ball", "Solar", "🟠", 45),
+            CosmeticItem("ball_void", "ball", "Void", "🟣", 65)
         )
     }
 }

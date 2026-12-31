@@ -21,6 +21,8 @@ import android.widget.LinearLayout.HORIZONTAL
 import android.widget.LinearLayout.VERTICAL
 import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.TowerStackerView.*
+import `in`.bluetext.dualcalculator.games.core.*
+import kotlin.math.pow
 
 internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas) = with(view) {
     val active = activeBlock ?: return@with
@@ -46,7 +48,12 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
         feedbackText = if (combo > 1) "PERFECT x$combo!" else "PERFECT!"
         feedbackAlpha = 1f
         updateScoreText("+$bonus")
-        playTone(ToneGenerator.TONE_PROP_ACK, 90)
+        juice.popup(feedbackText, (active.left + active.right) / 2f, y - 20f, 0xFFFDE047.toInt())
+        juice.spawn((active.left + active.right) / 2f, y, active.colorTop, 14, if (combo >= 3) ParticleKind.CONFETTI else ParticleKind.SPARK)
+        if (combo >= 5) AchievementRegistry.recordEvent(context.getSharedPreferences(ProgressionService.PREFS_NAME, Context.MODE_PRIVATE), "tower_perfect5")
+        val noteHz = 261.63 * (2.0.pow(combo.coerceAtMost(12) / 12.0))
+        gameContext?.audio?.playNote(noteHz, 0.22) ?: playTone(ToneGenerator.TONE_PROP_ACK, 90)
+        gameContext?.haptics?.medium()
         spawnNextBlock()
         return@with
     }
@@ -56,73 +63,47 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
     val overlapWidth = overlapRight - overlapLeft
 
     if (overlapWidth <= 0f) {
-        // Complete miss
         val y = blockWorldY(active.level)
-        slices.add(
-            FallingSlice(
-                left = active.left,
-                right = active.right,
-                y = y,
-                vy = 0f,
-                vx = direction * width * 0.08f,
-                colorTop = active.colorTop,
-                colorBottom = active.colorBottom
-            )
-        )
+        slices.add(FallingSlice(active.left, active.right, y, 0f, direction * 1080f * 0.08f, active.colorTop, active.colorBottom))
         activeBlock = null
         isGameOver = true
-        playTone(ToneGenerator.TONE_SUP_ERROR, 260)
-        onScore(gameKey, score)
+        val isNewBest = score > bestScore
+        if (isNewBest) bestScore = score
+        juice.shake(16f, 0.3f); juice.hitStop(55L)
+        gameContext?.audio?.playSfx("over") ?: playTone(ToneGenerator.TONE_SUP_ERROR, 260)
+        gameContext?.haptics?.heavy()
+        val floors = blocks.size - 1
+        val lvl = LevelRegistry.getLevel(gameKey, currentLevelId)
+        val stars = lvl?.starsForScore(floors) ?: when { floors >= 20 -> 3; floors >= 10 -> 2; floors >= 5 -> 1; else -> 0 }
+        val prog = gameContext?.progression as? ProgressionService
+        val reward = prog?.recordResultWithReward(gameKey, score, ScoreType.POINTS, currentLevelId, stars, stars > 0, stars > 0)
+            ?: run { onScore(gameKey, score); RewardCalculator.calculate(ScoreType.POINTS, score, stars, stars > 0, stars > 0, isNewBest) }
+        onEndCallback?.invoke(EndSummary("GAME OVER", "Score", score, bestScore, isNewBest && score > 0, reward.stars, reward.coins, reward.xp, reward.stars >= 1 && currentLevelId < 5))
         return@with
     }
 
-    // Trim overhang into falling slice
     val y = blockWorldY(active.level)
-    if (active.left < prev.left) {
-        slices.add(
-            FallingSlice(
-                left = active.left,
-                right = prev.left,
-                y = y,
-                vy = 0f,
-                vx = -width * 0.12f,
-                colorTop = active.colorTop,
-                colorBottom = active.colorBottom
-            )
-        )
-    } else if (active.right > prev.right) {
-        slices.add(
-            FallingSlice(
-                left = prev.right,
-                right = active.right,
-                y = y,
-                vy = 0f,
-                vx = width * 0.12f,
-                colorTop = active.colorTop,
-                colorBottom = active.colorBottom
-            )
-        )
-    }
+    if (active.left < prev.left) slices.add(FallingSlice(active.left, prev.left, y, 0f, -130f, active.colorTop, active.colorBottom))
+    else if (active.right > prev.right) slices.add(FallingSlice(prev.right, active.right, y, 0f, 130f, active.colorTop, active.colorBottom))
 
-    combo = 0
-    score += 10
-    active.left = overlapLeft
-    active.right = overlapRight
-    blocks.add(active)
+    combo = 0; score += 10; active.left = overlapLeft; active.right = overlapRight; blocks.add(active)
     updateScoreText()
-    playTone(ToneGenerator.TONE_PROP_BEEP, 55)
+    juice.spawn((overlapLeft + overlapRight) / 2f, blockScreenY(active.level), active.colorTop, 6, ParticleKind.DUST)
+    gameContext?.audio?.playMaterial("wood") ?: playTone(ToneGenerator.TONE_PROP_BEEP, 55)
+    gameContext?.haptics?.light()
     spawnNextBlock()
 }
 
 internal fun TowerStackerView.stackercanvas_update(view: StackerCanvas, dt: Float) = with(view) {
-    cameraY += (targetCameraY - cameraY) * min(1f, dt * 6f)
+    val sdt = juice.update(dt)
+    cameraY += (targetCameraY - cameraY) * min(1f, sdt * 6f)
 
     val active = activeBlock
     if (!isGameOver && active != null) {
-        val dx = direction * speed * dt
+        val dx = direction * speed * sdt
         active.left += dx
         active.right += dx
-        if (active.right >= width + active.width * 0.15f) {
+        if (active.right >= 1080f + active.width * 0.15f) {
             direction = -1f
         } else if (active.left <= -active.width * 0.15f) {
             direction = 1f
@@ -135,7 +116,7 @@ internal fun TowerStackerView.stackercanvas_update(view: StackerCanvas, dt: Floa
         }
     }
 
-    val gravity = height * 1.9f
+    val gravity = 1920f * 1.4f
     val sliceIt = slices.iterator()
     while (sliceIt.hasNext()) {
         val s = sliceIt.next()
@@ -144,7 +125,7 @@ internal fun TowerStackerView.stackercanvas_update(view: StackerCanvas, dt: Floa
         s.left += s.vx * dt
         s.right += s.vx * dt
         s.alpha = max(0f, s.alpha - dt * 0.9f)
-        if (s.alpha <= 0f || s.y + cameraY > height + 100f) {
+        if (s.alpha <= 0f || s.y + cameraY > 2100f) {
             sliceIt.remove()
         }
     }

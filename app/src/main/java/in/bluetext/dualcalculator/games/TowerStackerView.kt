@@ -1,32 +1,40 @@
 package `in`.bluetext.dualcalculator.games
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
+import android.graphics.*
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import kotlin.math.abs
-import kotlin.math.max
-import kotlin.math.min
-
-import `in`.bluetext.dualcalculator.games.core.PausableGame
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import `in`.bluetext.dualcalculator.games.core.*
+import org.json.JSONObject
 
 class TowerStackerView(
     context: Context,
-    internal val gameKey: String = "tower_stacker",
+    internal val gameKey: String = "tower",
     internal val isSoundOn: () -> Boolean = { true },
-    internal val onScore: (String, Int) -> Unit = { _, _ -> }
-) : LinearLayout(context), PausableGame {
+    internal val onScore: (String, Int) -> Unit = { _, _ -> },
+    internal val gameContext: GameContext? = null
+) : LinearLayout(context), PausableGame, GameSession {
+    internal val juice = (gameContext?.juice as? GameJuice) ?: GameJuice()
+    internal var onEndCallback: ((EndSummary) -> Unit)? = null
+    internal var currentLevelId = 1
+    internal var bestScore = gameContext?.progression?.getBestScore(gameKey) ?: 0
+    override fun start() { if (::gameCanvas.isInitialized && gameCanvas.initialized) { gameCanvas.resetGame(); gameCanvas.startLoop() } }
+    override fun pause() = pauseGame()
+    override fun resume() = resumeGame()
+    override fun restart() = start()
+    override fun dispose() = pauseGame()
+    override fun saveState(): String = JSONObject().put("levelId", currentLevelId).put("best", bestScore).toString()
+    override fun restoreState(state: String) {
+        val obj = runCatching { JSONObject(state) }.getOrNull() ?: return
+        currentLevelId = obj.optInt("levelId", currentLevelId).coerceIn(1, 5)
+        bestScore = maxOf(bestScore, obj.optInt("best", 0))
+    }
     data class StackBlock(
         var left: Float,
         var right: Float,
@@ -83,6 +91,13 @@ class TowerStackerView(
         if (gameCanvas.initialized) gameCanvas.startLoop()
     }
     internal inner class StackerCanvas(context: Context) : View(context) {
+        internal val viewport = GameViewport(1080f, 1920f)
+        init {
+            ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                viewport.updateInsets(bars.left, bars.top, bars.right, bars.bottom); insets
+            }
+        }
         internal val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         internal val blockPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         internal val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

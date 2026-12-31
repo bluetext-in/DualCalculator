@@ -37,6 +37,24 @@ android {
     }
 }
 
+val verifyReleaseAdIds = tasks.register("verifyReleaseAdIds") {
+    val stringsFile = file("src/main/res/values/strings.xml")
+    inputs.file(stringsFile)
+    doLast {
+        val text = stringsFile.readText()
+        if (text.contains("ca-app-pub-3940256099942544") || text.contains("REPLACE_WITH")) {
+            throw GradleException(
+                "Release build blocked: src/main/res/values/strings.xml contains a sample Google AdMob test ID " +
+                    "(ca-app-pub-3940256099942544) or REPLACE_WITH placeholder. Replace with real AdMob IDs before releasing."
+            )
+        }
+    }
+}
+
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    dependsOn(verifyReleaseAdIds)
+}
+
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.core.ktx)

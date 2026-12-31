@@ -78,7 +78,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
     content.removeAllViews()
     val ctx = buildGameContext(g)
     val view: View = when (g.engine) {
-        GameEngine.RUNNER -> BallRunView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.RUNNER -> wrapBallRunShowcase(g, ctx)
         GameEngine.BREAKER -> BrickBreakerSpecView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.SKYHOP -> AsteroidsFieldView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.SWAT -> SwatView(this, g.id, g.icon, g.speedScale, ctx.onScore)
@@ -108,7 +108,7 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.WHACKMOLE -> WhackAMoleView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.WORDGUESS -> WordGuessView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.PONG -> PongView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.TOWER -> TowerStackerView(this, g.id, ctx.isSoundOn, ctx.onScore)
+        GameEngine.TOWER -> wrapTowerShowcase(g, ctx)
         GameEngine.FLAPPY -> wrapFlappyShowcase(g, ctx)
         GameEngine.TRIVIA -> TriviaQuizView(this, g.id, ctx.isSoundOn, ctx.onScore)
     }

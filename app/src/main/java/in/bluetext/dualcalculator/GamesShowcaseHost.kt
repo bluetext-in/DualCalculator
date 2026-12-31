@@ -16,7 +16,7 @@ import `in`.bluetext.dualcalculator.games.updateHud
 
 internal fun GamesActivity.wrapFlappyShowcase(g: GameDef, ctx: GameContext): View {
     val view = FlappySkyView(this, g.id, ctx.isSoundOn, ctx.onScore, ctx)
-    val host = GameHostFrame(this, view, LegacyGameSessionAdapter(view))
+    val host = GameHostFrame(this, view, view)
     var continued = false
     view.onEndCallback = { summary ->
         val canContinue = !continued && ctx.ads.isRewardedReady()
@@ -36,6 +36,8 @@ internal fun GamesActivity.wrapFlappyShowcase(g: GameDef, ctx: GameContext): Vie
                     }
                 },
                 onHome = { ctx.ads.maybeShowInterstitial(true) { disposeActiveSession(); showHub() } },
+                ads = ctx.ads,
+                onDoubleCoinsEarned = { extra -> (ctx.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService)?.grantBonus(0, extra) },
                 onRewarded = if (canContinue) {
                     {
                         ctx.ads.showRewarded(
@@ -90,6 +92,8 @@ internal fun GamesActivity.wrapFallingShowcase(g: GameDef, ctx: GameContext): Vi
                     ctx.ads.maybeShowInterstitial(true) { continued = false; host.clearOverlay(); view.restartGame() }
                 },
                 onHome = { ctx.ads.maybeShowInterstitial(true) { disposeActiveSession(); showHub() } },
+                ads = ctx.ads,
+                onDoubleCoinsEarned = { extra -> (ctx.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService)?.grantBonus(0, extra) },
                 onRewarded = if (canContinue) {
                     {
                         ctx.ads.showRewarded(
@@ -137,6 +141,8 @@ internal fun GamesActivity.wrap2048Showcase(g: GameDef, ctx: GameContext): View 
                     ctx.ads.maybeShowInterstitial(true) { host.clearOverlay(); view.restart() }
                 },
                 onHome = { ctx.ads.maybeShowInterstitial(true) { disposeActiveSession(); showHub() } },
+                ads = ctx.ads,
+                onDoubleCoinsEarned = { extra -> (ctx.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService)?.grantBonus(0, extra) },
                 onRewarded = if (canUndo) {
                     {
                         ctx.ads.showRewarded(

@@ -1,36 +1,26 @@
 package `in`.bluetext.dualcalculator.games
 
 import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
+import android.graphics.*
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.min
-import `in`.bluetext.dualcalculator.games.core.EndSummary
-import `in`.bluetext.dualcalculator.games.core.GameContext
-import `in`.bluetext.dualcalculator.games.core.GameJuice
-import `in`.bluetext.dualcalculator.games.core.GameViewport
-import `in`.bluetext.dualcalculator.games.core.PausableGame
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
-import kotlin.math.sin
+import `in`.bluetext.dualcalculator.games.core.*
+import kotlin.math.*
 import kotlin.random.Random
 
 data class Pipe(
     var x: Float,
-    val gapTop: Float,
+    var gapTop: Float,
     val gapHeight: Float,
-    var scored: Boolean = false
+    var scored: Boolean = false,
+    val baseGapTop: Float = gapTop,
+    val moveAmp: Float = 0f,
+    val movePhase: Float = 0f
 )
 
 data class Cloud(
@@ -46,7 +36,7 @@ class FlappySkyView(
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> },
     internal val gameContext: GameContext? = null
-) : LinearLayout(context), PausableGame {
+) : LinearLayout(context), PausableGame, GameSession {
     internal val juice = (gameContext?.juice as? GameJuice) ?: GameJuice()
     internal var onEndCallback: ((EndSummary) -> Unit)? = null
     internal var currentLevelId = 1
@@ -74,13 +64,15 @@ class FlappySkyView(
         }
         toneGenerator = null
     }
-    override fun pauseGame() {
-        gameCanvas.stopLoop()
-    }
-    override fun resumeGame() {
-        gameCanvas.lastFrameNanos = 0L
-        gameCanvas.startLoop()
-    }
+    override fun pauseGame() { gameCanvas.stopLoop() }
+    override fun resumeGame() { gameCanvas.lastFrameNanos = 0L; gameCanvas.startLoop() }
+    override fun start() { gameCanvas.startGame() }
+    override fun pause() = pauseGame()
+    override fun resume() = resumeGame()
+    override fun restart() { gameCanvas.resetWorld(); gameCanvas.startGame() }
+    override fun dispose() { gameCanvas.stopLoop() }
+    override fun saveState(): String = FlappyWorlds.saveJson(this)
+    override fun restoreState(state: String) = FlappyWorlds.restoreJson(this, state)
     internal inner class FlappyCanvasView(context: Context) : View(context) {
         internal val viewport = GameViewport(1080f, 1920f)
         init {
@@ -124,6 +116,8 @@ class FlappySkyView(
         internal var birdRadius = 24f
         internal var wingPhase = 0f
         internal var groundOffset = 0f
+        internal var worldScroll = 0f
+        internal var appliedWorldId = -1
         internal var groundHeight = 80f
         internal var pipeWidth = 100f
         internal var pipeSpacing = 420f

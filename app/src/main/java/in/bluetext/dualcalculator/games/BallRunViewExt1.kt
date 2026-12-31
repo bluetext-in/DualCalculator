@@ -109,7 +109,8 @@ internal fun BallRunView.playSfx(tone: Int, durationMs: Int) {
 }
 
 internal fun BallRunView.currentSpeed(): Float {
-    val base = min(BallRunViewConsts.MAX_SPEED, BallRunViewConsts.BASE_SPEED + BallRunViewConsts.SPEED_ACCEL * elapsed)
+    val lvlMult = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)?.params?.get("speed") ?: 1f
+    val base = min(BallRunViewConsts.MAX_SPEED, (BallRunViewConsts.BASE_SPEED + BallRunViewConsts.SPEED_ACCEL * elapsed) * lvlMult)
     return if (boostTimer > 0f) min(BallRunViewConsts.MAX_SPEED + 4f, base * 1.28f) else base
 }
 
@@ -126,9 +127,12 @@ internal fun BallRunView.resetWorld() {
     shakeTimer = 0f
     shakeIntensity = 0f
     gameOverReason = ""
-    zoneIndex = 0
+    zoneIndex = (currentLevelId - 1) % zones.size
     speedLevel = 1
     zoneBannerTimer = 2.0f
+    coyoteTimer = 0f
+    nearMissRow = -1
+    juice.clear()
     rows.clear()
     particles.clear()
     lastGeneratedRow = -1
@@ -145,7 +149,19 @@ internal fun BallRunView.startGame() {
     playSfx(ToneGenerator.TONE_PROP_ACK, 80)
 }
 
-internal fun BallRunView.endGame(reason: String) {
+internal fun BallRunView.continueRun() {
+    state = GameState.PLAYING
+    hasShield = true
+    coyoteTimer = 0.25f
+    val ballRow = floor(pos + BallRunViewConsts.BALL_Z).toInt()
+    for (r in rows) if (r.index in (ballRow - 1)..(ballRow + 3)) {
+        r.gaps.fill(false)
+    }
+    consumeBlock(ballRow); consumeBlock(ballRow + 1); consumeSweeper(ballRow); consumeSweeper(ballRow + 1)
+    resumeGame()
+}
+
+internal fun BallRunView.endGame(reason: String, levelWon: Boolean = false) {
     if (state == GameState.GAME_OVER) return
     state = GameState.GAME_OVER
     gameOverReason = reason
@@ -153,8 +169,25 @@ internal fun BallRunView.endGame(reason: String) {
     shakeTimer = 0.35f
     shakeIntensity = 9f
     val finalScore = currentScore()
-    if (finalScore > bestScore) bestScore = finalScore
-    spawnBurst(laneToX(lanePos, BallRunViewConsts.BALL_Z), depthToY(BallRunViewConsts.BALL_Z), Color.parseColor("#FF4D8D"), 22)
-    playSfx(ToneGenerator.TONE_SUP_ERROR, 260)
-    onScore(gameKey, finalScore)
+    val isNewBest = finalScore > bestScore
+    if (isNewBest) bestScore = finalScore
+    juice.shake(12f, 0.3f)
+    juice.hitStop(55L)
+    spawnBurst(laneToX(lanePos, BallRunViewConsts.BALL_Z), depthToY(BallRunViewConsts.BALL_Z), if (levelWon) 0xFF4ADE80.toInt() else Color.parseColor("#FF4D8D"), 24)
+    gameContext?.audio?.playMaterial(if (levelWon) "win" else "explosion") ?: playSfx(if (levelWon) ToneGenerator.TONE_PROP_ACK else ToneGenerator.TONE_SUP_ERROR, 240)
+    if (levelWon) gameContext?.haptics?.success() else gameContext?.haptics?.heavy()
+    val lvl = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)
+    val stars = lvl?.starsForScore(finalScore) ?: when { finalScore >= 250 -> 3; finalScore >= 120 -> 2; finalScore >= 50 -> 1; else -> 0 }
+    val prog = gameContext?.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService
+    val reward = prog?.recordResultWithReward(gameKey, finalScore, `in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, currentLevelId, stars, levelWon || stars > 0, levelWon || stars > 0)
+        ?: run { onScore(gameKey, finalScore); `in`.bluetext.dualcalculator.games.core.RewardCalculator.calculate(`in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, finalScore, stars, levelWon, levelWon, isNewBest) }
+    onEndCallback?.invoke(
+        `in`.bluetext.dualcalculator.games.core.EndSummary(
+            title = if (levelWon) "STAGE CLEAR!" else reason.ifEmpty { "GAME OVER" },
+            scoreLabel = "Score", score = finalScore, bestScore = bestScore,
+            isNewBest = isNewBest && finalScore > 0, stars = reward.stars,
+            coinsEarned = reward.coins, xpEarned = reward.xp,
+            hasNextLevel = (levelWon || reward.stars >= 1) && currentLevelId < 25
+        )
+    )
 }

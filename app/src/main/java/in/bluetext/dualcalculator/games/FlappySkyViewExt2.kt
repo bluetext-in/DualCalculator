@@ -39,9 +39,11 @@ internal fun FlappySkyView.flappycanvasview_triggerGameOver(view: FlappyCanvasVi
         val prog = gameContext?.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService
         val reward = prog?.recordResultWithReward(gameKey, score, `in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, currentLevelId, stars, stars > 0, stars > 0)
             ?: run { onScore(gameKey, score); `in`.bluetext.dualcalculator.games.core.RewardCalculator.calculate(`in`.bluetext.dualcalculator.games.core.ScoreType.POINTS, score, stars, stars > 0, stars > 0, isNewBest) }
+        val medal = FlappyWorlds.medalForScore(score)
+        val endTitle = if (medal != null) "$medal MEDAL!" else "GAME OVER"
         onEndCallback?.invoke(
             `in`.bluetext.dualcalculator.games.core.EndSummary(
-                title = "GAME OVER", scoreLabel = "Score", score = score,
+                title = endTitle, scoreLabel = "Score", score = score,
                 bestScore = bestScore, isNewBest = isNewBest && score > 0,
                 stars = reward.stars, coinsEarned = reward.coins,
                 xpEarned = reward.xp,

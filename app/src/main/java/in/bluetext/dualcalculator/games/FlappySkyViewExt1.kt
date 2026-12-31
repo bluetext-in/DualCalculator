@@ -1,26 +1,10 @@
 package `in`.bluetext.dualcalculator.games
-import android.content.Context
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.RectF
-import android.graphics.Shader
-import android.graphics.Typeface
-import android.media.AudioManager
+
 import android.media.ToneGenerator
-import android.view.MotionEvent
-import android.view.View
-import android.widget.LinearLayout
-import kotlin.math.cos
-import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.sin
-import kotlin.random.Random
-import android.widget.LinearLayout.HORIZONTAL
-import android.widget.LinearLayout.VERTICAL
-import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.FlappySkyView.*
+import `in`.bluetext.dualcalculator.games.core.LevelRegistry
+import kotlin.math.*
+import kotlin.random.Random
 
 internal fun FlappySkyView.playTone(tone: Int, durationMs: Int) {
     if (!isSoundOn()) return
@@ -60,6 +44,11 @@ internal fun FlappySkyView.flappycanvasview_resetWorld(view: FlappyCanvasView) =
 
 internal fun FlappySkyView.flappycanvasview_startGame(view: FlappyCanvasView) = with(view) {
     resetWorld()
+    val lvl = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)
+    val speedMult = lvl?.params?.get("speed") ?: 1f
+    pipeSpeed = (1080f * 0.38f * speedMult).coerceIn(360f, 680f)
+    FlappyWorlds.applyTheme(this, FlappyWorlds.forLevel(currentLevelId))
+    appliedWorldId = currentLevelId
     state = GameState.PLAYING
     birdVelocity = flapImpulse
     spawnPipe(1080f + pipeWidth * 0.5f)
@@ -69,11 +58,14 @@ internal fun FlappySkyView.flappycanvasview_startGame(view: FlappyCanvasView) = 
 
 internal fun FlappySkyView.flappycanvasview_spawnPipe(view: FlappyCanvasView, startX: Float) = with(view) {
     val playableH = max(120f, 1920f - groundHeight)
-    val gapHeight = (playableH * 0.27f).coerceIn(birdRadius * 6.0f, playableH * 0.42f)
+    val lvl = `in`.bluetext.dualcalculator.games.core.LevelRegistry.getLevel(gameKey, currentLevelId)
+    val gapScale = lvl?.params?.get("gapScale") ?: 1f
+    val gapHeight = (playableH * 0.27f * gapScale).coerceIn(birdRadius * 5.2f, playableH * 0.42f)
     val minTop = playableH * 0.14f
     val maxTop = max(minTop + 10f, playableH - gapHeight - playableH * 0.14f)
     val gapTop = minTop + Random.nextFloat() * (maxTop - minTop)
-    pipes.add(Pipe(x = startX, gapTop = gapTop, gapHeight = gapHeight))
+    val moveAmp = if (currentLevelId >= 3) (currentLevelId - 2) * 34f else 0f
+    pipes.add(Pipe(x = startX, gapTop = gapTop, gapHeight = gapHeight, baseGapTop = gapTop, moveAmp = moveAmp, movePhase = Random.nextFloat() * 6.28f))
 }
 
 internal fun FlappySkyView.flappycanvasview_startLoop(view: FlappyCanvasView) = with(view) {
@@ -121,6 +113,7 @@ internal fun FlappySkyView.flappycanvasview_update(view: FlappyCanvasView, dt: F
         GameState.PLAYING -> {
             wingPhase += dt * 15f
             groundOffset = (groundOffset + pipeSpeed * dt) % 48f
+            worldScroll += pipeSpeed * dt
 
             birdVelocity += gravity * dt
             birdY += birdVelocity * dt
@@ -138,6 +131,11 @@ internal fun FlappySkyView.flappycanvasview_update(view: FlappyCanvasView, dt: F
             while (iterator.hasNext()) {
                 val pipe = iterator.next()
                 pipe.x -= pipeSpeed * dt
+                if (pipe.moveAmp > 0f) {
+                    val minTop = playableH * 0.10f
+                    val maxTop = max(minTop + 10f, playableH - pipe.gapHeight - playableH * 0.10f)
+                    pipe.gapTop = (pipe.baseGapTop + sin(timeSeconds * 1.9f + pipe.movePhase) * pipe.moveAmp).coerceIn(minTop, maxTop)
+                }
 
                 if (!pipe.scored && pipe.x + pipeWidth < birdX - birdRadius * 0.2f) {
                     pipe.scored = true

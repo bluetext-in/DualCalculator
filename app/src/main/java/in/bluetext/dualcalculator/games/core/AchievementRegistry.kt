@@ -44,7 +44,17 @@ object AchievementRegistry {
         AchievementDef("n2048_512", "2048", "Tile Builder", "Score 512+ in 2048", 512, 15, "best_n2048"),
         AchievementDef("n2048_2048", "2048", "2048 Master", "Score 2,048+ in 2048", 2048, 30, "best_n2048"),
         AchievementDef("n2048_5000", "2048", "Grand Merger", "Score 5,000+ in 2048", 5000, 45, "best_n2048"),
-        AchievementDef("n2048_play5", "2048", "Number Runner", "Play 2048 5 times", 5, 15, "played_n2048")
+        AchievementDef("n2048_play5", "2048", "Number Runner", "Play 2048 5 times", 5, 15, "played_n2048"),
+        // Ball Run (4)
+        AchievementDef("ballrun_100", "Ball Run", "Rolling Start", "Score 100+ in Ball Run", 100, 15, "best_ballrun"),
+        AchievementDef("ballrun_300", "Ball Run", "Speed Runner", "Score 300+ in Ball Run", 300, 25, "best_ballrun"),
+        AchievementDef("ballrun_nearmiss", "Ball Run", "Close Call", "Trigger 5 near misses", 5, 25, "event_ballrun_nearmiss"),
+        AchievementDef("ballrun_play5", "Ball Run", "Track Regular", "Play Ball Run 5 times", 5, 15, "played_ballrun"),
+        // Tower Stacker (4)
+        AchievementDef("tower_50", "Tower Stacker", "First Floors", "Score 50+ in Tower Stacker", 50, 15, "best_tower"),
+        AchievementDef("tower_150", "Tower Stacker", "High Rise", "Score 150+ in Tower Stacker", 150, 25, "best_tower"),
+        AchievementDef("tower_perfect5", "Tower Stacker", "Laser Focus", "Land a 5x Perfect streak", 1, 30, "event_tower_perfect5"),
+        AchievementDef("tower_play5", "Tower Stacker", "Master Builder", "Play Tower Stacker 5 times", 5, 15, "played_tower")
     )
 
     fun register(defs: List<AchievementDef>) {

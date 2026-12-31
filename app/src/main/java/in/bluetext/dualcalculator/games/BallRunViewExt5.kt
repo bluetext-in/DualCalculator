@@ -70,40 +70,32 @@ internal fun BallRunView.gamecanvasview_drawBall(view: GameCanvasView, canvas: C
     rect.set(bx - BallRunViewConsts.BALL_RADIUS * 1.1f, by + BallRunViewConsts.BALL_RADIUS * 0.55f, bx + BallRunViewConsts.BALL_RADIUS * 1.1f, by + BallRunViewConsts.BALL_RADIUS * 1.05f)
     canvas.drawOval(rect, paint)
 
-    // Outer cyan glow
-    paint.shader = RadialGradient(
-        bx, by, BallRunViewConsts.BALL_RADIUS * 1.9f,
-        Color.argb(130, 0, 245, 255),
-        Color.argb(0, 0, 245, 255),
-        Shader.TileMode.CLAMP
-    )
+    val ballSkin = (gameContext?.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService)?.selectedSkin("ball") ?: "default"
+    val glowCol: Int; val bodyTop: Int; val bodyBot: Int; val stripeCol: Int
+    when (ballSkin) {
+        "ball_solar" -> { glowCol = Color.argb(140, 251, 146, 60); bodyTop = 0xFFFEF08A.toInt(); bodyBot = 0xFFEA580C.toInt(); stripeCol = 0xFFFDE047.toInt() }
+        "ball_void" -> { glowCol = Color.argb(140, 192, 132, 252); bodyTop = 0xFFE9D5FF.toInt(); bodyBot = 0xFF7E22CE.toInt(); stripeCol = 0xFFEC4899.toInt() }
+        else -> { glowCol = Color.argb(130, 0, 245, 255); bodyTop = Color.parseColor("#B2FEFA"); bodyBot = Color.parseColor("#00B4D8"); stripeCol = Color.parseColor("#22C55E") }
+    }
+    paint.shader = RadialGradient(bx, by, BallRunViewConsts.BALL_RADIUS * 1.9f, glowCol, 0, Shader.TileMode.CLAMP)
     canvas.drawCircle(bx, by, BallRunViewConsts.BALL_RADIUS * 1.9f, paint)
     paint.shader = null
 
-    // Shield aura
     if (hasShield) {
         strokePaint.color = Color.parseColor("#38BDF8")
         strokePaint.strokeWidth = 3f
         canvas.drawCircle(bx, by, BallRunViewConsts.BALL_RADIUS + 6f + sin(elapsed * 8f) * 1.5f, strokePaint)
     }
 
-    // Ball body
-    paint.shader = RadialGradient(
-        bx - 5f, by - 6f, BallRunViewConsts.BALL_RADIUS * 1.2f,
-        Color.parseColor("#B2FEFA"),
-        Color.parseColor("#00B4D8"),
-        Shader.TileMode.CLAMP
-    )
+    paint.shader = RadialGradient(bx - 5f, by - 6f, BallRunViewConsts.BALL_RADIUS * 1.2f, bodyTop, bodyBot, Shader.TileMode.CLAMP)
     canvas.drawCircle(bx, by, BallRunViewConsts.BALL_RADIUS, paint)
     paint.shader = null
 
-    // Rolling green stripes clipped to ball
     canvas.save()
     path.reset()
     path.addCircle(bx, by, BallRunViewConsts.BALL_RADIUS, Path.Direction.CW)
     canvas.clipPath(path)
-
-    paint.color = Color.parseColor("#22C55E")
+    paint.color = stripeCol
     val stripeOffset = ((ballRoll % (PI.toFloat() * 2f)) / (PI.toFloat() * 2f)) * BallRunViewConsts.BALL_RADIUS * 2f
     for (k in -1..1) {
         val sy = by - BallRunViewConsts.BALL_RADIUS + ((stripeOffset + (k + 1) * BallRunViewConsts.BALL_RADIUS) % (BallRunViewConsts.BALL_RADIUS * 2f))
