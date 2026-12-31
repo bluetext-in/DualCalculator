@@ -6,13 +6,13 @@ import android.view.Choreographer
  * Shared Choreographer-driven frame loop with delta-time clamping (max 33 ms)
  * so physics stay smooth and frame-rate independent with zero per-frame allocations.
  */
-class GameLoop(
-    private val onTick: (dtSeconds: Float) -> Unit
-) : Choreographer.FrameCallback {
+class GameLoop(private val onTick: FrameStep) : Choreographer.FrameCallback {
 
     private var choreographer: Choreographer? = null
     private var lastFrameNanos: Long = 0L
     private var speedScale: Float = 1f
+    private val clock = FixedStepClock()
+    val interpolation get() = clock.interpolation
     var isRunning: Boolean = false
         private set
     var isPaused: Boolean = false
@@ -27,6 +27,7 @@ class GameLoop(
         isRunning = true
         isPaused = false
         lastFrameNanos = 0L
+        clock.reset()
         val ch = choreographer ?: Choreographer.getInstance().also { choreographer = it }
         ch.postFrameCallback(this)
     }
@@ -34,6 +35,7 @@ class GameLoop(
     fun pause() {
         if (!isRunning || isPaused) return
         isPaused = true
+        clock.reset()
         choreographer?.removeFrameCallback(this)
         lastFrameNanos = 0L
     }
@@ -48,6 +50,7 @@ class GameLoop(
 
     fun stop() {
         isRunning = false
+        clock.reset()
         isPaused = false
         choreographer?.removeFrameCallback(this)
         lastFrameNanos = 0L
@@ -57,7 +60,7 @@ class GameLoop(
         if (!isRunning || isPaused) return
         val dt = computeClampedDt(lastFrameNanos, frameTimeNanos, speedScale)
         lastFrameNanos = frameTimeNanos
-        onTick(dt)
+        clock.advance(dt,onTick)
         if (isRunning && !isPaused) {
             choreographer?.postFrameCallback(this)
         }

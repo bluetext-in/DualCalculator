@@ -2,7 +2,6 @@ package `in`.bluetext.dualcalculator.games
 
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.view.MotionEvent
 import android.view.View
 import `in`.bluetext.dualcalculator.games.core.*
@@ -22,19 +21,39 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
     )
     private val endless = songs[0] + songs[1] + songs[2]
     private val viewport = GameViewport(400f, 720f)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 19f }
+    private val art = PianoArt((ctx.progression as ProgressionService).selectedSkin("keys"))
     private val juice = ctx.juice as GameJuice
     private var notes = songs[0]
     private var index = 0
     private var top = 0f
+    private var previous = 0f
     private var holding = false
     private var held = 0f
     private var combo = 0
     private var misses = 0
-    private val digits = ArcadeDigits()
+    private var guard = false
+    private var perfects = 0
     private val loop = GameLoop(::tick)
     val session: StageSession = StageSession(ctx, "Tap the lowest tile. Hold gold tiles until they disappear. Two missed notes replay.",
         ::reset, { loop.pause(); holding = false }, { loop.start(); loop.resume() })
+
+    init {
+        session.saveRound = {
+            org.json.JSONObject().put("index",index).put("combo",combo).put("misses",misses)
+                .put("top",top.toDouble()).put("guard",guard).put("perfect",perfects).toString()
+        }
+        session.loadRound = { raw ->
+            reset()
+            val state = org.json.JSONObject(raw)
+            index = state.getInt("index")
+            combo = state.getInt("combo")
+            misses = state.getInt("misses")
+            top = state.getDouble("top").toFloat()
+            previous = top
+            guard = state.getBoolean("guard")
+            perfects = state.getInt("perfect")
+        }
+    }
 
     private fun reset() {
         notes = songs.getOrNull(session.level.id - 1) ?: endless
@@ -42,8 +61,12 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
         combo = 0
         misses = 0
         top = 250f
+        previous = top
+        perfects = 0
+        guard = false
         holding = false
         juice.clear()
+        art.reset()
     }
 
     private fun lane(i: Int) = (notes[i % notes.size] + i * 3) and 3
@@ -51,11 +74,13 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
 
     private fun tick(seconds: Float) {
         val dt = juice.update(seconds)
+        previous = top
+        art.advance(dt)
         if (holding) {
             held += dt
             if (held >= 0.45f) complete()
         } else {
-            top += dt * (175f + minOf(160f, index * 1.6f))
+            top += dt * (175f + 35f * minOf(2,index / 16))
             if (top > 720f) miss()
         }
         invalidate()
@@ -64,36 +89,50 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
     private fun miss() {
         holding = false
         combo = 0
-        misses++
-        juice.flash(Color.RED, 0.35f)
+        if (guard) guard = false else misses++
+        ctx.audio.playSfx("hit")
+        juice.flash(Color.RED, 0.16f)
         ctx.haptics.error()
         top = 270f
+        previous = top
         if (misses >= 3) session.finish(index, notes === endless && index >= 15)
     }
 
     private fun complete() {
         holding = false
+        val x = lane(index) * 100f + 50f
+        art.strike(x,top)
+        juice.burst(x,top + 68f,if (long(index)) 0xffffd38a.toInt() else art.accent,10)
         index++
         combo++
+        if (combo % 10 == 0) {
+            guard = true
+            ctx.audio.playSfx("combo",combo/10)
+        }
         if (combo == 20) session.event("keys_combo")
         top -= 140f
+        previous = top
         if (notes !== endless && index == notes.size) {
             session.event("keys_song")
             if (misses == 0) session.event("keys_clean")
-            session.finish(index, true, 3 - misses)
+            session.finish(index + perfects, true, 3 - misses)
         }
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (loop.isPaused || !loop.isRunning) return true
-        val x = viewport.screenToLogicalX(event.x)
-        val y = viewport.screenToLogicalY(event.y)
+        val x = 400f * event.x / width
+        val y = 720f * event.y / height
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> when {
-                y < 64f && x > 310f -> session.pauseCard()
+                y < 62f -> return true
                 (x / 100).toInt() != lane(index) || y < top || y > top + 128f -> miss()
                 else -> {
                     holding = long(index)
+                    if (y in (top+43f)..(top+85f)) {
+                        perfects += 1 + minOf(combo/10,2)
+                        juice.popup("Perfect",x.coerceIn(94f,306f),(top+48f).coerceIn(180f,685f),0xffffd38a.toInt())
+                    }
                     held = 0f
                     ctx.audio.playNote(440.0 * 2.0.pow((notes[index % notes.size] - 69) / 12.0), if (holding) 0.52 else 0.23)
                     ctx.haptics.light()
@@ -110,33 +149,19 @@ internal class PianoTilesView(private val ctx: GameContext) : View(ctx.activity)
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = viewport.updateSize(w, h)
 
     override fun onDraw(canvas: Canvas) {
-        viewport.beginFrame(canvas, 0xFF0F172A.toInt(), 0xFF334155.toInt())
+        canvas.save()
+        canvas.scale(viewport.viewWidth / 400f,viewport.viewHeight / 720f)
+        art.lanes(canvas,minOf(2,index / 16))
+        val y0 = previous + (top - previous) * loop.interpolation
         for (offset in 0..6) {
             val i = index + offset
             if (notes !== endless && i >= notes.size) break
-            val x = lane(i) * 100f + 4f
-            val y = top - offset * 140f
-            paint.color = if (long(i)) 0xFFFBBF24.toInt() else if (offset == 0) Color.CYAN else Color.BLACK
-            canvas.drawRoundRect(x, y, x + 92f, y + 128f, 10f, 10f, paint)
-            if (long(i)) {
-                paint.color = Color.BLACK
-                canvas.drawText("HOLD", x + 18f, y + 65f, paint)
-                if (holding && offset == 0) canvas.drawRect(x, y, x + 92f * held / 0.45f, y + 10f, paint)
-            }
+            val y = y0 - offset * 140f
+            if (y < -130f) break
+            art.tile(canvas,lane(i)*100f+50f,y,long(i),offset==0,if (holding && offset==0) held/.45f else 0f)
         }
-        paint.color = 0xFF0F172A.toInt()
-        canvas.drawRect(0f, 0f, 400f, 56f, paint)
-        paint.color = Color.WHITE
-        paint.textSize = 15f
-        canvas.drawText("Notes", 8f, 34f, paint)
-        digits.draw(canvas, index, 54f, 34f, paint)
-        canvas.drawText("Combo", 108f, 34f, paint)
-        digits.draw(canvas, combo, 162f, 34f, paint)
-        canvas.drawText("Misses", 220f, 34f, paint)
-        digits.draw(canvas, misses, 275f, 34f, paint)
-        paint.textSize = 19f
-        canvas.drawText("Pause", 330f, 34f, paint)
+        art.hud(canvas,index,combo,misses,guard)
         juice.draw(canvas, 400f, 720f)
-        viewport.endFrame(canvas)
+        canvas.restore()
     }
 }

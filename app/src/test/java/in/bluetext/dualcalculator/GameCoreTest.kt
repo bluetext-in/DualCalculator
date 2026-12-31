@@ -18,6 +18,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GameCoreTest {
+    @Test fun fixedSimulationIsIndependentOfRefreshRateAndPauseDiscardsDebt() {
+        val clock = `in`.bluetext.dualcalculator.games.core.FixedStepClock()
+        var count = 0
+        val tick = `in`.bluetext.dualcalculator.games.core.FrameStep { count++ }
+        repeat(60) { clock.advance(1f / 60, tick) }
+        assertEquals(120, count)
+        repeat(120) { clock.advance(1f / 120, tick) }
+        assertEquals(240, count)
+        clock.advance(1f / 240,tick)
+        assertEquals(.5f, clock.interpolation,.001f)
+        clock.reset()
+        assertEquals(0f, clock.interpolation,.001f)
+    }
     @Test fun genreEnvelopesHaveHeadroomAndReturnToSilence() {
         val samples = ShortArray(GameAudioSynth.SAMPLE_RATE / 2)
         for (genre in gameCategories) {
