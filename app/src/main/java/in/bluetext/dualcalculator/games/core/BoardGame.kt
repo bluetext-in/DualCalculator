@@ -6,7 +6,7 @@ import android.view.View
 import org.json.JSONObject
 import java.util.concurrent.Future
 
-internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
+internal class BoardGame(val ctx: GameContext, private val onResult: () -> Unit) : View(ctx.activity) {
     val gameId = ctx.gameId
     val session = StageSession(ctx, boardInstructions(gameId), ::reset, ::freeze, ::resume)
     var ui = BoardLayout(false)
@@ -16,12 +16,7 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
     private val art = BoardArt(ctx.juice as GameJuice)
     val materials = arrayOf("wood", "stone", "felt")
     var material = 0
-    val options = when (gameId) {
-        "tictac" -> arrayOf("3 × 3", "4 × 4")
-        "checkers" -> arrayOf("Must jump", "Free choice")
-        "dotsboxes" -> arrayOf("3 × 3", "4 × 4", "5 × 5", "6 × 6")
-        else -> arrayOf("")
-    }
+    val options = boardOptions(gameId)
     var round = BoardRound(gameId, 0, false)
         private set
     val rules get() = round.rules
@@ -33,7 +28,9 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
     var status = ""
     var changed = 0L
     var duration = 300L
-    private var active = false
+    var active = false
+        private set
+    private val hardDraw get() = gameId == "tictac" && session.level.id == 3 && board.result == 2
     private var hintOnResume = false
     private var generation = 0
     private var task: Future<*>? = null
@@ -70,6 +67,7 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
         generation++
         task?.cancel(true)
         task = null
+        art.clear()
         removeCallbacks(advance)
     }
 
@@ -86,7 +84,6 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
         freeze()
         hintOnResume = false
         round = BoardRound(gameId, round.variant, session.level.id == 4)
-        art.clear()
     }
 
     private fun refresh() {
@@ -98,7 +95,7 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
             else -> ""
         }
         status = when (board.result) {
-            2 -> "Draw"
+            2 -> if (hardDraw) "Draw · Hard cleared" else "Draw"
             1 -> "Player 1 wins"
             -1 -> if (round.local) "Player 2 wins" else "Computer wins"
             else -> if (round.cpu) "Thinking…" else if (board.turn == 1) "Player 1" else "Player 2"
@@ -152,9 +149,10 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
         if (win && !round.local) {
             session.event("${gameId}_board_win")
             if (round.assists == 0) session.event("${gameId}_board_clean")
-            if (session.level.id == 3) session.event("${gameId}_board_hard")
         }
-        session.finish(if (win) 1 else 0, win, round.starMetric, status)
+        if ((win || hardDraw) && session.level.id == 3) session.event("${gameId}_board_hard")
+        session.finish(if (win) 1 else 0, win, round.starMetric, status, levelCompleted = win || hardDraw)
+        onResult()
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
@@ -174,7 +172,6 @@ internal class BoardGame(val ctx: GameContext) : View(ctx.activity) {
             ui.undo.contains(x, y) && round.previous != null -> {
                 freeze()
                 round.undo()
-                art.clear()
                 resume()
             }
             ui.surface.contains(x, y) -> {

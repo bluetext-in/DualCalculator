@@ -1,6 +1,7 @@
 package `in`.bluetext.dualcalculator
 
 import android.content.SharedPreferences
+import `in`.bluetext.dualcalculator.games.core.AchievementRegistry
 import `in`.bluetext.dualcalculator.games.core.DailyService
 import `in`.bluetext.dualcalculator.games.core.ProgressionService
 import `in`.bluetext.dualcalculator.games.core.RewardCalculator
@@ -14,6 +15,17 @@ import org.junit.Test
  * Unit tests covering Batch 3 requirements: reward calculation, migration safety, and daily seeding.
  */
 class ProgressionTest {
+    @Test
+    fun cleanHardBoardWinCreditsAllSimultaneousAchievementsOnce() {
+        val prefs = InMemoryPrefs(mutableMapOf("coins" to 7))
+        for (event in listOf("win", "clean", "hard")) {
+            AchievementRegistry.recordEvent(prefs, "gomoku_board_$event")
+        }
+        val unlocked = AchievementRegistry.checkAndUnlock(prefs)
+        assertEquals(3, unlocked.count { it.group == "Gomoku" })
+        assertEquals(7 + unlocked.sumOf { it.rewardCoins }, prefs.getInt("coins", 0))
+        assertTrue(AchievementRegistry.checkAndUnlock(prefs).none { it.group == "Gomoku" })
+    }
 
     @Test
     fun normalizedRewardsBalanceWinsAndPointsGames() {

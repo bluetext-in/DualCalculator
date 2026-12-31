@@ -3,8 +3,69 @@ package `in`.bluetext.dualcalculator
 import `in`.bluetext.dualcalculator.games.core.*
 import org.junit.Assert.*
 import org.junit.Test
+import java.util.concurrent.TimeUnit
+import kotlin.random.Random
 
 class BoardTest {
+    @Test fun gomokuBlocksAGapButTakesAWinFirst() {
+        val rules = BoardRound("gomoku", 0, false).rules
+        val cells = IntArray(225)
+        for (i in listOf(0, 16, 32, 64)) cells[i] = 1
+        assertEquals(48, BoardAi.choose(rules, Position(cells, -1), 3))
+        for (i in 195..198) cells[i] = -1
+        val p = Position(cells, -1)
+        val win = BoardAi.choose(rules, p, 3)
+        assertEquals(199, win)
+        assertEquals(-1, rules.play(p, win).result)
+        assertEquals(0, cells[win])
+    }
+
+    @Test fun gomokuDoesNotWrapAtTheSideAndAcceptsAnOverline() {
+        val rules = LineRules(15, goal = 5)
+        val cells = IntArray(225)
+        for (i in 13..16) cells[i] = 1
+        assertEquals(0, rules.play(Position(cells), 17).result)
+        for (i in listOf(15, 16, 18, 19, 20)) cells[i] = 1
+        assertEquals(1, rules.play(Position(cells), 17).result)
+    }
+
+    @Test fun aiSearchRunsOffCallerThreadAndReturnsALegalMove() {
+        val p = BoardRound("gomoku", 0, false)
+        p.play(112)
+        val caller = Thread.currentThread()
+        var reply = -1
+        var worker: Thread? = null
+        BoardAi.submit(p.rules, p.board, 3) {
+            reply = it
+            worker = Thread.currentThread()
+        }.get(3, TimeUnit.SECONDS)
+        assertNotSame(caller, worker)
+        assertTrue(reply in p.legal)
+        assertEquals(112, p.board.last)
+    }
+
+    @Test fun everyBoardVariantCanResumeAndUndoALocalMove() {
+        val boards = loadCatalogGames().filter { it.category == "Board" }
+        assertEquals(6, boards.size)
+        for (game in boards) {
+            assertTrue(game.hasLevels)
+            assertEquals(4, LevelRegistry.getPackSize(game.id))
+            assertTrue(AchievementRegistry.grouped().getValue(game.title).size in 3..5)
+            for (variant in boardOptions(game.id).indices) {
+                val original = BoardRound(game.id, variant, true)
+                repeat(5) { original.play(original.legal.first()) }
+                val restored = BoardRound(game.id, variant, true)
+                restored.restore(original.moveLog(), 0, false, -1)
+                assertArrayEquals(original.board.cells, restored.board.cells)
+                assertEquals(original.legal, restored.legal)
+                restored.undo()
+                assertArrayEquals(original.previous!!.cells, restored.board.cells)
+                assertEquals(original.previous!!.turn, restored.board.turn)
+                assertFalse(restored.cpu)
+            }
+        }
+    }
+
     @Test fun jumpLocksPieceUntilCrowning() {
         val rules = CheckerRules(true)
         val p = Position(IntArray(64).apply {
@@ -57,5 +118,22 @@ class BoardTest {
         for (m in listOf(0,4,1,5,2,6)) p = rules.play(p,m)
         assertEquals(0, p.result)
         assertEquals(1, rules.play(p,3).result)
+    }
+
+    @Test fun fourByFourHardRetainsDefensiveRepliesFromEveryOpening() {
+        val rules = LineRules(4)
+        val random = Random(24)
+        for (opening in 0..15) repeat(20) {
+            var p = rules.play(rules.initial(), opening)
+            while (p.result == 0) {
+                val move = if (p.turn == -1) rules.searchMoves(p, hardRoot = true).random(random)
+                    else rules.moves(p).random(random)
+                p = rules.play(p, move)
+                if (p.turn == 1 && p.result == 0) {
+                    assertFalse(rules.moves(p).any { rules.play(p, it).result == 1 })
+                }
+            }
+            assertNotEquals(1, p.result)
+        }
     }
 }

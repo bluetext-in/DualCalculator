@@ -12,11 +12,8 @@ import `in`.bluetext.dualcalculator.games.BlackjackView
 import `in`.bluetext.dualcalculator.games.BrickBreakerSpecView
 import `in`.bluetext.dualcalculator.games.BubblePopView
 import `in`.bluetext.dualcalculator.games.ChattyCatView
-import `in`.bluetext.dualcalculator.games.CheckersView
-import `in`.bluetext.dualcalculator.games.ConnectFourView
 import `in`.bluetext.dualcalculator.games.FallingBlocksView
 import `in`.bluetext.dualcalculator.games.FlappySkyView
-import `in`.bluetext.dualcalculator.games.GomokuView
 import `in`.bluetext.dualcalculator.games.HangmanView
 import `in`.bluetext.dualcalculator.games.LightsOutView
 import `in`.bluetext.dualcalculator.games.MemoryView
@@ -24,11 +21,9 @@ import `in`.bluetext.dualcalculator.games.Merge2048View
 import `in`.bluetext.dualcalculator.games.MinesweeperView
 import `in`.bluetext.dualcalculator.games.PianoTilesView
 import `in`.bluetext.dualcalculator.games.PongView
-import `in`.bluetext.dualcalculator.games.ReversiView
 import `in`.bluetext.dualcalculator.games.SnakeView
 import `in`.bluetext.dualcalculator.games.SudokuView
 import `in`.bluetext.dualcalculator.games.SwatView
-import `in`.bluetext.dualcalculator.games.TicTacToeView
 import `in`.bluetext.dualcalculator.games.TowerStackerView
 import `in`.bluetext.dualcalculator.games.TriviaQuizView
 import `in`.bluetext.dualcalculator.games.WaterSortView
@@ -36,13 +31,13 @@ import `in`.bluetext.dualcalculator.games.WhackAMoleView
 import `in`.bluetext.dualcalculator.games.WoodBlockPuzzleView
 import `in`.bluetext.dualcalculator.games.WordGuessView
 import `in`.bluetext.dualcalculator.games.WordScrambleView
+import `in`.bluetext.dualcalculator.games.core.BoardGame
 import `in`.bluetext.dualcalculator.games.core.DefaultGameAudioPort
 import `in`.bluetext.dualcalculator.games.core.GameContext
 import `in`.bluetext.dualcalculator.games.core.GameHaptics
 import `in`.bluetext.dualcalculator.games.core.GameJuice
 import `in`.bluetext.dualcalculator.games.core.GameProgressionPort
 import `in`.bluetext.dualcalculator.games.core.GameSession
-import `in`.bluetext.dualcalculator.games.core.BoardGame
 import `in`.bluetext.dualcalculator.games.core.GameSettings
 import `in`.bluetext.dualcalculator.games.core.LegacyGameSessionAdapter
 import `in`.bluetext.dualcalculator.games.core.ScoreType
@@ -84,27 +79,24 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         GameEngine.SWAT -> SwatView(this, g.id, g.icon, g.speedScale, ctx.onScore)
         GameEngine.SNAKE -> SnakeView(this, g.id, g.primary, g.speedScale, ctx.onScore)
         GameEngine.MERGE2048 -> wrap2048Showcase(g, ctx)
-        GameEngine.TTT -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
+        GameEngine.TTT, GameEngine.CONNECT4, GameEngine.REVERSI,
+        GameEngine.CHECKERS, GameEngine.DOTSBOXES, GameEngine.GOMOKU ->
+            BoardGame(ctx, ::notifyNewAchievements).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.MEMORY -> MemoryView(this, g.id, ctx.onScore)
         GameEngine.SHOOTER -> AlienWaveDefenseView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.REFLEX -> ArrowDuelView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.GOMOKU -> GomokuView(this, g.id, ctx.onScore)
         GameEngine.PIANO -> PianoTilesView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.WATERSORT -> WaterSortView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.BUBBLE -> BubblePopView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.CAT -> ChattyCatView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.CONNECT4 -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.MINESWEEPER -> MinesweeperView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.FALLING -> wrapFallingShowcase(g, ctx)
         GameEngine.WOODBLOCK -> WoodBlockPuzzleView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.SUDOKU -> SudokuView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.LIGHTSOUT -> LightsOutView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.REVERSI -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.HANGMAN -> HangmanView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.SCRAMBLE -> WordScrambleView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.BLACKJACK -> BlackjackView(this, g.id, ctx.isSoundOn, ctx.onScore)
-        GameEngine.CHECKERS -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
-        GameEngine.DOTSBOXES -> BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.WHACKMOLE -> WhackAMoleView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.WORDGUESS -> WordGuessView(this, g.id, ctx.isSoundOn, ctx.onScore)
         GameEngine.PONG -> PongView(this, ctx).host { disposeActiveSession(); showHub() }

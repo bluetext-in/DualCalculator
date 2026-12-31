@@ -9,7 +9,7 @@ Running list of items deferred to their target batches. Updated after every batc
 - Follow-ups: 2048 slide animation and shared pause card, remaining board viewport integration, puzzle reward options and frame allocation cleanup.
 
 ## Batch 7 (Board)
-- Easy/Medium/Hard AI (alpha-beta minimax off UI thread), 2-player mode, undo, material textures & sounds for all 6 board games.
+- Six board games now use `BoardGame` and `StageSession`. Test on a phone as listed below.
 
 ## Batch 8 (Word & Card)
 - Word Guess, Hangman, Word Scramble, Trivia Quiz, Blackjack (card back cosmetics appear when migrated).
@@ -18,6 +18,8 @@ Running list of items deferred to their target batches. Updated after every batc
 - Enable & upgrade Brick Breaker, Asteroids Field, Arrow Duel, Snake, Swat, and Memory in `GamesCatalog.kt` (33 total games).
 
 ## Decisions
+- Board modes: Easy plays randomly; Medium and Hard use background alpha-beta with 100/450 ms budgets. Hard solves standard Tic Tac Toe and reserves defensive pairs on 4×4. Drawing Hard clears the stage without adding a win. Two players share one device.
+- Boards: one free solo hint per round, then an optional rewarded ad unlocks further hints when available. Local hints and undo are free. A clear earns 3/2/1 stars for zero/one/two or more assists. Undo rewinds the computer's entire reply, including extra moves.
 - Puzzle stages: time and moves use lower winning scores. Water Sort uses reversible generation with a solution trace. Sudoku difficulty uses clue removal, not human solving techniques.
 - Piano uses public-domain melody excerpts with two miss retries. Mole targets increase every level. Cat styles are free and saved locally.
 - Bubble Shooter: 30 column layouts then 30 generated boards. Win by clearing or hitting the score goal; stars use shots remaining.
@@ -27,6 +29,13 @@ Running list of items deferred to their target batches. Updated after every batc
 - 5A: reserve short gestures for lane swipes; longer drags steer continuously. Use the metal sample for steel. Keep the existing non-test main banner ID.
 
 ## Pending device checks
+- All boards: switch Easy/Medium/Hard and local play, check wood/stone/felt rendering and sounds, haptics, free/rewarded hints with and without ads, stars, achievements, portrait/landscape insets, pause during AI, save/reopen, undo and retry.
+- Tic Tac Toe: 3×3 and 4×4 wins and draws, Hard draw stars, last mark and win pulse.
+- Connect Four: tap high and low in a column, full columns, gravity and bounce, diagonal wins.
+- Reversi: legal moves, sequential flips, counts, forced passes and final score.
+- Checkers: forced/free capture, select and jump, multi-jump restore, promotion crown and king movement.
+- Dots & Boxes: sizes 3×3 through 6×6, edge hit areas, two-box fill, scoring chains and undo.
+- Gomoku: edge intersections, hint and stone bounce, five in each direction, overlines and last-stone marker.
 - Falling Blocks: marathon, sprint, ultra timer, hold, next three, lock delay, kicks and rewarded continue.
 - 2048: goals and sizes, rapid swipes, restore, stars and undo.
 - Wood Block: placement glow, no-moves warning, rotation, streak and endless.

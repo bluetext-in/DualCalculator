@@ -8,7 +8,7 @@ import kotlin.math.sin
 
 internal class BoardArt(private val juice: GameJuice) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
-    private val colors = intArrayOf(0xffad7348.toInt(), 0xff64748b.toInt(), 0xff166548.toInt())
+    private val surface = BoardSurface()
     private val blue = 0xff172643.toInt()
     private val gold = 0xffffda70.toInt()
     private var lastFrame = 0L
@@ -41,13 +41,14 @@ internal class BoardArt(private val juice: GameJuice) {
         viewport.beginFrame(c, blue, 0xff101727.toInt())
         val now = SystemClock.uptimeMillis()
         val elapsed = now - changed
-        val t = (elapsed.toFloat() / duration).coerceIn(0f, 1f)
+        val t = if (active) (elapsed.toFloat() / duration).coerceIn(0f, 1f) else 1f
         ui.draw(c, paint, game)
         c.translate(0f, ui.boardShift)
-        paint.color = colors[material]
-        c.drawRoundRect(12f, 127f, 588f, 703f, 12f, 12f, paint)
-        when (val mode = rules) {
-            is DotsRules -> drawBoxes(game, c, mode, t)
+        surface.draw(c, material)
+        val mode = rules
+        when {
+            mode is DotsRules -> drawBoxes(game, c, mode, t)
+            gameId == "gomoku" -> surface.gomoku(c, game, t)
             else -> drawPieces(game, c, t)
         }
         if (board.result != 0) {
@@ -63,7 +64,7 @@ internal class BoardArt(private val juice: GameJuice) {
             juice.draw(c, 600f, 860f)
         }
         viewport.endFrame(c)
-        if (now < effectEnd || elapsed < duration || (board.result != 0 && elapsed < duration + 700)) {
+        if (active && (now < effectEnd || elapsed < duration || (board.result != 0 && elapsed < duration + 700))) {
             postInvalidateOnAnimation()
         }
     }

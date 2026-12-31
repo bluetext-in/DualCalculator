@@ -28,9 +28,9 @@ internal data class GameDef(
 internal val gameCategories = listOf("All", "Board", "Puzzle", "Sort", "Word", "Card", "Arcade")
 
 internal fun loadCatalogGames(): List<GameDef> = listOf(
-    GameDef("gomoku", "Gomoku", "Board", "⚫", GameEngine.GOMOKU, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, true, false, GameDifficulty.NORMAL, ScoreType.WINS),
+    GameDef("gomoku", "Gomoku", "Board", "⚫", GameEngine.GOMOKU, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.WINS),
     GameDef("woodblock", "Wood Block", "Puzzle", "🪵", GameEngine.WOODBLOCK, 0xFF92400E.toInt(), 0xFF451A03.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.POINTS),
-    GameDef("checkers", "Checkers", "Board", "♟️", GameEngine.CHECKERS, 0xFF92400E.toInt(), 0xFF451A03.toInt(), 1.0f, true, false, GameDifficulty.NORMAL, ScoreType.WINS),
+    GameDef("checkers", "Checkers", "Board", "♟️", GameEngine.CHECKERS, 0xFF92400E.toInt(), 0xFF451A03.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.WINS),
     GameDef("dotsboxes", "Dots & Boxes", "Board", "🟦", GameEngine.DOTSBOXES, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.WINS),
     GameDef("pianotiles", "Piano Tiles", "Arcade", "🎹", GameEngine.PIANO, 0xFF334155.toInt(), 0xFF0F172A.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.POINTS),
     GameDef("pong", "Pong", "Arcade", "🏓", GameEngine.PONG, 0xFF0F766E.toInt(), 0xFF064E3B.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.WINS),
@@ -48,11 +48,11 @@ internal fun loadCatalogGames(): List<GameDef> = listOf(
     GameDef("whackmole", "Whack-A-Mole", "Arcade", "🔨", GameEngine.WHACKMOLE, 0xFF14532D.toInt(), 0xFF052E16.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.POINTS),
     GameDef("alienwave", "Alien Wave", "Arcade", "👾", GameEngine.SHOOTER, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.POINTS),
     GameDef("ballrun", "Ball Run", "Arcade", "⚽", GameEngine.RUNNER, 0xFF0284C7.toInt(), 0xFF0C4A6E.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.POINTS),
-    GameDef("connect4", "Connect Four", "Board", "🔴", GameEngine.CONNECT4, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, true, false, GameDifficulty.NORMAL, ScoreType.WINS),
+    GameDef("connect4", "Connect Four", "Board", "🔴", GameEngine.CONNECT4, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.WINS),
     GameDef("wordguess", "Word Guess", "Word", "🟩", GameEngine.WORDGUESS, 0xFF15803D.toInt(), 0xFF14532D.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.MOVES),
     GameDef("lightsout", "Lights Out", "Puzzle", "💡", GameEngine.LIGHTSOUT, 0xFF0891B2.toInt(), 0xFF164E63.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.MOVES),
     GameDef("n2048", "2048", "Puzzle", "2️⃣", GameEngine.MERGE2048, 0xFF0F766E.toInt(), 0xFF064E3B.toInt(), 1.0f, false, true, GameDifficulty.NORMAL, ScoreType.POINTS),
     GameDef("minesweeper", "Minesweeper", "Puzzle", "💣", GameEngine.MINESWEEPER, 0xFF334155.toInt(), 0xFF0F172A.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.TIME),
-    GameDef("tictac", "Tic Tac Toe", "Board", "❌", GameEngine.TTT, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, true, false, GameDifficulty.NORMAL, ScoreType.WINS),
-    GameDef("reversi", "Reversi", "Board", "🟢", GameEngine.REVERSI, 0xFF166534.toInt(), 0xFF14532D.toInt(), 1.0f, true, false, GameDifficulty.NORMAL, ScoreType.WINS)
+    GameDef("tictac", "Tic Tac Toe", "Board", "❌", GameEngine.TTT, 0xFF1D4ED8.toInt(), 0xFF1E3A8A.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.WINS),
+    GameDef("reversi", "Reversi", "Board", "🟢", GameEngine.REVERSI, 0xFF166534.toInt(), 0xFF14532D.toInt(), 1.0f, true, true, GameDifficulty.NORMAL, ScoreType.WINS)
 )

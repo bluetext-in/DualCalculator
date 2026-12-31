@@ -91,7 +91,8 @@ object AchievementRegistry {
     }
 
     private val boards = boardTitles.flatMap { (id, title) ->
-        listOf("win" to "Beat the computer", "clean" to "Win without help", "hard" to "Beat Hard").map { (key, text) ->
+        val hard = if (id == "tictac") "Hold Hard to a draw" else "Beat Hard"
+        listOf("win" to "Beat the computer", "clean" to "Win without help", "hard" to hard).map { (key, text) ->
             AchievementDef("${id}_board_$key", title, text, "$title: $text", metricKey = "event_${id}_board_$key")
         }
     }
@@ -113,11 +114,12 @@ object AchievementRegistry {
             if (prefs.getString("ach_date_${def.id}", null) != null) continue
             if (progressOf(def, prefs) >= def.target) {
                 edit.putString("ach_date_${def.id}", today)
-                edit.putInt("coins", prefs.getInt("coins", 0) + def.rewardCoins)
                 unlocked.add(def)
             }
         }
-        if (unlocked.isNotEmpty()) edit.apply()
+        if (unlocked.isNotEmpty()) {
+            edit.putInt("coins", prefs.getInt("coins", 0) + unlocked.sumOf { it.rewardCoins }).apply()
+        }
         return unlocked
     }
 

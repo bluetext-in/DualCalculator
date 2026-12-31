@@ -76,17 +76,20 @@ internal class StageSession(
 
     fun event(key: String) = AchievementRegistry.recordEvent(prefs, key)
 
-    fun finish(score: Int, won: Boolean, metric: Int = score, title: String = if (won) "Stage clear" else "Game over") {
+    fun finish(
+        score: Int, won: Boolean, metric: Int = score,
+        title: String = if (won) "Stage clear" else "Game over", levelCompleted: Boolean = won
+    ) {
         if (!playing) return
         dispose()
         val lower = game.scoreType == ScoreType.TIME || game.scoreType == ScoreType.MOVES
-        val stars = if (won) level.starsForScore(metric, lower) else 0
-        val reward = progression.recordResultWithReward(game.id, score, game.scoreType, levelId, stars, won, won)
+        val stars = if (levelCompleted) level.starsForScore(metric, lower) else 0
+        val reward = progression.recordResultWithReward(game.id, score, game.scoreType, levelId, stars, won, levelCompleted)
         val improved = if (lower) won && score > 0 && (best == 0 || score < best) else score > best
         if (improved) best = score
-        val next = won && levelId < ctx.levels().size
-        if (won) ctx.haptics.success() else ctx.haptics.error()
-        ctx.audio.playMaterial(if (won) "win" else "over")
+        val next = won && levelId < ctx.levels().size && (game.category != "Board" || levelId < 3)
+        if (levelCompleted) ctx.haptics.success() else ctx.haptics.error()
+        ctx.audio.playMaterial(if (levelCompleted) "win" else "over")
         ctx.saveStore.saveSession(game.id, this)
         show(GameOverlays.createEndCard(activity, EndSummary(
             title, "Score", score, best, improved,
