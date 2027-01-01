@@ -62,7 +62,7 @@ class LegacyGameSessionAdapter(
 class DefaultGameAudioPort(private val engine: GameAudioEngine) : GameAudioPort {
     override fun rollingRate(rate: Float) = engine.rollingRate(rate)
     override fun playSfx(name: String, combo: Int) = engine.playSfx(name, combo)
-    override fun playMaterial(material: String, intensity: Float) = engine.playSfx(material)
+    override fun playMaterial(material: String, intensity: Float) = engine.playSfx(material, intensity = intensity)
     override fun playNote(freqHz: Double, durationSec: Double) = engine.playNote(freqHz, durationSec)
     override fun startMusic(category: String, tension: Boolean) = engine.startMusic(category, tension)
     override fun stopMusic() = engine.stopMusic()

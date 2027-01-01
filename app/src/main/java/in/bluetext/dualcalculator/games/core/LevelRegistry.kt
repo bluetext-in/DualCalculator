@@ -125,6 +125,7 @@ object LevelRegistry {
             LevelDef(4, "Orbit", GameDifficulty.NORMAL, 60, 22, 40, 60, mapOf("speed" to 0.68f)),
             LevelDef(5, "Space Needle", GameDifficulty.HARD, 80, 30, 55, 80, mapOf("speed" to 0.76f))
         ))
+        HiddenGameLevels.registerAll(::register)
     }
 
     fun register(gameId: String, levels: List<LevelDef>) {

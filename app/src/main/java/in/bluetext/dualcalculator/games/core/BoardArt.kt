@@ -13,10 +13,12 @@ internal class BoardArt(private val owner: BoardGame, private val juice: GameJui
     private val blue = 0xff172643.toInt()
     private val gold = 0xffffda70.toInt()
     private var lastFrame = 0L
+    private var animationElapsedMs = 0L
     private var effectEnd = 0L
 
     fun clear() {
         juice.clear()
+        animationElapsedMs = 0L
         effectEnd = 0L
     }
 
@@ -24,6 +26,7 @@ internal class BoardArt(private val owner: BoardGame, private val juice: GameJui
         val mode = round.rules
         val before = round.previous ?: return
         lastFrame = now
+        animationElapsedMs = 0L
         artist.onMove(owner,juice)
         effectEnd = now + 700
         if (mode is DotsRules) {
@@ -43,7 +46,11 @@ internal class BoardArt(private val owner: BoardGame, private val juice: GameJui
     fun draw(game: BoardGame, c: Canvas) = with(game) {
         viewport.beginFrame(c, 0xff0b1220.toInt(), 0xff05070d.toInt())
         val now = SystemClock.uptimeMillis()
-        val elapsed = now - changed
+        val dt = if (lastFrame == 0L) 0f else ((now - lastFrame) / 1000f).coerceIn(0f, 0.05f)
+        val timeScale = juice.update(dt)
+        lastFrame = now
+        if (timeScale > 0f) animationElapsedMs += (dt * timeScale * 1000f).toLong()
+        val elapsed = animationElapsedMs
         val t = if (active) (elapsed.toFloat() / duration).coerceIn(0f, 1f) else 1f
         ui.draw(c, paint, game)
         c.translate(0f, ui.boardShift)
@@ -64,8 +71,6 @@ internal class BoardArt(private val owner: BoardGame, private val juice: GameJui
             paint.style = Paint.Style.FILL
         }
         if (now < effectEnd) {
-            juice.update((now - lastFrame) / 1000f)
-            lastFrame = now
             juice.draw(c, 600f, 860f)
         }
         viewport.endFrame(c)

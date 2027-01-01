@@ -81,9 +81,9 @@ internal class GomokuView(ctx: Context, val gameKey: String, val onScore: (Strin
 }
 
 internal class WaterSortView(private val ctx: GameContext) : View(ctx.activity) {
-    private val p = Paint(Paint.ANTI_ALIAS_FLAG)
     private val palette = intArrayOf(0xFFEF4444.toInt(), 0xFF3B82F6.toInt(), 0xFF22C55E.toInt(), 0xFFFBBF24.toInt(),
         0xFFAB47BC.toInt(), 0xFF80DEEA.toInt(), 0xFFFF8A65.toInt())
+    private val renderer = WaterSortRenderer(palette)
     private val tubes = mutableListOf<MutableList<Int>>()
     private val puzzle = WaterPuzzle(tubes)
     private val viewport = GameViewport(1080f, 1440f)
@@ -92,11 +92,11 @@ internal class WaterSortView(private val ctx: GameContext) : View(ctx.activity) 
     private var arc = 0f
     private var from = 0
     private var dest = 0
+    private var pourUnits = 1
     private var hud = ""
     private val loop = GameLoop(::animate)
     val session: StageSession = StageSession(ctx, "Pour matching colors. Three undos and one optional extra tube.",
         ::setupLevel, loop::pause, loop::resume)
-
     private fun setupLevel() {
         loop.stop()
         puzzle.generate(session.level.id, palette)
@@ -128,16 +128,28 @@ internal class WaterSortView(private val ctx: GameContext) : View(ctx.activity) 
         val x = viewport.screenToLogicalX(e.x)
         val y = viewport.screenToLogicalY(e.y)
         if (y in 0f..170f) {
+            var boughtTube = false
+            var didUndo = false
             when {
-                x > 850 -> session.pauseCard()
-                x < 260 -> { puzzle.undo(); selected = -1 }
+                x > 850 -> { ctx.audio.playSfx("click"); session.pauseCard() }
+                x < 260 -> { didUndo = puzzle.undo(); selected = -1 }
                 x > 510 && !extra -> {
                     if ((ctx.progression as ProgressionService).spendCoins(20, "water_tube")) {
-                        tubes.add(mutableListOf()); extra = true
+                        tubes.add(mutableListOf()); extra = true; boughtTube = true
                     } else if (ctx.ads.isRewardedReady()) {
-                        ctx.ads.showRewarded("water_tube", { tubes.add(mutableListOf()); extra = true; refresh() })
+                        ctx.ads.showRewarded("water_tube", {
+                            tubes.add(mutableListOf()); extra = true
+                            ctx.audio.playSfx("reward"); ctx.haptics.success(); refresh()
+                        })
                     } else android.widget.Toast.makeText(context, "Need 20 coins", android.widget.Toast.LENGTH_SHORT).show()
                 }
+            }
+            if (didUndo) {
+                ctx.audio.playSfx("click")
+                ctx.haptics.light()
+            } else if (boughtTube) {
+                ctx.audio.playSfx("reward")
+                ctx.haptics.success()
             }
             refresh()
             return true
@@ -148,12 +160,29 @@ internal class WaterSortView(private val ctx: GameContext) : View(ctx.activity) 
         val startX = (w - (count * tw + (count - 1) * gap)) / 2f
         val idx = kotlin.math.floor((x - startX) / (tw + gap)).toInt()
         if (idx !in tubes.indices) { selected = -1; invalidate(); return true }
-        if (selected == -1) { if (tubes[idx].isNotEmpty()) selected = idx }
+        if (selected == -1) {
+            if (tubes[idx].isNotEmpty()) {
+                selected = idx
+                ctx.audio.playSfx("click")
+                ctx.haptics.light()
+            }
+        }
         else if (selected == idx) selected = -1
         else {
+            val source = tubes[selected]
+            val target = tubes[idx]
+            val color = source.lastOrNull()
+            var units = 0
+            if (color != null) {
+                for (i in source.lastIndex downTo 0) {
+                    if (source[i] != color || target.size + units >= 4) break
+                    units++
+                }
+            }
             if (puzzle.pour(selected, idx)) {
+                pourUnits = units.coerceAtLeast(1)
                 from = selected; dest = idx; arc = 1f
-                ctx.audio.playMaterial("water"); ctx.haptics.light()
+                ctx.audio.playMaterial("water", pourUnits / 4f); ctx.haptics.medium()
                 loop.start()
                 refresh()
             }
@@ -164,32 +193,8 @@ internal class WaterSortView(private val ctx: GameContext) : View(ctx.activity) 
 
     override fun onDraw(c: Canvas) {
         if (tubes.isEmpty()) return
-        val w = 1080f; val h = 1440f
         viewport.beginFrame(c, 0xFF090E1A.toInt(), 0xFF090E1A.toInt())
-        val count = tubes.size; val gap = 24f
-        val tw = ((w - gap * (count + 1)) / count).coerceAtMost(130f)
-        val th = 380f; val segH = (th - 20f) / 4f
-        val startX = (w - (count * tw + (count - 1) * gap)) / 2f; val baseY = h * 0.62f
-        for (i in tubes.indices) {
-            val x = startX + i * (tw + gap); val lift = if (i == selected) -36f else 0f; val top = baseY - th + lift
-            p.color = 0xFF1E293B.toInt(); c.drawRoundRect(x, top, x + tw, baseY + lift, 24f, 24f, p)
-            for (j in tubes[i].indices) {
-                p.color = tubes[i][j]
-                val sy = baseY + lift - 10f - (j + 1) * segH
-                val wobble = if (i == dest && j == tubes[i].lastIndex) kotlin.math.sin(arc * 18f) * arc * 8f else 0f
-                c.drawRoundRect(x + 8f, sy + 2f + wobble, x + tw - 8f, sy + segH - 2f, 10f, 10f, p)
-            }
-            p.style = Paint.Style.STROKE; p.strokeWidth = if (i == selected) 6f else 3f
-            p.color = if (i == selected) 0xFF80D5CB.toInt() else 0xFF64748B.toInt()
-            c.drawRoundRect(x, top, x + tw, baseY + lift, 24f, 24f, p); p.style = Paint.Style.FILL
-        }
-        p.color = Color.WHITE; p.textSize = 42f; p.textAlign = Paint.Align.CENTER
-        c.drawText(hud, w / 2f, 100f, p)
-        if (arc > 0f) {
-            p.color = tubes[dest].last()
-            val x = startX + (from * arc + dest * (1f - arc)) * (tw + gap) + tw / 2
-            c.drawCircle(x, baseY - th - 840f * arc * (1f - arc), 22f, p)
-        }
+        renderer.draw(c, tubes, selected, from, dest, arc, pourUnits, hud)
         viewport.endFrame(c)
     }
 }

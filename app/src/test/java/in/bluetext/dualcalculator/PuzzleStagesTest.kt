@@ -33,6 +33,10 @@ class PuzzleStagesTest {
             assertTrue(grid.slide(1) { _, _, _ -> })
             assertEquals(8, grid.cells[0][size - 1])
             assertEquals(4, grid.cells[0][size - 2])
+            assertEquals(3, grid.sourceA[size - 1])
+            assertEquals(2, grid.sourceB[size - 1])
+            assertEquals(1, grid.sourceA[size - 2])
+            assertEquals(0, grid.sourceB[size - 2])
             assertFalse(grid.slide(1) { _, _, _ -> })
         }
     }

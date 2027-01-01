@@ -87,12 +87,14 @@ class GameAudioEngine(
         return am.ringerMode == AudioManager.RINGER_MODE_NORMAL
     }
 
-    fun playSfx(name: String, combo: Int = 0) {
+    fun playSfx(name: String, combo: Int = 0, intensity: Float = 1f) {
         if (!isSfxOn() || !isDeviceAudible()) return
+        val gain = intensity.coerceIn(0f, 1f)
+        if (gain <= 0f) return
         if (name == "explosion" || name == "win" || name == "level" || name == "over" || name == "reward" || name == "clear") duckMusic(420L)
         val jitter = 0.96f + Random.nextFloat() * 0.08f
         val rate = (jitter + combo.coerceIn(0, 12) * 0.055f).coerceIn(0.5f, 2.0f)
-        val vol = (0.88f + Random.nextFloat() * 0.12f).coerceIn(0f, 1f)
+        val vol = (0.88f + Random.nextFloat() * 0.12f).coerceIn(0f, 1f) * gain
         val id = soundIds[name]
         val pool = soundPool
         if (pool != null && id != null && id > 0) {

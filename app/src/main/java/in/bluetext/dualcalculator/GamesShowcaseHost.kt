@@ -69,9 +69,9 @@ internal fun GamesActivity.wrapFlappyShowcase(g: GameDef, ctx: GameContext): Vie
             levels = LevelRegistry.getLevels(g.id),
             selectedLevelId = view.currentLevelId,
             howToSteps = listOf(
-                HowToStep("👆", "Tap anywhere to flap upward"),
-                HowToStep("🟢", "Thread through the pipe gaps"),
-                HowToStep("⭐", "Higher scores earn up to 3 stars")
+                HowToStep("TAP", "Tap anywhere to flap upward"),
+                HowToStep("GAP", "Thread through the pipe gaps"),
+                HowToStep("STAR", "Higher scores earn up to 3 stars")
             ),
             onSelectLevel = { view.currentLevelId = it },
             onStart = { continued = false; host.clearOverlay(); view.gameCanvas.startGame() }
@@ -171,9 +171,9 @@ internal fun GamesActivity.wrap2048Showcase(g: GameDef, ctx: GameContext): View 
             levels = ctx.levels(), selectedLevelId = view.levelId,
             onSelectLevel = { view.levelId = it; view.resetBoard() },
             howToSteps = listOf(
-                HowToStep("👆", "Swipe up, down, left, or right"),
-                HowToStep("➕", "Merge matching numbers to double them"),
-                HowToStep("🏆", "Reach the selected tile for three stars")
+                HowToStep("SWIPE", "Swipe up, down, left, or right"),
+                HowToStep("MERGE", "Merge matching numbers to double them"),
+                HowToStep("GOAL", "Reach the selected tile for three stars")
             ),
             onStart = { host.clearOverlay(); view.start() }
         )

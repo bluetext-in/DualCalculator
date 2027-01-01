@@ -27,6 +27,8 @@ internal fun FallingBlocksView.holdPiece() {
     val saved = held
     held = piece.tetromino
     usedHold = true
+    gameContext?.audio?.playMaterial("glass")
+    gameContext?.haptics?.light()
     spawnPiece(saved)
     boardView.invalidate()
 }

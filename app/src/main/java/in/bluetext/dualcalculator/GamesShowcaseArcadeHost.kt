@@ -48,8 +48,8 @@ internal fun GamesActivity.wrapBallRunShowcase(g: GameDef, ctx: GameContext): Vi
             selectedLevelId = view.currentLevelId,
             howToSteps = listOf(
                 HowToStep("◀▶", "Drag or hold Left/Right to steer"),
-                HowToStep("💎", "Grab gems, shields & speed boosts"),
-                HowToStep("🚧", "Dodge blocks & gaps for 3 stars")
+                HowToStep("BOOST", "Grab gems, shields & speed boosts"),
+                HowToStep("DODGE", "Dodge blocks & gaps for 3 stars")
             ),
             onSelectLevel = { view.currentLevelId = it },
             onStart = { continued = false; host.clearOverlay(); view.start() }
@@ -93,9 +93,9 @@ internal fun GamesActivity.wrapTowerShowcase(g: GameDef, ctx: GameContext): View
             levels = LevelRegistry.getLevels(g.id),
             selectedLevelId = view.currentLevelId,
             howToSteps = listOf(
-                HowToStep("👆", "Tap anywhere to drop the block"),
-                HowToStep("✨", "Align perfectly for bonus combos"),
-                HowToStep("🏗️", "Climb higher to unlock 3 stars")
+                HowToStep("DROP", "Tap anywhere to drop the block"),
+                HowToStep("COMBO", "Align perfectly for bonus combos"),
+                HowToStep("CLIMB", "Climb higher to unlock 3 stars")
             ),
             onSelectLevel = { view.currentLevelId = it },
             onStart = { continued = false; host.clearOverlay(); view.start() }

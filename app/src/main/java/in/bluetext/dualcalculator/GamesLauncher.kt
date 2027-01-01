@@ -39,7 +39,6 @@ import `in`.bluetext.dualcalculator.games.core.GameJuice
 import `in`.bluetext.dualcalculator.games.core.GameProgressionPort
 import `in`.bluetext.dualcalculator.games.core.GameSession
 import `in`.bluetext.dualcalculator.games.core.GameSettings
-import `in`.bluetext.dualcalculator.games.core.LegacyGameSessionAdapter
 import `in`.bluetext.dualcalculator.games.core.ScoreType
 import `in`.bluetext.dualcalculator.games.core.GameHostFrame
 
@@ -79,16 +78,22 @@ internal fun GamesActivity.launchGame(g: GameDef) {
     val view: View = when (g.engine) {
         GameEngine.RUNNER -> wrapBallRunShowcase(g, ctx)
         GameEngine.BREAKER -> BrickBreakerSpecView(this, g.id, ctx.isSoundOn, ctx.onScore)
+            .host(ctx) { disposeActiveSession(); showHub() }
         GameEngine.SKYHOP -> AsteroidsFieldView(this, g.id, ctx.isSoundOn, ctx.onScore)
+            .host(ctx) { disposeActiveSession(); showHub() }
         GameEngine.SWAT -> SwatView(this, g.id, g.icon, g.speedScale, ctx.onScore)
+            .host(ctx) { disposeActiveSession(); showHub() }
         GameEngine.SNAKE -> SnakeView(this, g.id, g.primary, g.speedScale, ctx.onScore)
+            .host(ctx) { disposeActiveSession(); showHub() }
         GameEngine.MERGE2048 -> wrap2048Showcase(g, ctx)
         GameEngine.TTT, GameEngine.CONNECT4, GameEngine.REVERSI,
         GameEngine.CHECKERS, GameEngine.DOTSBOXES, GameEngine.GOMOKU ->
             BoardGame(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.MEMORY -> MemoryView(this, g.id, ctx.onScore)
+            .host(ctx) { disposeActiveSession(); showHub() }
         GameEngine.SHOOTER -> AlienWaveDefenseView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.REFLEX -> ArrowDuelView(this, g.id, ctx.isSoundOn, ctx.onScore)
+            .host(ctx) { disposeActiveSession(); showHub() }
         GameEngine.PIANO -> PianoTilesView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.WATERSORT -> WaterSortView(ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
         GameEngine.BUBBLE -> BubblePopView(this, ctx).let { it.session.host(it) { disposeActiveSession(); showHub() } }
@@ -112,7 +117,8 @@ internal fun GamesActivity.launchGame(g: GameDef) {
         view,
         FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
     )
-    val session = (view as? GameSession) ?: LegacyGameSessionAdapter(view)
+    val session = view as? GameSession
+        ?: error("Game ${g.id} is missing its GameSession host")
     activeSession = session
     activeContext = ctx
     pausedForResume = false

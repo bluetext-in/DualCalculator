@@ -129,12 +129,27 @@ class GameCoreTest {
     @Test
     fun catalogGameDefsCarryNewMetadata() {
         val games = loadCatalogGames()
-        assertEquals(27, games.size)
+        assertEquals(33, games.size)
+        assertEquals(games.size, games.map { it.id }.distinct().size)
+        assertEquals(GameEngine.entries.toSet(), games.map { it.engine }.toSet())
+        assertTrue(games.all { game -> game.icon.all { it.code < 128 } })
         val pong = games.first { it.id == "pong" }
         assertTrue(pong.supportsLandscape)
         assertEquals(ScoreType.WINS, pong.scoreType)
         assertTrue(pong.hasLevels)
         assertEquals(GameDifficulty.NORMAL, pong.defaultDifficulty)
+    }
+
+    @Test
+    fun hiddenGameStagesAreRegisteredForCatalogProgression() {
+        assertEquals(30, LevelRegistry.getPackSize("brickbreaker"))
+        assertEquals(30, LevelRegistry.getPackSize("asteroids"))
+        assertEquals(10, LevelRegistry.getPackSize("arrowduel"))
+        assertEquals(12, LevelRegistry.getPackSize("snake"))
+        assertEquals(30, LevelRegistry.getPackSize("swat"))
+        assertEquals(listOf(4, 5, 6), LevelRegistry.getLevels("memory").map {
+            it.params.getValue("size").toInt()
+        })
     }
 
     @Test
