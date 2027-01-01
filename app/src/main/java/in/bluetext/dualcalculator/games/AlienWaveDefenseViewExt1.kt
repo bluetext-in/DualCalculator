@@ -87,15 +87,13 @@ internal fun AlienWaveDefenseView.initView() {
         contentDescription = "Shield booster: 4 seconds of protection"
         setOnClickListener { fieldView.activateShield() }
     }
-    val shieldCircle = TextView(context).apply {
-        text = "🛡"
-        textSize = 20f
-        gravity = Gravity.CENTER
+    val shieldCircle = AlienShieldIcon(context).apply {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
             setColor(0xFF1E293B.toInt())
             setStroke(dp(2), 0xFF60A5FA.toInt())
         }
+        contentDescription = "Shield"
         layoutParams = FrameLayout.LayoutParams(dp(48), dp(48))
     }
     shieldBadge = TextView(context).apply {

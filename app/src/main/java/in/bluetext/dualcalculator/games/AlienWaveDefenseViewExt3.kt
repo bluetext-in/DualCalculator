@@ -50,7 +50,7 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
         }
         muzzle = 0.08f
         laserCooldown = if (rapid > 0f) 0.13f else 0.4f
-        playBeep(ToneGenerator.TONE_PROP_BEEP, 40)
+        ctx.audio.playSfx("laser")
     }
 
     for (i in lasers.lastIndex downTo 0) {
@@ -165,7 +165,8 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
     if (kills > 0) {
         score += pts
         showScorePop("+$pts")
-        playBeep(ToneGenerator.TONE_PROP_ACK, 55)
+        ctx.audio.playSfx(if (kills > 1) "combo" else "pop", kills)
+        ctx.haptics.light()
         if (kills >= 2) { shake = 0.25f; hitStop = 0.05f }
     }
 
@@ -185,6 +186,6 @@ internal fun AlienWaveDefenseView.fieldview_update(view: FieldView, dt: Float) =
         flashAlpha = 0.3f
         burst(W / 2f, H / 2f, intArrayOf(0xFF50FA7B.toInt(), 0xFFFBBF24.toInt(), 0xFF60A5FA.toInt()), 44)
         showScorePop("Wave cleared!")
-        playBeep(ToneGenerator.TONE_PROP_ACK, 150)
+        ctx.audio.playSfx("level")
     }
 }

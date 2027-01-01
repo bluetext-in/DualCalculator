@@ -30,6 +30,8 @@ import `in`.bluetext.dualcalculator.games.BubblePopView.*
 
 internal fun BubblePopView.bubblecanvasview_snapAndResolve(view: BubbleCanvasView) = with(view) {
     flying = false
+    visuals.hit(flyX, flyY)
+    spawnPopFx(flyX, flyY, palette[flyColor % palette.size])
     var bestR = 0
     var bestC = 0
     var bestDist = Float.MAX_VALUE
@@ -71,7 +73,7 @@ internal fun BubblePopView.bubblecanvasview_snapAndResolve(view: BubbleCanvasVie
                 gained += if (falling) 20 else 10
             }
         }
-        ctx.haptics.light()
+        ctx.haptics.medium()
     } else {
         playTone(ToneGenerator.TONE_PROP_BEEP, 30)
     }
@@ -128,16 +130,13 @@ internal fun BubblePopView.bubblecanvasview_spawnPopFx(view: BubbleCanvasView, x
     for (i in 0 until count) {
         val ang = Random.nextFloat() * (2f * PI.toFloat())
         val spd = if (drop) 40f + Random.nextFloat() * 70f else 80f + Random.nextFloat() * 110f
-        particles.add(
-            PopFx(
-                x = x,
-                y = y,
-                vx = cos(ang) * spd,
-                vy = sin(ang) * spd - if (drop) 20f else 60f,
-                color = color,
-                life = 0.45f + Random.nextFloat() * 0.25f,
-                radius = if (drop) 6f else 4f
-            )
-        )
+        val particle = particles.acquire()
+        particle.x = x
+        particle.y = y
+        particle.vx = cos(ang) * spd
+        particle.vy = sin(ang) * spd - if (drop) 20f else 60f
+        particle.color = color
+        particle.life = 0.45f + Random.nextFloat() * 0.25f
+        particle.radius = if (drop) 6f else 4f
     }
 }

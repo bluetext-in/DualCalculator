@@ -48,7 +48,7 @@ internal fun BubblePopView.bubblecanvasview_onTouchEvent(view: BubbleCanvasView,
             flyVy = sin(aimAngle) * shotSpeed
             flyColor = curColor
             flying = true
-            playTone(ToneGenerator.TONE_PROP_BEEP, 30)
+            playTone(ToneGenerator.TONE_PROP_BEEP2, 30)
             invalidate()
         }
         MotionEvent.ACTION_CANCEL -> {
@@ -99,9 +99,7 @@ internal fun BubblePopView.bubblecanvasview_drawAimGuide(view: BubbleCanvasView,
 }
 
 internal fun BubblePopView.bubblecanvasview_drawBubble(view: BubbleCanvasView, canvas: Canvas, cx: Float, cy: Float, r: Float, colorIdx: Int) = with(view) {
-    bubblePaint.color = palette[colorIdx % palette.size]
-    canvas.drawCircle(cx, cy, r, bubblePaint)
-    canvas.drawCircle(cx, cy, r, bubbleStrokePaint)
+    visuals.drawBubbleBase(canvas, cx, cy, r, colorIdx % palette.size)
     if (colorIdx >= 6) {
         subTextPaint.textSize = r
         canvas.drawText(if (colorIdx == 6) "B" else "R", cx, cy + r * 0.35f, subTextPaint)

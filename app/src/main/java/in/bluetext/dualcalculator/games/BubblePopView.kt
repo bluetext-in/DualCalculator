@@ -28,7 +28,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 internal data class GridPos(val row: Int, val col: Int)
-internal data class PopFx(var x: Float, var y: Float, var vx: Float, var vy: Float, val color: Int, var life: Float, val radius: Float)
+internal class PopFx(var x: Float, var y: Float, var vx: Float, var vy: Float, var color: Int, var life: Float, var radius: Float)
 class BubblePopView(
     context: Context,
     internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext
@@ -41,7 +41,7 @@ class BubblePopView(
     internal lateinit var statusText: TextView
     internal lateinit var gameCanvas: BubbleCanvasView
     internal lateinit var hintButton: Button
-    init { initView() }
+    init { initView(); session.saveRound = { saveBubbleRound() }; session.loadRound = { restoreBubbleRound(it) } }
     override fun onDetachedFromWindow() {
         gameCanvas.stopLoop()
         super.onDetachedFromWindow()
@@ -79,10 +79,11 @@ class BubblePopView(
             Color.parseColor("#9B5DE5"), // 4: +
             Color.parseColor("#FF8C42")  // 5: X
         )
+        internal val visuals = BubbleVisuals(palette, bubbleR)
         internal val grid = Array(rows) { IntArray(cols) { -1 } }
         internal val centers = Array(rows) { r -> Array(cols) { c -> bubblecanvasview_cellCenter(this, r, c) } }
         internal val viewport = `in`.bluetext.dualcalculator.games.core.GameViewport(fieldW, fieldH)
-        internal val particles = mutableListOf<PopFx>()
+        internal val particles = ArcadePool(128) { PopFx(0f, 0f, 0f, 0f, Color.WHITE, 0f, 4f) }
         internal var curColor = 0
         internal var nextColor = 1
         internal var aimAngle = (-PI / 2.0).toFloat()

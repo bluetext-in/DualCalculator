@@ -24,6 +24,7 @@ import android.widget.LinearLayout.HORIZONTAL
 import android.widget.LinearLayout.VERTICAL
 import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.PongView.*
+import `in`.bluetext.dualcalculator.games.core.ProgressionService
 
 internal fun PongView.initView() {
     orientation = VERTICAL
@@ -100,6 +101,9 @@ internal fun PongView.initView() {
 internal fun PongView.restartGame() {
     loop.stop()
     juice.clear()
+    boardView.courtArt.setSkin(
+        (ctx.progression as? ProgressionService)?.selectedSkin("ball") ?: "default"
+    )
     boardView.activePointers.clear()
     playerScore = 0
     opponentScore = 0
@@ -118,14 +122,16 @@ internal fun PongView.formatScore(): String {
 
 internal fun PongView.handlePointScored(scoredByPlayer: Boolean) {
     juice.shake(dp(5).toFloat(), 0.18f)
+    juice.hitStop(65L)
     juice.flash(if (scoredByPlayer) Color.CYAN else Color.MAGENTA, 0.42f)
+    juice.burst(boardView.ballX, boardView.ballY, if (scoredByPlayer) Color.CYAN else Color.MAGENTA, 18)
     ctx.haptics.medium()
     if (scoredByPlayer) {
         playerScore++
-        ctx.audio.playMaterial("coin")
+        ctx.audio.playSfx("coin", boardView.rally)
     } else {
         opponentScore++
-        ctx.audio.playMaterial("metal")
+        ctx.audio.playSfx("hit", boardView.rally)
     }
     scoreText.text = formatScore()
 

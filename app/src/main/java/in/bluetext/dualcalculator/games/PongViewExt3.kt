@@ -56,6 +56,7 @@ internal fun PongView.pongcanvasview_onDrawImpl(view: PongCanvasView, canvas: Ca
 
     viewport.beginFrame(canvas, bgPaint.color, bgPaint.color)
     canvas.translate(juice.shakeX, juice.shakeY)
+    courtArt.drawCourt(canvas, w, h)
     canvas.drawRect(1f, 1f, w - 1f, h - 1f, borderPaint)
     canvas.drawLine(0f, h / 2f, w, h / 2f, centerLinePaint)
 
@@ -64,10 +65,12 @@ internal fun PongView.pongcanvasview_onDrawImpl(view: PongCanvasView, canvas: Ca
     canvas.save()
     canvas.scale(1f + topSquash, 1f - topSquash, topPaddleRect.centerX(), topPaddleRect.centerY())
     canvas.drawRoundRect(topPaddleRect, corner, corner, opponentPaddlePaint)
+    courtArt.drawPaddle(canvas, topPaddleRect, false, corner)
     canvas.restore()
     canvas.save()
     canvas.scale(1f + bottomSquash, 1f - bottomSquash, bottomPaddleRect.centerX(), bottomPaddleRect.centerY())
     canvas.drawRoundRect(bottomPaddleRect, corner, corner, playerPaddlePaint)
+    courtArt.drawPaddle(canvas, bottomPaddleRect, true, corner)
     canvas.restore()
     for (i in trailX.indices) {
         val index = (trailHead + i) % trailX.size
@@ -84,8 +87,18 @@ internal fun PongView.pongcanvasview_onDrawImpl(view: PongCanvasView, canvas: Ca
     canvas.drawText("Rally ", corner, h / 2 - corner, counter)
     canvas.drawText(digits, start, digits.size - start, corner + counter.measureText("Rally "), h / 2 - corner, counter)
 
-    canvas.drawCircle(ballX, ballY, ballRadius * 1.6f, ballGlowPaint)
-    canvas.drawCircle(ballX, ballY, ballRadius, ballPaint)
+    courtArt.drawBall(canvas, ballX, ballY, ballRadius)
+    counter.textSize = dp(12).toFloat()
+    canvas.drawText("BEST ", w - corner - counter.measureText("BEST 000"), h / 2 - corner, counter)
+    var best = bestRally
+    var bestStart = digits.size
+    do {
+        digits[--bestStart] = '0' + best % 10
+        best /= 10
+    } while (best > 0)
+    canvas.drawText(digits, bestStart, digits.size - bestStart,
+        w - corner - counter.measureText("000"), h / 2 - corner, counter)
+    counter.textSize = dp(16).toFloat()
 
     if (gameOver && winnerText.isNotEmpty()) {
         canvas.drawText(winnerText, w / 2f, h / 2f, overlayTextPaint)

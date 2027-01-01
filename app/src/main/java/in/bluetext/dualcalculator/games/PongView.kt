@@ -36,6 +36,7 @@ class PongView(
     internal var unlocked = ctx.levels().indexOfFirst { ctx.progression.getStars(gameKey, it.id) == 0 }
         .let { if (it < 0) ctx.levels().lastIndex else it }
     internal var best = ctx.progression.getBestScore(gameKey)
+    internal var bestRally = prefs.getInt("pong_best_rally", 0)
     internal var vsAi = true
     internal val rivals = ctx.levels().map { it.name }
     internal val difficulties = arrayOf("Easy", "Normal", "Hard")
@@ -113,6 +114,7 @@ class PongView(
         internal var initialized = false
         internal var frameSeconds = 1f / 60f
         internal lateinit var viewport: GameViewport
+        internal val courtArt = PongCourtArt()
         internal val trailX = FloatArray(12)
         internal val trailY = FloatArray(12)
         internal var trailHead = 0

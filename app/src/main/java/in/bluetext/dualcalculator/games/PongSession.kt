@@ -14,7 +14,7 @@ private fun PongView.showCard(card: View) {
 
 internal fun PongView.savePong(): String = JSONObject()
     .put("rival", rival).put("difficulty", difficulty).put("unlocked", unlocked)
-    .put("best", best).toString()
+    .put("best", best).put("bestRally", bestRally).toString()
 
 internal fun PongView.restorePong(state: String) {
     if (state.isBlank()) return
@@ -23,6 +23,7 @@ internal fun PongView.restorePong(state: String) {
     rival = saved.optInt("rival", 0).coerceIn(0, unlocked)
     difficulty = saved.optInt("difficulty", 1).coerceIn(0, GameDifficulty.entries.lastIndex)
     best = maxOf(best, saved.optInt("best", 0))
+    bestRally = maxOf(bestRally, saved.optInt("bestRally", 0))
 }
 
 internal fun PongView.showPicker() {

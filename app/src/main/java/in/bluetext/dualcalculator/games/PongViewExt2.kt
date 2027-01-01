@@ -45,6 +45,7 @@ internal fun PongView.pongcanvasview_resetBall(view: PongCanvasView, serveToward
 }
 
 internal fun PongView.pongcanvasview_stepPhysics(view: PongCanvasView, dt: Float) = with(view) {
+    courtArt.update(dt)
     if (!initialized || gameOver || width <= 0 || height <= 0) return@with
 
     // Move AI paddle smoothly toward ball
@@ -70,10 +71,12 @@ internal fun PongView.pongcanvasview_stepPhysics(view: PongCanvasView, dt: Float
         ballX = ballRadius
         ballVx = abs(ballVx)
         ctx.audio.playMaterial("glass")
+        juice.burst(ballX, ballY, Color.CYAN, 2)
     } else if (ballX + ballRadius >= width) {
         ballX = width - ballRadius
         ballVx = -abs(ballVx)
         ctx.audio.playMaterial("glass")
+        juice.burst(ballX, ballY, Color.CYAN, 2)
     }
 
     updatePaddleRects()
@@ -119,9 +122,20 @@ internal fun PongView.pongcanvasview_reflectOffPaddle(view: PongCanvasView, padd
     val hitRatio = ((ballX - paddle.centerX()) / (paddleWidth / 2f)).coerceIn(-1f, 1f)
     val maxAngleRad = 60.0 * (PI / 180.0)
     rally++
-    if (rally == 20) pongEvent("pong_rally")
+    if (rally > bestRally) {
+        bestRally = rally
+        prefs.edit().putInt("pong_best_rally", bestRally).apply()
+    }
+    if (rally == 20) {
+        pongEvent("pong_rally")
+        ctx.audio.playSfx("combo", rally)
+    } else {
+        ctx.audio.playSfx("hit", rally)
+    }
     juice.flash(Color.WHITE, 0.14f)
-    ctx.audio.playMaterial("wood")
+    juice.shake(dp(2).toFloat(), 0.1f)
+    juice.hitStop(35L)
+    juice.burst(ballX, ballY, if (bounceUp) Color.CYAN else Color.MAGENTA, 7)
     ctx.haptics.light()
     if (bounceUp) bottomSquash = 0.36f else topSquash = 0.36f
     val motion = if (bounceUp) bottomPaddleX - lastBottom else topPaddleX - lastTop
@@ -130,6 +144,7 @@ internal fun PongView.pongcanvasview_reflectOffPaddle(view: PongCanvasView, padd
     val dirY = if (bounceUp) -1f else 1f
     ballVx = (currentSpeed * sin(angle)).toFloat()
     ballVy = (currentSpeed * cos(angle) * dirY).toFloat()
+    courtArt.impact()
 }
 
 internal fun PongView.pongcanvasview_updatePaddleRects(view: PongCanvasView) = with(view) {

@@ -44,9 +44,9 @@ internal fun AlienWaveDefenseView.showScorePop(msg: String) {
 }
 
 internal fun AlienWaveDefenseView.playBeep(tone: Int, durMs: Int = 60) {
-    ctx.audio.playMaterial(when (tone) {
+    ctx.audio.playSfx(when (tone) {
         ToneGenerator.TONE_SUP_ERROR -> "explosion"
-        ToneGenerator.TONE_PROP_ACK -> "coin"
+        ToneGenerator.TONE_PROP_ACK -> "pop"
         else -> "laser"
     })
 }
@@ -100,7 +100,7 @@ internal fun AlienWaveDefenseView.fieldview_activateShield(view: FieldView) = wi
     prefs.edit { putInt("shields", shieldStock) }
     invuln = max(invuln, 4f)
     updateChips(level)
-    playBeep(ToneGenerator.TONE_PROP_ACK, 80)
+    ctx.audio.playSfx("reward")
     showScorePop("SHIELD 4s")
 }
 
@@ -114,7 +114,7 @@ internal fun AlienWaveDefenseView.fieldview_startNewGame(view: FieldView) = with
     state = 1
     lastFrameMs = 0L
     updateChips(level)
-    playBeep(ToneGenerator.TONE_PROP_BEEP, 90)
+    ctx.audio.playSfx("click")
     invalidate()
 }
 
@@ -122,7 +122,13 @@ internal fun AlienWaveDefenseView.fieldview_burst(view: FieldView, x: Float, y: 
     repeat(count) { i ->
         val a = Random.nextFloat() * 6.283f
         val spd = 60f + Random.nextFloat() * 180f
-        particles.add(Particle(x, y, kotlin.math.cos(a) * spd, kotlin.math.sin(a) * spd - 40f, 0.5f + Random.nextFloat() * 0.3f, colors[i % colors.size]))
+        val particle = particles.acquire()
+        particle.x = x
+        particle.y = y
+        particle.vx = kotlin.math.cos(a) * spd
+        particle.vy = kotlin.math.sin(a) * spd - 40f
+        particle.life = 0.5f + Random.nextFloat() * 0.3f
+        particle.col = colors[i % colors.size]
     }
 }
 

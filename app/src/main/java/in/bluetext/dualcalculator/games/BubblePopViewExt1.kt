@@ -1,28 +1,13 @@
 package `in`.bluetext.dualcalculator.games
-import android.content.Context
 import `in`.bluetext.dualcalculator.games.core.BubbleStages
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.DashPathEffect
-import android.graphics.Paint
-import android.graphics.Path
-import android.graphics.RectF
-import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.Gravity
-import android.view.MotionEvent
-import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.cos
-import kotlin.math.hypot
-import kotlin.math.roundToInt
-import kotlin.math.sin
-import kotlin.math.sqrt
 import kotlin.random.Random
 import android.widget.LinearLayout.HORIZONTAL
 import android.widget.LinearLayout.VERTICAL
@@ -95,7 +80,13 @@ internal fun BubblePopView.initView() {
 }
 
 internal fun BubblePopView.playTone(tone: Int, durationMs: Int = 55) {
-    ctx.audio.playMaterial(if (tone == ToneGenerator.TONE_PROP_ACK) "bubble" else "click")
+    val sound = when (tone) {
+        ToneGenerator.TONE_PROP_ACK -> "bubble"
+        ToneGenerator.TONE_PROP_NACK, ToneGenerator.TONE_SUP_ERROR -> "hit"
+        ToneGenerator.TONE_PROP_BEEP2 -> "move"
+        else -> "click"
+    }
+    ctx.audio.playSfx(sound, cascade.playedCount)
 }
 
 internal fun BubblePopView.bubblecanvasview_stopLoop(view: BubbleCanvasView) = with(view) {
@@ -122,6 +113,7 @@ internal fun BubblePopView.bubblecanvasview_restart(view: BubbleCanvasView) = wi
     gameOver = false
     hintTarget = null
     hintTimer = 0f
+    visuals.reset()
     curColor = pickAvailableColor()
     nextColor = pickAvailableColor()
     aimAngle = (-PI / 2.0).toFloat()

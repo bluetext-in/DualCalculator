@@ -12,6 +12,7 @@ internal class BubbleCascade(private val ctx: GameContext) {
     private var played = 0
     private var time = 0f
     val busy get() = count > 0
+    val playedCount get() = played
     var outcome = 0
 
     fun reset() {

@@ -83,6 +83,7 @@ internal fun BubblePopView.bubblecanvasview_clampAim(view: BubbleCanvasView, ang
 }
 
 internal fun BubblePopView.bubblecanvasview_update(view: BubbleCanvasView, dt: Float) = with(view) {
+    visuals.advance(dt)
     if (cascade.busy) cascade.tick(dt)
     if (!cascade.busy && cascade.outcome != 0) {
         val won = cascade.outcome > 0

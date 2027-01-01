@@ -62,7 +62,11 @@ class AlienWaveDefenseView(
     internal var holdLeft = false
     internal var holdRight = false
     internal var holdFire = false
-    init { initView() }
+    init {
+        initView()
+        session.saveRound = { fieldView.saveAlienRound() }
+        session.loadRound = { fieldView.restoreAlienRound(it); updateChips(fieldView.level) }
+    }
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
         when (keyCode) {
             KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_A -> { holdLeft = true; return true }
@@ -87,11 +91,12 @@ class AlienWaveDefenseView(
     }
     internal data class Laser(var x: Float, var y: Float, var vx: Float = 0f)
     internal data class Bomb(var x: Float, var y: Float, var speed: Float)
-    internal data class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, val col: Int)
+    internal class Particle(var x: Float, var y: Float, var vx: Float, var vy: Float, var life: Float, var col: Int)
     internal inner class FieldView(context: Context) : View(context) {
         internal val W = 600f
         internal val H = 450f
         internal val viewport = `in`.bluetext.dualcalculator.games.core.GameViewport(W, H)
+        internal val art = AlienWaveArt()
         internal var spread = 0f
         internal var rapid = 0f
         internal var muzzle = 0f
@@ -110,7 +115,7 @@ class AlienWaveDefenseView(
             laser.y = 380f
             laser.vx = velocity
         }
-        internal val particles = mutableListOf<Particle>()
+        internal val particles = ArcadePool(180) { Particle(0f, 0f, 0f, 0f, 0f, Color.WHITE) }
         internal var state = 0 // 0=title, 1=playing, 2=paused, 3=gameover
         internal var shipX = 280f
         internal var score = 0

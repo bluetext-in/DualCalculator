@@ -37,7 +37,7 @@ internal fun BubblePopView.bubblecanvasview_onDrawImpl(view: BubbleCanvasView, c
     viewport.beginFrame(canvas, Color.BLACK, Color.BLACK)
 
     // Field background & border
-    canvas.drawRect(0f, 0f, fieldW, fieldH, bgPaint)
+    visuals.drawBackdrop(canvas)
     canvas.drawRect(0f, 0f, fieldW, fieldH, borderPaint)
 
     // Lose threshold line
@@ -79,6 +79,7 @@ internal fun BubblePopView.bubblecanvasview_onDrawImpl(view: BubbleCanvasView, c
         canvas.drawCircle(p.x, p.y, p.radius, bubblePaint)
     }
     bubblePaint.alpha = 255
+    visuals.drawImpact(canvas)
 
     // Cannon base & barrel
     canvas.save()
