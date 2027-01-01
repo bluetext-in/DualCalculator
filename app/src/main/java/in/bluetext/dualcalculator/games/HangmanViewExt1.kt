@@ -5,8 +5,6 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -21,15 +19,12 @@ import `in`.bluetext.dualcalculator.games.HangmanView.*
 internal fun HangmanView.initView() {
     orientation = VERTICAL
     gravity = Gravity.CENTER_HORIZONTAL
-    setBackgroundColor(Color.parseColor("#111827"))
+    background = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.parseColor("#132235"), HangmanViewConsts.COLOR_BG)
+    )
     val pad = dp(12)
     setPadding(pad, pad, pad, pad)
-
-    toneGenerator = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-    } catch (_: RuntimeException) {
-        null
-    }
 
     // Top HUD row
     val hudRow = LinearLayout(context).apply {
@@ -39,7 +34,7 @@ internal fun HangmanView.initView() {
     }
 
     hudText = TextView(context).apply {
-        setTextColor(Color.parseColor("#F9FAFB"))
+        setTextColor(HangmanViewConsts.COLOR_INK)
         textSize = 15f
         typeface = Typeface.DEFAULT_BOLD
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
@@ -51,10 +46,15 @@ internal fun HangmanView.initView() {
         textSize = 13f
         setTextColor(Color.WHITE)
         background = roundedBg("#2563EB", 8f)
+        elevation = dp(3).toFloat()
         setPadding(dp(12), dp(6), dp(12), dp(6))
         minHeight = 0
         minimumHeight = 0
-        setOnClickListener { session.restart() }
+        setOnClickListener {
+            ctx.audio.playSfx("click")
+            ctx.haptics.light()
+            session.restart()
+        }
     }
 
     hudRow.addView(hudText)
@@ -63,7 +63,7 @@ internal fun HangmanView.initView() {
 
     // Category hint
     categoryText = TextView(context).apply {
-        setTextColor(Color.parseColor("#93C5FD"))
+        setTextColor(HangmanViewConsts.COLOR_ACCENT)
         textSize = 14f
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
@@ -73,6 +73,7 @@ internal fun HangmanView.initView() {
 
     // Gallows Canvas
     gallowsView = GallowsView(context).apply {
+        elevation = dp(4).toFloat()
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, dp(180)).apply {
             topMargin = dp(4)
             bottomMargin = dp(8)
@@ -82,7 +83,7 @@ internal fun HangmanView.initView() {
 
     // Masked word display
     wordText = TextView(context).apply {
-        setTextColor(Color.WHITE)
+        setTextColor(HangmanViewConsts.COLOR_INK)
         textSize = 26f
         typeface = Typeface.MONOSPACE
         gravity = Gravity.CENTER
@@ -123,8 +124,9 @@ internal fun HangmanView.initView() {
                 isAllCaps = true
                 textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(Color.WHITE)
-                background = roundedBg("#374151", 6f)
+                setTextColor(HangmanViewConsts.COLOR_INK)
+                background = roundedBg(HangmanViewConsts.KEY_IDLE, 6f)
+                elevation = dp(2).toFloat()
                 setPadding(0, 0, 0, 0)
                 minWidth = 0
                 minimumWidth = 0
@@ -159,10 +161,10 @@ internal fun HangmanView.startNewWord() {
     letterButtons.values.forEach { btn ->
         btn.isEnabled = true
         btn.setTextColor(Color.WHITE)
-        btn.background = roundedBg("#374151", 6f)
+        btn.background = roundedBg(HangmanViewConsts.KEY_IDLE, 6f)
     }
 
     statusText.text = "Guess a letter (${HangmanViewConsts.MAX_WRONG} left)"
-    statusText.setTextColor(Color.parseColor("#D1D5DB"))
+    statusText.setTextColor(HangmanViewConsts.COLOR_MUTED)
     updateUi()
 }

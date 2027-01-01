@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -30,7 +29,13 @@ internal fun TriviaQuizView.roundedBg(fillColor: Int, radiusDp: Int, strokeColor
     GradientDrawable().apply {
         shape = GradientDrawable.RECTANGLE
         cornerRadius = dp(radiusDp).toFloat()
-        setColor(fillColor)
+        orientation = GradientDrawable.Orientation.TL_BR
+        setColors(intArrayOf(
+            Color.rgb((Color.red(fillColor) * 1.13f).toInt().coerceAtMost(255),
+                (Color.green(fillColor) * 1.13f).toInt().coerceAtMost(255),
+                (Color.blue(fillColor) * 1.13f).toInt().coerceAtMost(255)),
+            fillColor
+        ))
         if (strokeColor != null) {
             setStroke(dp(strokeDp), strokeColor)
         }

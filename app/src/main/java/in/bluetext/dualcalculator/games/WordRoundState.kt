@@ -61,7 +61,10 @@ internal fun HangmanView.bindRound() {
             if (!hit) wrongGuesses++
             letterButtons[ch]?.apply {
                 isEnabled = false
-                background = roundedBg(if (hit) "#16A34A" else "#DC2626", 6f)
+                background = roundedBg(
+                    if (hit) HangmanViewConsts.KEY_HIT else HangmanViewConsts.KEY_MISS,
+                    6f
+                )
             }
         }
         statusText.text = "${HangmanViewConsts.MAX_WRONG - wrongGuesses} wrong guesses left"

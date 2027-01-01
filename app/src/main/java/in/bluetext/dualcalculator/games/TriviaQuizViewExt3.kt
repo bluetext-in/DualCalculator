@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -37,6 +36,8 @@ internal fun TriviaQuizView.startNewRound() {
 internal fun TriviaQuizView.updateHud() {
     val displayNum = (currentIndex + 1).coerceAtMost(TriviaQuizViewConsts.QUESTIONS_PER_ROUND)
     progressText.text = "Question $displayNum / ${TriviaQuizViewConsts.QUESTIONS_PER_ROUND}"
+    val completed = currentIndex + if (answeredCurrent) 1 else 0
+    progressRing.setProgress(completed.toFloat() / TriviaQuizViewConsts.QUESTIONS_PER_ROUND)
     val multiplier = currentMultiplier()
     streakText.text = if (streak > 1) "${streak}x Streak (${multiplier}x pts)" else ""
     scoreText.text = "Score: $score"
@@ -59,6 +60,9 @@ internal fun TriviaQuizView.showQuestion() {
         btn.text = q.options[idx]
         btn.isEnabled = true
         btn.background = roundedBg(TriviaQuizViewConsts.BUTTON_DEFAULT_COLOR, 12, TriviaQuizViewConsts.BUTTON_BORDER_COLOR, 1)
+        btn.alpha = 1f
+        btn.scaleX = 1f
+        btn.scaleY = 1f
     }
 }
 
@@ -74,10 +78,12 @@ internal fun TriviaQuizView.onOptionSelected(selectedIndex: Int) {
         correctCount++
         if (streak > bestStreak) bestStreak = streak
         score += TriviaQuizViewConsts.BASE_POINTS * currentMultiplier()
-        playTone(ToneGenerator.TONE_PROP_ACK, 120)
+        ctx.audio.playSfx(if (streak > 1) "combo" else "place", streak)
+        ctx.haptics.light()
     } else {
         streak = 0
-        playTone(ToneGenerator.TONE_PROP_NACK, 200)
+        ctx.audio.playMaterial("glass")
+        ctx.haptics.error()
     }
 
     optionButtons.forEachIndexed { idx, btn ->
@@ -88,6 +94,10 @@ internal fun TriviaQuizView.onOptionSelected(selectedIndex: Int) {
             else -> TriviaQuizViewConsts.BUTTON_DEFAULT_COLOR
         }
         btn.background = roundedBg(color, 12, if (color == TriviaQuizViewConsts.BUTTON_DEFAULT_COLOR) TriviaQuizViewConsts.BUTTON_BORDER_COLOR else color, 1)
+        btn.animate().cancel()
+        val targetScale = if (idx == q.correctIndex) 1.025f else 1f
+        btn.animate().scaleX(targetScale).scaleY(targetScale).alpha(if (color == TriviaQuizViewConsts.BUTTON_DEFAULT_COLOR) 0.72f else 1f)
+            .setDuration(180).start()
     }
 
     updateHud()
@@ -97,20 +107,11 @@ internal fun TriviaQuizView.onOptionSelected(selectedIndex: Int) {
 internal fun TriviaQuizView.showSummary() {
     quizCard.visibility = View.GONE
     summaryCard.visibility = View.VISIBLE
+    progressRing.setProgress(1f)
     progressText.text = "Finished ${TriviaQuizViewConsts.QUESTIONS_PER_ROUND} / ${TriviaQuizViewConsts.QUESTIONS_PER_ROUND}"
     streakText.text = ""
     scoreText.text = "Score: $score"
     summaryScoreText.text = "$score pts"
     summaryStatsText.text = "Correct: $correctCount / ${TriviaQuizViewConsts.QUESTIONS_PER_ROUND}\nBest Streak: $bestStreak"
-    playTone(ToneGenerator.TONE_PROP_BEEP2, 180)
     session.finish(score, correctCount >= session.level.target, correctCount, "$correctCount / ${roundQuestions.size} correct")
-}
-
-internal fun TriviaQuizView.playTone(toneType: Int, durationMs: Int) {
-    if (!isSoundOn()) return
-    try {
-        toneGenerator?.startTone(toneType, durationMs)
-    } catch (_: Exception) {
-        // Ignore audio playback errors on devices without tone support.
-    }
 }

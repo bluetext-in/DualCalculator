@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -17,6 +16,15 @@ import kotlin.random.Random
 internal object HangmanViewConsts {
 
     const val MAX_WRONG = 6
+    const val KEY_IDLE = "#1B2A3C"
+    const val KEY_HIT = "#47765A"
+    const val KEY_MISS = "#704C52"
+    const val KEY_STROKE = "#53667A"
+    val COLOR_BG = Color.parseColor("#080E18")
+    val COLOR_PAPER = Color.parseColor("#172337")
+    val COLOR_INK = Color.parseColor("#D8E6F3")
+    val COLOR_ACCENT = Color.parseColor("#B6E3C6")
+    val COLOR_MUTED = Color.parseColor("#92A4B8")
 
     val WORDS = listOf(
         // Animals

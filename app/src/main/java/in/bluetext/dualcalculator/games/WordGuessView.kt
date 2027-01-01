@@ -4,8 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.Button
@@ -14,7 +12,6 @@ import android.widget.TextView
 import kotlin.random.Random
 
 class WordGuessView(internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext) : LinearLayout(ctx.activity) {
-    internal val isSoundOn = ctx.isSoundOn
     internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
         "Find the word in six guesses. Gold means a different position.", { startNewRound() }, {}, {})
     enum class LetterState(val priority: Int) {
@@ -23,7 +20,6 @@ class WordGuessView(internal val ctx: `in`.bluetext.dualcalculator.games.core.Ga
         PRESENT(2),
         EXACT(3)
     }
-    internal var toneGenerator: ToneGenerator? = null
     internal var targetWord: String = ""
     internal var currentRow: Int = 0
     internal var currentCol: Int = 0
@@ -43,15 +39,9 @@ class WordGuessView(internal val ctx: `in`.bluetext.dualcalculator.games.core.Ga
         setPadding(dp(12), dp(12), dp(12), dp(12))
         gravity = Gravity.CENTER_HORIZONTAL
 
-        initToneGenerator()
         buildUi()
         bindRound()
     }
     internal fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
-    override fun onDetachedFromWindow() {
-        toneGenerator?.release()
-        toneGenerator = null
-        super.onDetachedFromWindow()
-    }
 }

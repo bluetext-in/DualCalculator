@@ -1,19 +1,7 @@
 package `in`.bluetext.dualcalculator.games
-import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
-import android.util.TypedValue
-import android.view.Gravity
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
 import kotlin.random.Random
-import android.widget.LinearLayout.HORIZONTAL
-import android.widget.LinearLayout.VERTICAL
-import android.widget.LinearLayout.LayoutParams
+import android.view.animation.OvershootInterpolator
 import `in`.bluetext.dualcalculator.games.WordGuessView.*
 
 internal fun WordGuessView.startNewRound() {
@@ -27,8 +15,12 @@ internal fun WordGuessView.startNewRound() {
         for (c in 0 until WordGuessViewConsts.WORD_LENGTH) {
             guesses[r][c] = ' '
             tiles[r][c]?.apply {
+                animate().cancel()
                 text = ""
                 background = tileBg(WordGuessViewConsts.COLOR_TILE_EMPTY, WordGuessViewConsts.COLOR_TILE_BORDER)
+                rotationY = 0f
+                scaleX = 1f
+                scaleY = 1f
             }
         }
     }
@@ -36,7 +28,7 @@ internal fun WordGuessView.startNewRound() {
         btn.background = roundedBg(WordGuessViewConsts.COLOR_KEY_DEFAULT, 6f)
     }
     updateHud()
-    statusText.text = "Guess the 5-letter word"
+    statusText.text = "GUESS THE 5-LETTER WORD"
     statusText.setTextColor(WordGuessViewConsts.COLOR_MUTED)
 }
 
@@ -60,9 +52,14 @@ internal fun WordGuessView.handleLetter(ch: Char) {
     tiles[currentRow][currentCol]?.apply {
         text = ch.toString()
         background = tileBg(WordGuessViewConsts.COLOR_SURFACE, WordGuessViewConsts.COLOR_TILE_ACTIVE_BORDER)
+        animate().cancel()
+        scaleX = 0.92f
+        scaleY = 0.92f
+        animate().scaleX(1f).scaleY(1f).setDuration(150).setInterpolator(OvershootInterpolator(2.2f)).start()
     }
     currentCol++
-    playTone(ToneGenerator.TONE_PROP_BEEP, 25)
+    ctx.audio.playMaterial("card", 0.55f)
+    ctx.haptics.light()
 }
 
 internal fun WordGuessView.handleBackspace() {
@@ -73,13 +70,16 @@ internal fun WordGuessView.handleBackspace() {
         text = ""
         background = tileBg(WordGuessViewConsts.COLOR_TILE_EMPTY, WordGuessViewConsts.COLOR_TILE_BORDER)
     }
+    ctx.audio.playSfx("click")
+    ctx.haptics.light()
 }
 
 internal fun WordGuessView.handleEnter() {
     if (currentCol < WordGuessViewConsts.WORD_LENGTH) {
         statusText.text = "Need ${WordGuessViewConsts.WORD_LENGTH} letters"
         statusText.setTextColor(WordGuessViewConsts.COLOR_PRESENT)
-        playTone(ToneGenerator.TONE_PROP_NACK, 80)
+        ctx.audio.playSfx("over")
+        ctx.haptics.error()
         return
     }
 
@@ -89,7 +89,11 @@ internal fun WordGuessView.handleEnter() {
     for (c in 0 until WordGuessViewConsts.WORD_LENGTH) {
         val state = result[c]
         val color = stateColor(state)
-        tiles[currentRow][c]?.background = tileBg(color, color)
+        tiles[currentRow][c]?.apply {
+            background = tileBg(color, color)
+            rotationY = 0f
+            animate().rotationY(360f).setStartDelay(c * 42L).setDuration(240).start()
+        }
         updateKeyColor(guess[c], state)
     }
 
@@ -101,7 +105,7 @@ internal fun WordGuessView.handleEnter() {
         updateHud()
         statusText.text = "Solved! +$roundPoints pts"
         statusText.setTextColor(WordGuessViewConsts.COLOR_EXACT)
-        playTone(ToneGenerator.TONE_PROP_ACK, 180)
+        ctx.haptics.success()
         session.finish(currentRow + 1, true, title = "Solved in ${currentRow + 1}")
         return
     }
@@ -116,11 +120,12 @@ internal fun WordGuessView.handleEnter() {
         statusText.text = "Word was $targetWord"
         session.finish(0, false, title = "Word: $targetWord")
         statusText.setTextColor(Color.parseColor("#F87171"))
-        playTone(ToneGenerator.TONE_PROP_NACK, 200)
+        ctx.haptics.error()
     } else {
         statusText.text = "${WordGuessViewConsts.MAX_ROWS - currentRow} tries left"
         statusText.setTextColor(WordGuessViewConsts.COLOR_MUTED)
-        playTone(ToneGenerator.TONE_PROP_BEEP2, 60)
+        ctx.audio.playSfx("move")
+        ctx.haptics.light()
     }
 }
 
@@ -160,18 +165,3 @@ internal fun WordGuessView.stateColor(state: LetterState): Int = when (state) {
     LetterState.ABSENT -> WordGuessViewConsts.COLOR_ABSENT
     LetterState.UNUSED -> WordGuessViewConsts.COLOR_KEY_DEFAULT
 }
-
-internal fun WordGuessView.tileBg(fillColor: Int, strokeColor: Int): GradientDrawable =
-    GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = dp(6).toFloat()
-        setColor(fillColor)
-        setStroke(dp(2), strokeColor)
-    }
-
-internal fun WordGuessView.roundedBg(fillColor: Int, radiusDp: Float): GradientDrawable =
-    GradientDrawable().apply {
-        shape = GradientDrawable.RECTANGLE
-        cornerRadius = radiusDp * resources.displayMetrics.density
-        setColor(fillColor)
-    }

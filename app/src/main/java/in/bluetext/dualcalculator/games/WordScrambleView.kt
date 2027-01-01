@@ -4,8 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
@@ -14,7 +12,6 @@ import android.widget.TextView
 import kotlin.random.Random
 
 class WordScrambleView(internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext) : LinearLayout(ctx.activity) {
-    internal val isSoundOn = ctx.isSoundOn
     internal val clock = RoundClock()
     internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
         "Tap letters to answer the clue. Finish in 20 seconds for three stars.",
@@ -67,7 +64,6 @@ class WordScrambleView(internal val ctx: `in`.bluetext.dualcalculator.games.core
         WordEntry("STREAM", "Small narrow flowing river"),
         WordEntry("WHISPER", "Speak very softly")
     )
-    internal var toneGenerator: ToneGenerator? = null
     internal var score = 0
     internal var streak = 0
     internal var wordIndex = 0
@@ -76,15 +72,15 @@ class WordScrambleView(internal val ctx: `in`.bluetext.dualcalculator.games.core
     internal val poolTiles = mutableListOf<Tile>()
     internal val placedTiles = mutableListOf<Tile>()
     internal var wordOrder = words.indices.shuffled()
+    internal lateinit var tileViews: Array<TextView>
+    internal lateinit var answerRows: Array<LinearLayout>
+    internal lateinit var poolRows: Array<LinearLayout>
+    internal lateinit var answerTileBgs: Array<GradientDrawable>
+    internal lateinit var poolTileBgs: Array<GradientDrawable>
     internal lateinit var scoreText: TextView
     internal lateinit var clueText: TextView
     internal lateinit var statusText: TextView
     internal lateinit var answerContainer: LinearLayout
     internal lateinit var poolContainer: LinearLayout
     init { initView(); bindRound() }
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        runCatching { toneGenerator?.release() }
-        toneGenerator = null
-    }
 }

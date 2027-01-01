@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -46,6 +45,11 @@ internal fun TriviaQuizView.buildUi() {
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
     }
 
+    progressRing = TriviaProgressRing(context).apply {
+        layoutParams = LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(10) }
+        contentDescription = "Question progress"
+    }
+
     streakText = TextView(context).apply {
         setTextColor(TriviaQuizViewConsts.STREAK_COLOR)
         textSize = 14f
@@ -62,6 +66,7 @@ internal fun TriviaQuizView.buildUi() {
         typeface = Typeface.DEFAULT_BOLD
     }
 
+    hudRow.addView(progressRing)
     hudRow.addView(progressText)
     hudRow.addView(streakText)
     hudRow.addView(scoreText)
@@ -71,6 +76,7 @@ internal fun TriviaQuizView.buildUi() {
     quizCard = LinearLayout(context).apply {
         orientation = VERTICAL
         background = roundedBg(TriviaQuizViewConsts.CARD_COLOR, 16, TriviaQuizViewConsts.BUTTON_BORDER_COLOR, 1)
+        elevation = dp(5).toFloat()
         setPadding(dp(20), dp(20), dp(20), dp(20))
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
     }
@@ -109,6 +115,7 @@ internal fun TriviaQuizView.buildUi() {
             minHeight = dp(56)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             background = roundedBg(TriviaQuizViewConsts.BUTTON_DEFAULT_COLOR, 12, TriviaQuizViewConsts.BUTTON_BORDER_COLOR, 1)
+            elevation = dp(2).toFloat()
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = if (i < 3) dp(12) else 0
             }
@@ -126,13 +133,14 @@ internal fun TriviaQuizView.buildUi() {
         gravity = Gravity.CENTER_HORIZONTAL
         visibility = View.GONE
         background = roundedBg(TriviaQuizViewConsts.CARD_COLOR, 16, TriviaQuizViewConsts.BUTTON_BORDER_COLOR, 1)
+        elevation = dp(5).toFloat()
         setPadding(dp(24), dp(28), dp(24), dp(28))
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
     }
 
     val summaryTitle = TextView(context).apply {
         text = "Round Complete!"
-        setTextColor(TriviaQuizViewConsts.TEXT_PRIMARY)
+        setTextColor(TriviaQuizViewConsts.BG_COLOR)
         textSize = 24f
         typeface = Typeface.DEFAULT_BOLD
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
@@ -166,9 +174,10 @@ internal fun TriviaQuizView.buildUi() {
         textSize = 16f
         typeface = Typeface.DEFAULT_BOLD
         minHeight = dp(52)
-        background = roundedBg(TriviaQuizViewConsts.CORRECT_COLOR, 12)
+        background = roundedBg(TriviaQuizViewConsts.STREAK_COLOR, 12)
+        elevation = dp(3).toFloat()
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
-        setOnClickListener { startNewRound() }
+        setOnClickListener { session.restart() }
     }
 
     summaryCard.addView(summaryTitle)

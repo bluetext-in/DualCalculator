@@ -3,8 +3,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
@@ -19,13 +17,12 @@ import `in`.bluetext.dualcalculator.games.WordScrambleView.*
 internal fun WordScrambleView.initView() {
     orientation = VERTICAL
     gravity = Gravity.CENTER_HORIZONTAL
-    setBackgroundColor(Color.parseColor("#121218"))
+    background = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.parseColor("#171D31"), Color.parseColor("#080B13"))
+    )
     val pad = dp(16)
     setPadding(pad, pad, pad, pad)
-
-    toneGenerator = runCatching {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-    }.getOrNull()
 
     val titleText = TextView(context).apply {
         text = "WORD SCRAMBLE"
@@ -49,6 +46,7 @@ internal fun WordScrambleView.initView() {
         setTextColor(Color.parseColor("#C7D2FE"))
         gravity = Gravity.CENTER
         background = roundedBg("#1E2030", 12f, "#333856")
+        elevation = dp(4).toFloat()
         setPadding(dp(14), dp(10), dp(14), dp(10))
     }
     addView(
@@ -78,6 +76,7 @@ internal fun WordScrambleView.initView() {
         orientation = VERTICAL
         gravity = Gravity.CENTER
         background = roundedBg("#1A1C29", 12f, "#2E334D")
+        elevation = dp(3).toFloat()
         setPadding(dp(8), dp(12), dp(8), dp(12))
         minimumHeight = dp(64)
     }
@@ -102,6 +101,7 @@ internal fun WordScrambleView.initView() {
         gravity = Gravity.CENTER
         setPadding(dp(4), dp(8), dp(4), dp(16))
     }
+    initTileCache()
     val scroll = ScrollView(context).apply {
         addView(poolContainer)
     }
@@ -139,7 +139,12 @@ internal fun WordScrambleView.actionButton(label: String, colorHex: String, onCl
             marginStart = dp(4)
             marginEnd = dp(4)
         }
-        setOnClickListener { onClick() }
+        elevation = dp(2).toFloat()
+        setOnClickListener {
+            ctx.audio.playSfx("click")
+            ctx.haptics.light()
+            onClick()
+        }
     }
 }
 
@@ -181,9 +186,4 @@ internal fun WordScrambleView.scrambleGuaranteed(word: String): String {
         candidate = String(chars)
     }
     return candidate
-}
-
-internal fun WordScrambleView.renderTiles() {
-    renderRow(answerContainer, placedTiles, isAnswer = true)
-    renderRow(poolContainer, poolTiles, isAnswer = false)
 }

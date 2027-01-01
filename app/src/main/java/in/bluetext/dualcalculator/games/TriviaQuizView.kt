@@ -4,8 +4,6 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -87,11 +85,6 @@ class TriviaQuizView(internal val ctx: `in`.bluetext.dualcalculator.games.core.G
         TriviaQuestion("General", "Which month has the fewest days?", listOf("January", "February", "April", "November"), 1)
     )
     internal val handler = Handler(Looper.getMainLooper())
-    internal var toneGenerator: ToneGenerator? = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 80)
-    } catch (_: Exception) {
-        null
-    }
     internal var roundQuestions: List<TriviaQuestion> = emptyList()
     internal var currentIndex = 0
     internal var score = 0
@@ -100,6 +93,7 @@ class TriviaQuizView(internal val ctx: `in`.bluetext.dualcalculator.games.core.G
     internal var correctCount = 0
     internal var answeredCurrent = false
     internal lateinit var progressText: TextView
+    internal lateinit var progressRing: TriviaProgressRing
     internal lateinit var scoreText: TextView
     internal lateinit var streakText: TextView
     internal lateinit var categoryBadge: TextView
@@ -124,7 +118,10 @@ class TriviaQuizView(internal val ctx: `in`.bluetext.dualcalculator.games.core.G
         })
     init {
         orientation = VERTICAL
-        setBackgroundColor(TriviaQuizViewConsts.BG_COLOR)
+        background = GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor("#1A283C"), TriviaQuizViewConsts.BG_COLOR)
+        )
         layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         buildUi()
         bindRound()
@@ -132,7 +129,5 @@ class TriviaQuizView(internal val ctx: `in`.bluetext.dualcalculator.games.core.G
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         handler.removeCallbacks(advanceRunnable)
-        toneGenerator?.release()
-        toneGenerator = null
     }
 }

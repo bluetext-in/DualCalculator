@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.util.TypedValue
 import android.view.Gravity
 import android.widget.Button
@@ -80,15 +79,15 @@ internal object WordGuessViewConsts {
         listOf("ENTER", "Z", "X", "C", "V", "B", "N", "M", "⌫")
     )
 
-    val COLOR_BG = Color.parseColor("#0F172A")
-    val COLOR_SURFACE = Color.parseColor("#1E293B")
-    val COLOR_TILE_EMPTY = Color.parseColor("#0F172A")
-    val COLOR_TILE_BORDER = Color.parseColor("#475569")
-    val COLOR_TILE_ACTIVE_BORDER = Color.parseColor("#94A3B8")
-    val COLOR_EXACT = Color.parseColor("#16A34A")
-    val COLOR_PRESENT = Color.parseColor("#D97706")
-    val COLOR_ABSENT = Color.parseColor("#475569")
-    val COLOR_KEY_DEFAULT = Color.parseColor("#334155")
-    val COLOR_TEXT = Color.parseColor("#F8FAFC")
-    val COLOR_MUTED = Color.parseColor("#94A3B8")
+    val COLOR_BG = Color.parseColor("#070B14")
+    val COLOR_SURFACE = Color.parseColor("#152235")
+    val COLOR_TILE_EMPTY = Color.parseColor("#0C1422")
+    val COLOR_TILE_BORDER = Color.parseColor("#304158")
+    val COLOR_TILE_ACTIVE_BORDER = Color.parseColor("#B4F2D0")
+    val COLOR_EXACT = Color.parseColor("#A3E635")
+    val COLOR_PRESENT = Color.parseColor("#FBBF24")
+    val COLOR_ABSENT = Color.parseColor("#354354")
+    val COLOR_KEY_DEFAULT = Color.parseColor("#1B2A3C")
+    val COLOR_TEXT = Color.parseColor("#F4F7FC")
+    val COLOR_MUTED = Color.parseColor("#91A0B5")
 }
