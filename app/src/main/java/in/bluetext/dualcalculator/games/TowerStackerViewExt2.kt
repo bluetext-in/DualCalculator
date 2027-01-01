@@ -43,6 +43,8 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
         blocks.add(active)
         val y = blockScreenY(active.level)
         popRings.add(PopRing(cx = cxPrev, cy = y + blockHeight / 2f, halfWidth = active.width / 2f))
+        juice.shake(3f, 0.14f)
+        juice.hitStop(42L)
         feedbackText = if (combo >= 3) "PERFECT x$combo! +WIDE" else if (combo > 1) "PERFECT x$combo!" else "PERFECT!"
         feedbackAlpha = 1f
         updateScoreText("+$bonus")
@@ -51,7 +53,14 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
         if (combo >= 5) AchievementRegistry.recordEvent(context.getSharedPreferences(ProgressionService.PREFS_NAME, Context.MODE_PRIVATE), "tower_perfect5")
         val noteHz = 261.63 * (2.0.pow(combo.coerceAtMost(12) / 12.0))
         gameContext?.audio?.playMaterial(materialName())
-        gameContext?.audio?.playNote(noteHz, 0.22) ?: playTone(ToneGenerator.TONE_PROP_ACK, 90)
+        gameContext?.audio?.playSfx("combo", combo)
+        if (gameContext?.audio != null) {
+            gameContext.audio.playNote(noteHz, 0.22)
+            gameContext.audio.playNote(noteHz * 1.25, 0.18)
+            gameContext.audio.playNote(noteHz * 1.5, 0.16)
+        } else {
+            playTone(ToneGenerator.TONE_PROP_ACK, 90)
+        }
         gameContext?.haptics?.medium()
         spawnNextBlock()
         return@with
@@ -68,6 +77,9 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
         isGameOver = true
         val isNewBest = score > bestScore
         if (isNewBest) bestScore = score
+        updateScoreText()
+        endScoreText = "Score: $score"
+        endBestText = "Best: $bestScore"
         juice.shake(16f, 0.3f); juice.hitStop(55L)
         gameContext?.audio?.playSfx("over") ?: playTone(ToneGenerator.TONE_SUP_ERROR, 260)
         gameContext?.haptics?.heavy()
@@ -85,10 +97,11 @@ internal fun TowerStackerView.stackercanvas_dropActiveBlock(view: StackerCanvas)
     if (active.left < prev.left) slices.add(FallingSlice(active.left, prev.left, y, 0f, -130f, active.colorTop, active.colorBottom))
     else if (active.right > prev.right) slices.add(FallingSlice(prev.right, active.right, y, 0f, 130f, active.colorTop, active.colorBottom))
 
-    combo = 0; score += 10; active.left = overlapLeft; active.right = overlapRight; blocks.add(active)
+    combo = 0; score += 10; active.left = overlapLeft; active.right = overlapRight; active.popScale = 0.55f; blocks.add(active)
     updateScoreText()
     juice.spawn((overlapLeft + overlapRight) / 2f, blockScreenY(active.level), active.colorTop, 6, ParticleKind.DUST)
-    gameContext?.audio?.playMaterial(materialName()) ?: playTone(ToneGenerator.TONE_PROP_BEEP, 55)
+    gameContext?.audio?.playMaterial(materialName())
+    gameContext?.audio?.playSfx("place") ?: playTone(ToneGenerator.TONE_PROP_BEEP, 55)
     gameContext?.haptics?.light()
     spawnNextBlock()
 }
@@ -108,16 +121,17 @@ internal fun TowerStackerView.stackercanvas_update(view: StackerCanvas, dt: Floa
         else if (active.left <= -active.width * 0.15f) direction = 1f
     }
 
-    for (block in blocks) {
+    for (i in blocks.indices) {
+        val block = blocks[i]
         if (block.popScale > 0f) {
             block.popScale = max(0f, block.popScale - dt * 3.5f)
         }
     }
 
     val gravity = 1920f * 1.4f
-    val sliceIt = slices.iterator()
-    while (sliceIt.hasNext()) {
-        val s = sliceIt.next()
+    var i = slices.lastIndex
+    while (i >= 0) {
+        val s = slices[i]
         s.vy += gravity * dt
         s.y += s.vy * dt
         s.left += s.vx * dt
@@ -125,16 +139,18 @@ internal fun TowerStackerView.stackercanvas_update(view: StackerCanvas, dt: Floa
         s.angle += s.vAngle * dt
         s.alpha = max(0f, s.alpha - dt * 0.9f)
         if (s.alpha <= 0f || s.y + cameraY > 2100f) {
-            sliceIt.remove()
+            slices.removeAt(i)
         }
+        i--
     }
 
-    val ringIt = popRings.iterator()
-    while (ringIt.hasNext()) {
-        val r = ringIt.next()
+    i = popRings.lastIndex
+    while (i >= 0) {
+        val r = popRings[i]
         r.expand += dt * 42f
         r.alpha = max(0f, r.alpha - dt * 2.2f)
-        if (r.alpha <= 0f) ringIt.remove()
+        if (r.alpha <= 0f) popRings.removeAt(i)
+        i--
     }
 
     if (feedbackAlpha > 0f) {
@@ -143,15 +159,5 @@ internal fun TowerStackerView.stackercanvas_update(view: StackerCanvas, dt: Floa
 }
 
 internal fun TowerStackerView.stackercanvas_drawBlock(view: StackerCanvas, canvas: Canvas, left: Float, top: Float, right: Float, height: Float, colorTop: Int, colorBottom: Int, alpha: Int = 255) = with(view) {
-    blockPaint.shader = LinearGradient(
-        left, top, left, top + height,
-        colorTop, colorBottom, Shader.TileMode.CLAMP
-    )
-    blockPaint.alpha = alpha
-    rect.set(left, top, right, top + height - 2f)
-    canvas.drawRoundRect(rect, 8f, 8f, blockPaint)
-
-    val mat = materialName()
-    highlightPaint.alpha = when (mat) { "glass" -> (125 * alpha) / 255; "metal" -> (95 * alpha) / 255; else -> (50 * alpha) / 255 }
-    canvas.drawRect(left + 6f, top + 3f, max(left + 6f, right - 6f), top + if (mat == "glass") 12f else 7f, highlightPaint)
+    visuals?.drawBlock(canvas, left, top, right, height, colorTop, materialName(), alpha)
 }

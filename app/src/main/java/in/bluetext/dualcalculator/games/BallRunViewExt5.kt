@@ -40,7 +40,9 @@ internal fun BallRunView.gamecanvasview_drawBlock3D(view: GameCanvasView, canvas
     val h = max(4f, 34f * p)
     val d = max(2f, 10f * p)
 
-    // Front face
+    // Contact shadow and front face.
+    paint.color = 0x77020813
+    canvas.drawRect(cx - w * 0.5f + d * 0.25f, yBase - h + d, cx + w * 0.5f + d * 0.25f, yBase + d, paint)
     paint.color = frontColor
     canvas.drawRect(cx - w * 0.5f, yBase - h, cx + w * 0.5f, yBase, paint)
 
@@ -54,6 +56,10 @@ internal fun BallRunView.gamecanvasview_drawBlock3D(view: GameCanvasView, canvas
     path.close()
     canvas.drawPath(path, paint)
 
+    strokePaint.color = topColor
+    strokePaint.alpha = 65
+    strokePaint.strokeWidth = max(3f, 7f * p)
+    canvas.drawPath(path, strokePaint)
     strokePaint.color = Color.WHITE
     strokePaint.alpha = 150
     strokePaint.strokeWidth = max(0.8f, 1.5f * p)
@@ -70,15 +76,16 @@ internal fun BallRunView.gamecanvasview_drawBall(view: GameCanvasView, canvas: C
     rect.set(bx - BallRunViewConsts.BALL_RADIUS * 1.1f, by + BallRunViewConsts.BALL_RADIUS * 0.55f, bx + BallRunViewConsts.BALL_RADIUS * 1.1f, by + BallRunViewConsts.BALL_RADIUS * 1.05f)
     canvas.drawOval(rect, paint)
 
-    val ballSkin = (gameContext?.progression as? `in`.bluetext.dualcalculator.games.core.ProgressionService)?.selectedSkin("ball") ?: "default"
-    val glowCol: Int; val bodyTop: Int; val bodyBot: Int; val stripeCol: Int
-    when (ballSkin) {
-        "ball_solar" -> { glowCol = Color.argb(140, 251, 146, 60); bodyTop = 0xFFFEF08A.toInt(); bodyBot = 0xFFEA580C.toInt(); stripeCol = 0xFFFDE047.toInt() }
-        "ball_void" -> { glowCol = Color.argb(140, 192, 132, 252); bodyTop = 0xFFE9D5FF.toInt(); bodyBot = 0xFF7E22CE.toInt(); stripeCol = 0xFFEC4899.toInt() }
-        else -> { glowCol = Color.argb(130, 0, 245, 255); bodyTop = Color.parseColor("#B2FEFA"); bodyBot = Color.parseColor("#00B4D8"); stripeCol = Color.parseColor("#22C55E") }
+    val squash = ballSquash
+    canvas.save()
+    canvas.scale(1f + squash * 0.12f, 1f - squash * 0.1f, bx, by)
+    val glow = ballGlowShader
+    if (glow != null) {
+        ballMatrix.setTranslate(bx, by)
+        glow.setLocalMatrix(ballMatrix)
+        paint.shader = glow
+        canvas.drawCircle(bx, by, BallRunViewConsts.BALL_RADIUS * 1.9f, paint)
     }
-    paint.shader = RadialGradient(bx, by, BallRunViewConsts.BALL_RADIUS * 1.9f, glowCol, 0, Shader.TileMode.CLAMP)
-    canvas.drawCircle(bx, by, BallRunViewConsts.BALL_RADIUS * 1.9f, paint)
     paint.shader = null
 
     if (hasShield) {
@@ -87,15 +94,27 @@ internal fun BallRunView.gamecanvasview_drawBall(view: GameCanvasView, canvas: C
         canvas.drawCircle(bx, by, BallRunViewConsts.BALL_RADIUS + 6f + sin(elapsed * 8f) * 1.5f, strokePaint)
     }
 
-    paint.shader = RadialGradient(bx - 5f, by - 6f, BallRunViewConsts.BALL_RADIUS * 1.2f, bodyTop, bodyBot, Shader.TileMode.CLAMP)
+    val body = ballBodyShader
+    if (body != null) {
+        ballMatrix.setTranslate(bx, by)
+        body.setLocalMatrix(ballMatrix)
+        paint.shader = body
+    }
     canvas.drawCircle(bx, by, BallRunViewConsts.BALL_RADIUS, paint)
     paint.shader = null
 
+    paint.color = 0xAAFFFFFF.toInt()
+    rect.set(bx - 8f, by - 10f, bx - 1f, by - 6f)
+    canvas.drawOval(rect, paint)
     canvas.save()
     path.reset()
     path.addCircle(bx, by, BallRunViewConsts.BALL_RADIUS, Path.Direction.CW)
     canvas.clipPath(path)
-    paint.color = stripeCol
+    paint.color = when (ballSkin) {
+        "ball_solar" -> 0xFFFDE047.toInt()
+        "ball_void" -> 0xFFEC4899.toInt()
+        else -> 0xFF22C55E.toInt()
+    }
     val stripeOffset = ((ballRoll % (PI.toFloat() * 2f)) / (PI.toFloat() * 2f)) * BallRunViewConsts.BALL_RADIUS * 2f
     for (k in -1..1) {
         val sy = by - BallRunViewConsts.BALL_RADIUS + ((stripeOffset + (k + 1) * BallRunViewConsts.BALL_RADIUS) % (BallRunViewConsts.BALL_RADIUS * 2f))
@@ -103,66 +122,16 @@ internal fun BallRunView.gamecanvasview_drawBall(view: GameCanvasView, canvas: C
         canvas.drawOval(rect, paint)
     }
     canvas.restore()
+    canvas.restore()
 }
 
 internal fun BallRunView.gamecanvasview_drawParticles(view: GameCanvasView, canvas: Canvas) = with(view) {
     for (p in particles) {
+        if (!p.active) continue
         val alpha = (p.life / p.maxLife).coerceIn(0f, 1f)
         paint.color = p.color
         paint.alpha = (alpha * 255).toInt()
         canvas.drawCircle(p.x, p.y, p.size * alpha, paint)
     }
     paint.alpha = 255
-}
-
-internal fun BallRunView.gamecanvasview_drawHud(view: GameCanvasView, canvas: Canvas, palette: ZonePalette) = with(view) {
-    textPaint.color = Color.WHITE
-    textPaint.textSize = 24f
-    textPaint.textAlign = Paint.Align.LEFT
-    canvas.drawText("${currentScore()}", 16f, 34f, textPaint)
-
-    textPaint.textSize = 12f
-    textPaint.color = Color.parseColor("#E0F2FE")
-    canvas.drawText("GEMS $gems   SPD ${"%.1f".format(currentSpeed())}", 16f, 52f, textPaint)
-
-    textPaint.textAlign = Paint.Align.RIGHT
-    textPaint.color = palette.rail
-    textPaint.textSize = 12f
-    canvas.drawText("LV $speedLevel  ${palette.name.uppercase()}", BallRunViewConsts.LOGICAL_W - 16f, 30f, textPaint)
-
-    if (hasShield) {
-        textPaint.color = Color.parseColor("#38BDF8")
-        canvas.drawText("SHIELD ON", BallRunViewConsts.LOGICAL_W - 16f, 48f, textPaint)
-    } else if (boostTimer > 0f) {
-        textPaint.color = Color.parseColor("#4ADE80")
-        canvas.drawText("BOOST ${"%.1f".format(boostTimer)}s", BallRunViewConsts.LOGICAL_W - 16f, 48f, textPaint)
-    }
-
-    if (state == GameState.PLAYING && zoneBannerTimer > 0f) {
-        textPaint.textAlign = Paint.Align.CENTER
-        textPaint.textSize = 16f
-        textPaint.color = Color.argb(
-            (min(1f, zoneBannerTimer) * 230).toInt(),
-            255, 255, 255
-        )
-        canvas.drawText(palette.name.uppercase(), BallRunViewConsts.LOGICAL_W * 0.5f, 108f, textPaint)
-    }
-}
-
-internal fun BallRunView.gamecanvasview_drawOverlay(view: GameCanvasView, canvas: Canvas, title: String, subtitle: String, cta: String) = with(view) {
-    paint.color = Color.argb(165, 10, 6, 20)
-    canvas.drawRect(0f, 0f, BallRunViewConsts.LOGICAL_W, BallRunViewConsts.LOGICAL_H, paint)
-
-    textPaint.textAlign = Paint.Align.CENTER
-    textPaint.color = Color.parseColor("#00F5FF")
-    textPaint.textSize = 34f
-    canvas.drawText(title, BallRunViewConsts.LOGICAL_W * 0.5f, BallRunViewConsts.LOGICAL_H * 0.42f, textPaint)
-
-    textPaint.color = Color.WHITE
-    textPaint.textSize = 14f
-    canvas.drawText(subtitle, BallRunViewConsts.LOGICAL_W * 0.5f, BallRunViewConsts.LOGICAL_H * 0.48f, textPaint)
-
-    textPaint.color = Color.parseColor("#FFD700")
-    textPaint.textSize = 16f
-    canvas.drawText(cta, BallRunViewConsts.LOGICAL_W * 0.5f, BallRunViewConsts.LOGICAL_H * 0.56f, textPaint)
 }

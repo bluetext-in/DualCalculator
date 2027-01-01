@@ -123,6 +123,7 @@ class TowerStackerView(
             color = Color.argb(170, 15, 23, 42)
         }
         internal val rect = RectF()
+        internal var visuals: TowerStackerVisuals? = null
         internal val blocks = mutableListOf<StackBlock>()
         internal val slices = mutableListOf<FallingSlice>()
         internal val popRings = mutableListOf<PopRing>()
@@ -140,6 +141,8 @@ class TowerStackerView(
         internal var feedbackText = ""
         internal var feedbackAlpha = 0f
         internal var elapsedTime = 0f
+        internal var endScoreText = ""
+        internal var endBestText = ""
         internal val skylineX = FloatArray(10) { i -> i * 116f }
         internal val skylineW = FloatArray(10) { i -> 92f + (i % 3) * 18f }
         internal val skylineH = FloatArray(10) { i -> 260f + ((i * 97) % 340) }

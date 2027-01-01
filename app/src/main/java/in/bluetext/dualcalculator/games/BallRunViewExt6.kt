@@ -37,8 +37,9 @@ internal fun BallRunView.gamecanvasview_onDrawImpl(view: GameCanvasView, canvas:
     ensureShaders(palette)
     viewport.beginFrame(canvas, palette.skyTop, 0xFF0C0716.toInt())
     canvas.save()
-    val sx = if (shakeTimer > 0f) (rng.nextFloat() * 2f - 1f) * shakeIntensity * (shakeTimer / 0.35f).coerceIn(0f, 1f) else 0f
-    val sy = if (shakeTimer > 0f) (rng.nextFloat() * 2f - 1f) * shakeIntensity * (shakeTimer / 0.35f).coerceIn(0f, 1f) else 0f
+    val shake = if (shakeTimer > 0f) shakeIntensity * (shakeTimer / 0.35f).coerceIn(0f, 1f) else 0f
+    val sx = kotlin.math.sin(elapsed * 53f) * shake
+    val sy = kotlin.math.sin(elapsed * 71f) * shake
     canvas.translate(sx + juice.shakeX, sy + juice.shakeY)
     drawSky(canvas, palette)
     drawTrack(canvas, palette)
@@ -66,9 +67,9 @@ internal fun BallRunView.gamecanvasview_onDrawImpl(view: GameCanvasView, canvas:
     juice.draw(canvas, BallRunViewConsts.LOGICAL_W, BallRunViewConsts.LOGICAL_H)
 
     if (onEndCallback == null && state == GameState.READY) {
-        drawOverlay(canvas, "BALL RUN", "DRAG OR HOLD ◀ ▶ TO DODGE", "TAP TO START")
+        drawOverlay(canvas, "BALL RUN", gameOverSummary, "TAP TO START")
     } else if (onEndCallback == null && state == GameState.GAME_OVER) {
-        drawOverlay(canvas, gameOverReason.ifEmpty { "GAME OVER" }, "SCORE ${currentScore()}   BEST $bestScore", "TAP TO RESTART")
+        drawOverlay(canvas, gameOverReason.ifEmpty { "GAME OVER" }, gameOverSummary, "TAP TO RESTART")
     }
 
     canvas.restore()

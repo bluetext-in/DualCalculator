@@ -33,17 +33,8 @@ import `in`.bluetext.dualcalculator.games.BallRunView.*
 internal fun BallRunView.gamecanvasview_ensureShaders(view: GameCanvasView, palette: ZonePalette) = with(view) {
     if (lastZoneShaderIndex == zoneIndex && skyShader != null && sunShader != null) return@with
     lastZoneShaderIndex = zoneIndex
-    skyShader = LinearGradient(
-        0f, 0f, 0f, BallRunViewConsts.HORIZON_Y + 40f,
-        intArrayOf(palette.skyTop, palette.skyMid, palette.skyBottom),
-        floatArrayOf(0f, 0.62f, 1f),
-        Shader.TileMode.CLAMP
-    )
-    sunShader = LinearGradient(
-        0f, BallRunViewConsts.HORIZON_Y - 82f, 0f, BallRunViewConsts.HORIZON_Y + 12f,
-        palette.sunTop, palette.sunBottom,
-        Shader.TileMode.CLAMP
-    )
+    skyShader = skyShaders[zoneIndex]
+    sunShader = sunShaders[zoneIndex]
 }
 
 internal fun BallRunView.gamecanvasview_drawSky(view: GameCanvasView, canvas: Canvas, palette: ZonePalette) = with(view) {
@@ -64,8 +55,9 @@ internal fun BallRunView.gamecanvasview_drawSky(view: GameCanvasView, canvas: Ca
     }
 
     // Ground plane below horizon
-    paint.color = Color.parseColor("#0C0716")
+    paint.color = 0xFF0C0716.toInt()
     canvas.drawRect(0f, BallRunViewConsts.HORIZON_Y, BallRunViewConsts.LOGICAL_W, BallRunViewConsts.LOGICAL_H, paint)
+    visuals.drawHorizon(canvas, elapsed)
 
     // Horizon glow line
     strokePaint.color = palette.horizonGlow
@@ -106,11 +98,14 @@ internal fun BallRunView.gamecanvasview_drawTrack(view: GameCanvasView, canvas: 
             path.lineTo(xFL, yFar)
             path.close()
             canvas.drawPath(path, paint)
+            strokePaint.color = 0x25FFFFFF
+            strokePaint.strokeWidth = max(0.8f, 1.2f * depthRatio(z0))
+            canvas.drawLine((xNL + xNR) * 0.5f, yNear, (xFL + xFR) * 0.5f, yFar, strokePaint)
 
             if (!row.boostUsed && row.boostLane == lane) {
-                paint.color = Color.parseColor("#22C55E")
+                paint.color = 0xFF22C55E.toInt()
                 canvas.drawPath(path, paint)
-                strokePaint.color = Color.parseColor("#BBF7D0")
+                strokePaint.color = 0xFFBBF7D0.toInt()
                 strokePaint.strokeWidth = max(1f, 2f * depthRatio(z0))
                 canvas.drawPath(path, strokePaint)
             }
@@ -118,6 +113,11 @@ internal fun BallRunView.gamecanvasview_drawTrack(view: GameCanvasView, canvas: 
 
         // Side neon rails
         strokePaint.color = palette.rail
+        strokePaint.alpha = 65
+        strokePaint.strokeWidth = max(3f, 7f * depthRatio(z0))
+        canvas.drawLine(cx - hwNear, yNear, cx - hwFar, yFar, strokePaint)
+        canvas.drawLine(cx + hwNear, yNear, cx + hwFar, yFar, strokePaint)
+        strokePaint.alpha = 255
         strokePaint.strokeWidth = max(1.2f, 3.2f * depthRatio(z0))
         canvas.drawLine(cx - hwNear, yNear, cx - hwFar, yFar, strokePaint)
         canvas.drawLine(cx + hwNear, yNear, cx + hwFar, yFar, strokePaint)
@@ -131,8 +131,8 @@ internal fun BallRunView.gamecanvasview_drawTrack(view: GameCanvasView, canvas: 
                 canvas,
                 row.blockLane.toFloat(),
                 zMid,
-                Color.parseColor("#FF4D9D"),
-                Color.parseColor("#BE185D")
+                0xFFFF4D9D.toInt(),
+                0xFFBE185D.toInt()
             )
         }
 
@@ -141,8 +141,8 @@ internal fun BallRunView.gamecanvasview_drawTrack(view: GameCanvasView, canvas: 
                 canvas,
                 sweeperLaneAt(row),
                 zMid,
-                Color.parseColor("#FB923C"),
-                Color.parseColor("#C2410C")
+                0xFFFB923C.toInt(),
+                0xFFC2410C.toInt()
             )
         }
 
@@ -150,7 +150,7 @@ internal fun BallRunView.gamecanvasview_drawTrack(view: GameCanvasView, canvas: 
             val gx = laneToX(row.gemLane.toFloat(), zMid)
             val r = max(2.5f, 10f * pMid)
             val bob = sin(elapsed * 5f + row.index) * 3f * pMid
-            paint.color = Color.parseColor("#FFD700")
+            paint.color = 0xFFFFD700.toInt()
             path.reset()
             path.moveTo(gx, yMid - r * 1.4f + bob)
             path.lineTo(gx + r * 0.9f, yMid - r * 0.3f + bob)
@@ -158,7 +158,7 @@ internal fun BallRunView.gamecanvasview_drawTrack(view: GameCanvasView, canvas: 
             path.lineTo(gx - r * 0.9f, yMid - r * 0.3f + bob)
             path.close()
             canvas.drawPath(path, paint)
-            strokePaint.color = Color.parseColor("#FFFBEB")
+            strokePaint.color = 0xFFFFFBEB.toInt()
             strokePaint.strokeWidth = max(0.8f, 1.5f * pMid)
             canvas.drawPath(path, strokePaint)
         }
@@ -167,9 +167,9 @@ internal fun BallRunView.gamecanvasview_drawTrack(view: GameCanvasView, canvas: 
             val sx = laneToX(row.shieldLane.toFloat(), zMid)
             val r = max(3f, 11f * pMid)
             val bob = sin(elapsed * 4.5f + row.index) * 3f * pMid
-            paint.color = Color.parseColor("#38BDF8")
+            paint.color = 0xFF38BDF8.toInt()
             canvas.drawCircle(sx, yMid - r * 0.4f + bob, r, paint)
-            strokePaint.color = Color.parseColor("#E0F2FE")
+            strokePaint.color = 0xFFE0F2FE.toInt()
             strokePaint.strokeWidth = max(1f, 2f * pMid)
             canvas.drawCircle(sx, yMid - r * 0.4f + bob, r * 1.15f, strokePaint)
         }

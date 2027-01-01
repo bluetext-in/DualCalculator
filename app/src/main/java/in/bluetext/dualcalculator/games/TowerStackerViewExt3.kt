@@ -27,6 +27,7 @@ internal fun TowerStackerView.stackercanvas_onSizeChangedImpl(view: StackerCanva
         baseY = lh * 0.78f
         perfectTolerance = 24f
         bgPaint.shader = LinearGradient(0f, 0f, 0f, lh, Color.parseColor("#0F172A"), Color.parseColor("#1E293B"), Shader.TileMode.CLAMP)
+        if (visuals == null) visuals = TowerStackerVisuals(palette)
         if (!initialized) {
             resetGame()
             initialized = true
@@ -41,19 +42,15 @@ internal fun TowerStackerView.stackercanvas_onDrawImpl(view: StackerCanvas, canv
     canvas.save()
     canvas.translate(juice.shakeX, juice.shakeY)
     canvas.drawRect(0f, 0f, lw, lh, bgPaint)
-    // Parallax city skyline scrolling slower than tower camera
-    blockPaint.shader = null
-    blockPaint.color = 0xFF162133.toInt()
-    val skyShift = cameraY * 0.25f
-    for (i in skylineX.indices) {
-        canvas.drawRect(skylineX[i], lh - skylineH[i] + skyShift * 0.5f, skylineX[i] + skylineW[i], lh + skyShift, blockPaint)
-    }
+    visuals?.drawSkyline(canvas, skylineX, skylineW, skylineH, cameraY, elapsedTime, lh)
 
-    for (b in blocks) {
+    for (i in blocks.indices) {
+        val b = blocks[i]
         val y = blockScreenY(b.level)
         if (y > lh + blockHeight || y + blockHeight < -blockHeight) continue
         val expand = b.popScale * 10f
-        drawBlock(canvas, b.left - expand, y, b.right + expand, blockHeight, b.colorTop, b.colorBottom)
+        val bounceHeight = blockHeight * (1f + b.popScale * 0.08f)
+        drawBlock(canvas, b.left - expand, y - (bounceHeight - blockHeight) * 0.5f, b.right + expand, bounceHeight, b.colorTop, b.colorBottom)
     }
 
     activeBlock?.let { a -> drawBlock(canvas, a.left, blockScreenY(a.level), a.right, blockHeight, a.colorTop, a.colorBottom) }
@@ -100,8 +97,9 @@ internal fun TowerStackerView.stackercanvas_onDrawImpl(view: StackerCanvas, canv
         textPaint.textSize = max(30f, width * 0.08f)
         canvas.drawText("GAME OVER", width / 2f, height * 0.42f, textPaint)
         subTextPaint.textSize = max(18f, width * 0.048f)
-        canvas.drawText("Score: $score", width / 2f, height * 0.49f, subTextPaint)
+        canvas.drawText(endScoreText, width / 2f, height * 0.49f, subTextPaint)
+        canvas.drawText(endBestText, width / 2f, height * 0.54f, subTextPaint)
         subTextPaint.textSize = max(14f, width * 0.038f)
-        canvas.drawText("Tap to play again", width / 2f, height * 0.56f, subTextPaint)
+        canvas.drawText("Tap to stack again", width / 2f, height * 0.60f, subTextPaint)
     }
 }

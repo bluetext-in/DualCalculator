@@ -33,7 +33,10 @@ import `in`.bluetext.dualcalculator.games.BallRunView.*
 internal fun BallRunView.checkCollisions() {
     val ballRow = pos + BallRunViewConsts.BALL_Z
     val rowIdx = floor(ballRow).toInt()
-    val row = rows.firstOrNull { it.index == rowIdx } ?: return
+    if (rows.isEmpty()) return
+    val rowOffset = rowIdx - rows[0].index
+    if (rowOffset !in rows.indices) return
+    val row = rows[rowOffset]
     val nearestLane = floor(lanePos + 0.5f).toInt().coerceIn(0, BallRunViewConsts.LANES - 1)
     val ballX = laneToX(lanePos, BallRunViewConsts.BALL_Z)
     val ballY = depthToY(BallRunViewConsts.BALL_Z)
@@ -55,10 +58,12 @@ internal fun BallRunView.checkCollisions() {
             if (hasShield) {
                 hasShield = false
                 hitstopTimer = 0.05f
+                juice.hitStop(48L)
                 shakeTimer = 0.2f
                 shakeIntensity = 6f
                 spawnBurst(ballX, ballY, Color.parseColor("#38BDF8"), 16)
-                gameContext?.audio?.playMaterial("metal") ?: playSfx(ToneGenerator.TONE_PROP_NACK, 120)
+                gameContext?.audio?.playMaterial("metal")
+                gameContext?.audio?.playSfx("hit") ?: playSfx(ToneGenerator.TONE_PROP_NACK, 120)
                 gameContext?.haptics?.medium()
                 consumeBlock(rowIdx)
             } else {
@@ -68,7 +73,9 @@ internal fun BallRunView.checkCollisions() {
         } else if (zFrac in 0.55f..0.85f && dxBlock in 0.44f..0.95f && nearMissRow != rowIdx) {
             nearMissRow = rowIdx
             bonus += 5
+            juice.slowMotion(0.72f, 0.28f)
             juice.popup("CLOSE +5", ballX, ballY - 24f, 0xFFFDE047.toInt())
+            gameContext?.audio?.playSfx("combo", 1)
             gameContext?.haptics?.light()
             `in`.bluetext.dualcalculator.games.core.AchievementRegistry.recordEvent(
                 context.getSharedPreferences(`in`.bluetext.dualcalculator.games.core.ProgressionService.PREFS_NAME, Context.MODE_PRIVATE),
@@ -84,10 +91,11 @@ internal fun BallRunView.checkCollisions() {
             if (hasShield) {
                 hasShield = false
                 hitstopTimer = 0.05f
+                juice.hitStop(48L)
                 shakeTimer = 0.2f
                 shakeIntensity = 6f
                 spawnBurst(ballX, ballY, Color.parseColor("#38BDF8"), 16)
-                playSfx(ToneGenerator.TONE_PROP_NACK, 120)
+                gameContext?.audio?.playSfx("hit") ?: playSfx(ToneGenerator.TONE_PROP_NACK, 120)
                 consumeSweeper(rowIdx)
             } else {
                 endGame("HIT SWEEPER")
@@ -101,7 +109,8 @@ internal fun BallRunView.checkCollisions() {
         gems++
         spawnBurst(ballX, ballY, Color.parseColor("#FFD700"), 10)
         juice.popup("+10", ballX, ballY - 20f, 0xFFFDE047.toInt())
-        gameContext?.audio?.playMaterial("glass") ?: playSfx(ToneGenerator.TONE_PROP_BEEP, 55)
+        gameContext?.audio?.playMaterial("glass")
+        gameContext?.audio?.playSfx("coin") ?: playSfx(ToneGenerator.TONE_PROP_BEEP, 55)
         gameContext?.haptics?.light()
     }
 
@@ -109,11 +118,13 @@ internal fun BallRunView.checkCollisions() {
         row.boostUsed = true
         bonus += 25
         boostTimer = 2.4f
+        ballSquash = 0.8f
         shakeTimer = 0.14f
         shakeIntensity = 3.5f
         spawnBurst(ballX, ballY, Color.parseColor("#22C55E"), 14)
         juice.popup("BOOST!", ballX, ballY - 28f, 0xFF4ADE80.toInt())
-        gameContext?.audio?.playMaterial("laser") ?: playSfx(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 110)
+        gameContext?.audio?.playMaterial("laser")
+        gameContext?.audio?.playSfx("level") ?: playSfx(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 110)
         gameContext?.haptics?.medium()
     }
 
@@ -122,77 +133,20 @@ internal fun BallRunView.checkCollisions() {
         hasShield = true
         spawnBurst(ballX, ballY, Color.parseColor("#38BDF8"), 14)
         juice.popup("SHIELD", ballX, ballY - 28f, 0xFF38BDF8.toInt())
-        gameContext?.audio?.playMaterial("metal") ?: playSfx(ToneGenerator.TONE_PROP_ACK, 95)
+        gameContext?.audio?.playMaterial("metal")
+        gameContext?.audio?.playSfx("coin") ?: playSfx(ToneGenerator.TONE_PROP_ACK, 95)
         gameContext?.haptics?.light()
     }
 }
 
 internal fun BallRunView.consumeBlock(rowIdx: Int) {
-    val i = rows.indexOfFirst { it.index == rowIdx }
-    if (i >= 0) {
-        rows[i] = rows[i].copy(blockLane = -1)
-    }
+    if (rows.isEmpty()) return
+    val i = rowIdx - rows[0].index
+    if (i in rows.indices) rows[i].blockLane = -1
 }
 
 internal fun BallRunView.consumeSweeper(rowIdx: Int) {
-    val i = rows.indexOfFirst { it.index == rowIdx }
-    if (i >= 0) {
-        rows[i] = rows[i].copy(hasSweeper = false)
-    }
-}
-
-internal fun BallRunView.spawnBurst(x: Float, y: Float, color: Int, count: Int) {
-    repeat(count) {
-        val angle = rng.nextFloat() * 2f * PI.toFloat()
-        val spd = 35f + rng.nextFloat() * 145f
-        val life = 0.28f + rng.nextFloat() * 0.34f
-        particles.add(
-            Particle(
-                x = x,
-                y = y,
-                vx = cos(angle) * spd,
-                vy = sin(angle) * spd - 35f,
-                life = life,
-                maxLife = life,
-                size = 2.2f + rng.nextFloat() * 3.6f,
-                color = color
-            )
-        )
-    }
-}
-
-internal fun BallRunView.updateParticles(dt: Float) {
-    var i = particles.size - 1
-    while (i >= 0) {
-        val p = particles[i]
-        p.x += p.vx * dt
-        p.y += p.vy * dt
-        p.vy += 180f * dt
-        p.life -= dt
-        if (p.life <= 0f) {
-            particles.removeAt(i)
-        }
-        i--
-    }
-}
-
-internal fun BallRunView.depthRatio(z: Float): Float {
-    val norm = (z / BallRunViewConsts.VISIBLE_ROWS.toFloat()).coerceIn(0f, 1.25f)
-    return 1f / (1f + norm * 3.1f)
-}
-
-internal fun BallRunView.depthToY(z: Float): Float {
-    val p = depthRatio(z)
-    return BallRunViewConsts.HORIZON_Y + (BallRunViewConsts.NEAR_Y - BallRunViewConsts.HORIZON_Y) * p
-}
-
-internal fun BallRunView.halfWidthAt(z: Float): Float {
-    val p = depthRatio(z)
-    return BallRunViewConsts.FAR_HALF_W + (BallRunViewConsts.NEAR_HALF_W - BallRunViewConsts.FAR_HALF_W) * p
-}
-
-internal fun BallRunView.laneToX(lane: Float, z: Float): Float {
-    val hw = halfWidthAt(z)
-    val norm = ((lane + 0.5f) / BallRunViewConsts.LANES.toFloat()) * 2f - 1f
-    return BallRunViewConsts.LOGICAL_W * 0.5f + norm * hw
+    if (rows.isEmpty()) return
+    val i = rowIdx - rows[0].index
+    if (i in rows.indices) rows[i].hasSweeper = false
 }

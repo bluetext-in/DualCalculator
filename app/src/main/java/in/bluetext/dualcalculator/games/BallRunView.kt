@@ -56,38 +56,6 @@ class BallRunView(
         val rail: Int,
         val horizonGlow: Int
     )
-    data class TrackRow(
-        val index: Int,
-        val gaps: BooleanArray,
-        val blockLane: Int = -1,
-        val hasSweeper: Boolean = false,
-        val sweeperPhase: Float = 0f,
-        val sweeperSpeed: Float = 1.6f,
-        val gemLane: Int = -1,
-        var gemCollected: Boolean = false,
-        val boostLane: Int = -1,
-        var boostUsed: Boolean = false,
-        val shieldLane: Int = -1,
-        var shieldCollected: Boolean = false
-    ) {
-        override fun equals(other: Any?): Boolean {
-            if (this === other) return true
-            if (other !is TrackRow) return false
-            return index == other.index
-        }
-
-        override fun hashCode(): Int = index
-    }
-    data class Particle(
-        var x: Float,
-        var y: Float,
-        var vx: Float,
-        var vy: Float,
-        var life: Float,
-        var maxLife: Float,
-        var size: Float,
-        val color: Int
-    )
     internal enum class GameState { READY, PLAYING, GAME_OVER }
     internal val zones = createBallRunZones()
     internal var state = GameState.READY
@@ -97,15 +65,19 @@ class BallRunView(
     internal var ballRoll = 0f
     internal var gems = 0
     internal var bonus = 0
-    internal var bestScore = 0
+    internal var bestScore = gameContext?.progression?.getBestScore(gameKey) ?: 0
     internal var hasShield = false
     internal var boostTimer = 0f
     internal var hitstopTimer = 0f
     internal var shakeTimer = 0f
     internal var shakeIntensity = 0f
+    internal var ballSquash = 0f
     internal var lastFrameMs = 0L
     internal var lastGeneratedRow = -1
+    internal var rowPoolUsed = 0
     internal var gameOverReason = ""
+    internal var gameOverSummary = ""
+    internal var ballSkin = (gameContext?.progression as? ProgressionService)?.selectedSkin("ball") ?: "default"
     internal var holdLeft = false
     internal var holdRight = false
     internal var dragging = false
@@ -116,8 +88,11 @@ class BallRunView(
     internal var zoneIndex = 0
     internal var speedLevel = 1
     internal var zoneBannerTimer = 0f
-    internal val rows = ArrayList<TrackRow>(BallRunViewConsts.VISIBLE_ROWS + 8)
-    internal val particles = ArrayList<Particle>(64)
+    internal val rows = ArrayList<TrackRow>(BallRunViewConsts.VISIBLE_ROWS + 9)
+    internal val rowPool = Array(BallRunViewConsts.VISIBLE_ROWS + 9) {
+        TrackRow(-1, BooleanArray(BallRunViewConsts.LANES))
+    }
+    internal val particles = Array(64) { Particle() }
     internal val rng = Random(SystemClock.uptimeMillis())
     internal var toneGen: ToneGenerator? = null
     internal val canvasView = GameCanvasView(context)
@@ -152,9 +127,26 @@ class BallRunView(
         }
         internal val path = Path()
         internal val rect = RectF()
+        internal val numberChars = CharArray(12)
+        internal val speedChars = CharArray(12)
+        internal val visuals = BallRunViewVisuals()
+        internal val ballMatrix = Matrix()
+        internal var ballGlowShader: RadialGradient? = null
+        internal var ballBodyShader: RadialGradient? = null
+        internal var shaderSkin = ""
         internal var lastZoneShaderIndex = -1
         internal var skyShader: LinearGradient? = null
         internal var sunShader: LinearGradient? = null
+        internal val skyShaders = Array(zones.size) { i ->
+            val p = zones[i]
+            LinearGradient(0f, 0f, 0f, BallRunViewConsts.HORIZON_Y + 40f,
+                intArrayOf(p.skyTop, p.skyMid, p.skyBottom), floatArrayOf(0f, 0.62f, 1f), Shader.TileMode.CLAMP)
+        }
+        internal val sunShaders = Array(zones.size) { i ->
+            val p = zones[i]
+            LinearGradient(0f, BallRunViewConsts.HORIZON_Y - 82f, 0f, BallRunViewConsts.HORIZON_Y + 12f,
+                p.sunTop, p.sunBottom, Shader.TileMode.CLAMP)
+        }
         override fun onTouchEvent(event: MotionEvent): Boolean {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -189,6 +181,7 @@ class BallRunView(
         }
         override fun onDraw(canvas: Canvas) { super.onDraw(canvas); this@BallRunView.gamecanvasview_onDrawImpl(this, canvas) }
         internal fun ensureShaders(palette: ZonePalette) = this@BallRunView.gamecanvasview_ensureShaders(this, palette)
+        internal fun updateBallMaterials() = this@BallRunView.gamecanvasview_updateBallMaterials(this)
         internal fun drawSky(canvas: Canvas, palette: ZonePalette) = this@BallRunView.gamecanvasview_drawSky(this, canvas, palette)
         internal fun drawTrack(canvas: Canvas, palette: ZonePalette) = this@BallRunView.gamecanvasview_drawTrack(this, canvas, palette)
         internal fun drawBlock3D(canvas: Canvas, lane: Float, z: Float, topColor: Int, frontColor: Int) = this@BallRunView.gamecanvasview_drawBlock3D(this, canvas, lane, z, topColor, frontColor)

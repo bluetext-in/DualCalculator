@@ -64,7 +64,8 @@ internal fun TowerStackerView.playTone(tone: Int, durationMs: Int = 70) {
 }
 
 internal fun TowerStackerView.updateScoreText(bonusText: String = "") {
-    scoreView.text = if (bonusText.isEmpty()) "Score: $score" else "Score: $score  $bonusText"
+    scoreView.text = if (bonusText.isEmpty()) "Score: $score  Best: $bestScore"
+    else "Score: $score  Best: $bestScore  $bonusText"
 }
 
 internal fun TowerStackerView.stackercanvas_startLoop(view: StackerCanvas) = with(view) {
@@ -83,7 +84,7 @@ internal fun TowerStackerView.stackercanvas_resetGame(view: StackerCanvas) = wit
     gameContext?.round?.reset()
     blocks.clear(); slices.clear(); popRings.clear(); juice.clear()
     score = 0; combo = 0; isGameOver = false; cameraY = 0f; targetCameraY = 0f
-    feedbackText = ""; feedbackAlpha = 0f; updateScoreText()
+    feedbackText = ""; feedbackAlpha = 0f; endScoreText = ""; endBestText = ""; updateScoreText()
     val lw = 1080f
     val startWidth = lw * 0.56f
     val startLeft = (lw - startWidth) / 2f
