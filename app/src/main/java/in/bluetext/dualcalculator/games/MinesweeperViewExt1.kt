@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -22,7 +21,8 @@ import `in`.bluetext.dualcalculator.games.MinesweeperView.*
 internal fun MinesweeperView.initView() {
     orientation = VERTICAL
     gravity = Gravity.CENTER_HORIZONTAL
-    setBackgroundColor(Color.parseColor("#ECEFF1"))
+    background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+        intArrayOf(0xFF172940.toInt(), 0xFF0A1423.toInt(), 0xFF060B13.toInt()))
     val pad = dp(12)
     setPadding(pad, pad, pad, pad)
 
@@ -38,7 +38,7 @@ internal fun MinesweeperView.initView() {
     minesText = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         typeface = Typeface.DEFAULT_BOLD
-        setTextColor(Color.parseColor("#263238"))
+        setTextColor(Color.parseColor("#B9D4EC"))
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
     }
 
@@ -46,7 +46,7 @@ internal fun MinesweeperView.initView() {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.CENTER
-        setTextColor(Color.parseColor("#37474F"))
+        setTextColor(Color.parseColor("#71E4D6"))
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1.2f)
     }
 
@@ -54,7 +54,7 @@ internal fun MinesweeperView.initView() {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
         typeface = Typeface.DEFAULT_BOLD
         gravity = Gravity.END
-        setTextColor(Color.parseColor("#263238"))
+        setTextColor(Color.parseColor("#B9D4EC"))
         layoutParams = LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f)
     }
 
@@ -81,7 +81,7 @@ internal fun MinesweeperView.initView() {
         setOnClickListener {
             flagMode = !flagMode
             updateModeButton()
-            playTone(ToneGenerator.TONE_PROP_BEEP, 40)
+            playAction("click")
         }
     }
 
@@ -93,9 +93,11 @@ internal fun MinesweeperView.initView() {
         }
         setOnClickListener {
             session.pauseCard()
-            playTone(ToneGenerator.TONE_PROP_BEEP, 50)
+            playAction("click")
         }
     }
+    styleMinesButton(modeButton, true)
+    styleMinesButton(restartButton, false)
 
     controlsRow.addView(modeButton)
     controlsRow.addView(restartButton)
@@ -111,7 +113,7 @@ internal fun MinesweeperView.buildMineGrid() {
     boardGrid = GridLayout(context).apply {
         rowCount = side
         columnCount = side
-        setBackgroundColor(Color.parseColor("#90A4AE"))
+        setBackgroundColor(Color.parseColor("#233A52"))
         val border = dp(2)
         setPadding(border, border, border, border)
     }
@@ -125,6 +127,8 @@ internal fun MinesweeperView.buildMineGrid() {
                 gravity = Gravity.CENTER
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, cellSize * 0.55f)
                 typeface = Typeface.DEFAULT_BOLD
+                setIncludeFontPadding(false)
+                elevation = dp(2).toFloat()
                 layoutParams = GridLayout.LayoutParams(
                     GridLayout.spec(r),
                     GridLayout.spec(c)
@@ -168,6 +172,7 @@ internal fun MinesweeperView.resetGame() {
 
 internal fun MinesweeperView.updateModeButton() {
     modeButton.text = if (flagMode) "Flag" else "Reveal"
+    styleMinesButton(modeButton, flagMode)
 }
 
 internal fun MinesweeperView.updateHud() {

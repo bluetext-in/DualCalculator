@@ -3,12 +3,11 @@ package `in`.bluetext.dualcalculator.games
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -39,6 +38,7 @@ class LightsOutView(
     internal var remaining = 0L
     internal var hint = -1
     internal var ripple = -1
+    internal var rippleMask = 0L
     internal var rippleStart = 0L
     internal var level = 1
     internal var moves = 0
@@ -50,24 +50,17 @@ class LightsOutView(
     internal lateinit var restartButton: Button
     internal lateinit var nextLevelButton: Button
     internal lateinit var boardView: LightsOutBoardView
-    internal var toneGenerator: ToneGenerator? = null
     init { initView() }
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        try {
-            toneGenerator?.release()
-        } catch (_: RuntimeException) {
-            // Ignore release errors
-        }
-        toneGenerator = null
-    }
     internal inner class LightsOutBoardView(context: Context) : View(context) {
         internal val tileRect = RectF()
+        private val tileArt = LightsOutTileArt()
         private val ring = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; style = Paint.Style.STROKE; strokeWidth = dp(2).toFloat() }
         internal val glowRect = RectF()
         internal val boardBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#11192E")
+            shader = LinearGradient(0f, 0f, 0f, 900f,
+                intArrayOf(0xFF14243A.toInt(), 0xFF0A1223.toInt(), 0xFF070C18.toInt()),
+                floatArrayOf(0f, 0.6f, 1f), android.graphics.Shader.TileMode.CLAMP)
         }
         internal val unlitPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.parseColor("#1B243B")
@@ -120,6 +113,7 @@ class LightsOutView(
             canvas.drawRoundRect(tileRect, dp(16).toFloat(), dp(16).toFloat(), boardBgPaint)
 
             val useAmber = level % 2 == 0
+            val rippleElapsed = (android.os.SystemClock.uptimeMillis() - rippleStart) / 350f
             for (r in 0 until gridSize) {
                 for (c in 0 until gridSize) {
                     val left = boardLeft + outerPad + c * (cellSize + gap)
@@ -142,12 +136,7 @@ class LightsOutView(
                             corner + glowExpand,
                             if (useAmber) amberGlowPaint else cyanGlowPaint
                         )
-                        canvas.drawRoundRect(
-                            tileRect,
-                            corner,
-                            corner,
-                            if (useAmber) amberTilePaint else cyanTilePaint
-                        )
+                        tileArt.drawLit(canvas, tileRect, corner, useAmber)
                         val inset = cellSize * 0.28f
                         glowRect.set(left + inset, top + inset, right - inset, bottom - inset)
                         canvas.drawRoundRect(
@@ -157,13 +146,13 @@ class LightsOutView(
                             if (useAmber) amberCorePaint else cyanCorePaint
                         )
                     } else {
-                        canvas.drawRoundRect(tileRect, corner, corner, unlitPaint)
-                        canvas.drawRoundRect(tileRect, corner, corner, unlitStrokePaint)
+                        tileArt.drawDark(canvas, tileRect, corner)
                     }
                     val i = r * gridSize + c
                     if (i == hint) canvas.drawRoundRect(tileRect, corner, corner, ring)
-                    val t = (android.os.SystemClock.uptimeMillis() - rippleStart) / 350f
-                    if (i == ripple && t < 1f) {
+                    val distance = kotlin.math.abs(r - ripple / gridSize) + kotlin.math.abs(c - ripple % gridSize)
+                    val t = rippleElapsed - distance * 0.2f
+                    if (rippleMask and (1L shl i) != 0L && t in 0f..1f) {
                         ring.alpha = ((1f - t) * 255).toInt()
                         canvas.drawCircle(tileRect.centerX(), tileRect.centerY(), t * cellSize * 1.6f, ring)
                         ring.alpha = 255

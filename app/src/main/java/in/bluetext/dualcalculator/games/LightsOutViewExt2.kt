@@ -6,8 +6,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -37,16 +35,30 @@ internal fun LightsOutView.onTileTapped(row: Int, col: Int) {
     toggleCross(board, row, col)
     hint = -1
     ripple = row * gridSize + col
+    rippleMask = 0L
+    for (r in max(0, row - 1)..min(gridSize - 1, row + 1)) {
+        for (c in max(0, col - 1)..min(gridSize - 1, col + 1)) {
+            if (kotlin.math.abs(r - row) + kotlin.math.abs(c - col) <= 1) {
+                rippleMask = rippleMask or (1L shl (r * gridSize + c))
+            }
+        }
+    }
     rippleStart = android.os.SystemClock.uptimeMillis()
     remaining = remaining xor (1L shl ripple)
     moves++
-    playTone(ToneGenerator.TONE_PROP_BEEP, 45)
+    playAction("click")
+    ctx.audio.playNote(340.0 + (moves % 8) * 26.0, 0.1)
+    boardView.animate().cancel()
+    boardView.scaleX = 0.985f
+    boardView.scaleY = 0.985f
+    boardView.animate().scaleX(1f).scaleY(1f).setDuration(150).start()
 
     if (isAllOff(board)) {
         levelSolved = true
         val levelScore = max(10, 100 + level * 25 - moves * 4)
         totalScore += levelScore
-        playTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 180)
+        ctx.audio.playSfx("clear")
+        ctx.haptics.success()
         session.finish(moves, true)
     }
 
@@ -69,8 +81,8 @@ internal fun LightsOutView.updateHud() {
     nextLevelButton.alpha = if (levelSolved) 1f else 0.78f
 }
 
-internal fun LightsOutView.playTone(toneType: Int, durationMs: Int) {
-    ctx.audio.playMaterial("glass")
+internal fun LightsOutView.playAction(name: String) {
+    ctx.audio.playSfx(name)
     ctx.haptics.light()
 }
 

@@ -12,7 +12,6 @@ import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.log2
 import kotlin.math.pow
-import kotlin.random.Random
 
 /**
  * Upgraded 2048 showcase view: uniform GameViewport scaling, pooled merge particles/popups,
@@ -27,31 +26,32 @@ class Merge2048View(
 
     private val viewport = GameViewport(1080f, 1920f)
     private val juice = (gameContext?.juice as? GameJuice) ?: GameJuice()
+    private val renderer = Merge2048Renderer()
     private val grid = MergeGrid()
     private val side get() = grid.size
     private val pitch get() = 832f / side
     private var buffered = -1
+    private var slideSeconds = 0f
+    private var comboCount = 0
+    private var skin = "default"
     internal var levelId = 3
     private val level get() = LevelRegistry.getLevels("n2048")[levelId - 1]
     private var heading = ""
     private val loop: GameLoop = GameLoop { dt ->
-        juice.update(dt)
+        val simDt = juice.update(dt)
+        if (slideSeconds > 0f) slideSeconds = (slideSeconds - simDt).coerceAtLeast(0f)
         if (anyMergeAnim()) {
             for (r in 0 until side) for (c in 0 until side) if (popScale[r][c] > 1f) {
-                popScale[r][c] = (popScale[r][c] - dt * 2.4f).coerceAtLeast(1f)
-            } else if (buffered >= 0) {
-                val direction = buffered
-                buffered = -1
-                move(direction)
+                popScale[r][c] = (popScale[r][c] - simDt * 2.4f).coerceAtLeast(1f)
             }
+        }
+        if (!anyMergeAnim() && buffered >= 0) {
+            val direction = buffered
+            buffered = -1
+            move(direction)
         }
         invalidate()
     }
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        typeface = Typeface.DEFAULT_BOLD; textAlign = Paint.Align.CENTER
-    }
-    private val tileRect = RectF()
     private val board = grid.cells
     private val prevBoard = grid.previous
     private val popScale = Array(6) { FloatArray(6) { 1f } }
@@ -72,6 +72,7 @@ class Merge2048View(
     }
 
     private fun anyMergeAnim(): Boolean {
+        if (slideSeconds > 0f) return true
         for (r in 0 until side) for (c in 0 until side) if (popScale[r][c] > 1f) return true
         return false
     }
@@ -83,6 +84,9 @@ class Merge2048View(
         buffered = -1
         for (r in board.indices) { board[r].fill(0); popScale[r].fill(1f) }
         score = 0; prevScore = 0; canUndo = false; wonGoal = false
+        slideSeconds = 0f
+        skin = (gameContext?.progression as? ProgressionService)?.selectedSkin("tile") ?: "default"
+        renderer.setSkin(skin)
         juice.clear()
         addRandomTile(); addRandomTile()
         invalidate()
@@ -92,6 +96,10 @@ class Merge2048View(
         if (!canUndo) return
         for (r in 0 until side) prevBoard[r].copyInto(board[r])
         buffered = -1
+        slideSeconds = 0f
+        for (r in popScale.indices) popScale[r].fill(1f)
+        grid.sourceA.fill(-1)
+        grid.sourceB.fill(-1)
         wonGoal = false
         score = prevScore; canUndo = false
         gameContext?.audio?.playMaterial("wood")
@@ -106,14 +114,17 @@ class Merge2048View(
 
     private val onMerge: (Int, Int, Int) -> Unit = { rr, cc, merged ->
                 score += merged
+                comboCount++
                 popScale[rr][cc] = 1.32f
                 val cx = 124f + (cc + 0.5f) * pitch; val cy = 528f + (rr + 0.5f) * pitch
                 juice.popup("+$merged", cx, cy - 20f, 0xFFFDE047.toInt())
-                juice.spawn(cx, cy, tileColor(merged), 10, if (merged >= goalTile) ParticleKind.CONFETTI else ParticleKind.SPARK)
+                juice.spawn(cx, cy, renderer.colorFor(merged), 10, if (merged >= goalTile) ParticleKind.CONFETTI else ParticleKind.SPARK)
                 if (merged >= 128) juice.shake(8f, 0.14f)
-                val midi = (58 + (log2(merged.toDouble()).toInt() * 2)).coerceIn(58, 96)
+                val midi = (58 + (log2(merged.toDouble()).toInt() * 2) + comboCount - 1).coerceIn(58, 96)
                 gameContext?.audio?.playNote(440.0 * 2.0.pow((midi - 69) / 12.0), 0.18)
+                gameContext?.audio?.playSfx("pop", comboCount - 1)
                 gameContext?.haptics?.medium()
+                if (comboCount > 1) juice.popup("COMBO x$comboCount", cx, cy - 68f, 0xFF8FE8DD.toInt())
                 if (merged >= goalTile && !wonGoal) {
                     wonGoal = true
                     gameContext?.audio?.playSfx("win")
@@ -125,9 +136,12 @@ class Merge2048View(
         if (paused) return
         if (anyMergeAnim()) { buffered = dir; return }
         val snapScore = score
+        comboCount = 0
         if (grid.slide(dir, onMerge)) {
             prevScore = snapScore; canUndo = true
             addRandomTile(); gameContext?.haptics?.light()
+            gameContext?.audio?.playMaterial("wood")
+            slideSeconds = 0.14f
             if (score > bestScore) bestScore = score
             invalidate()
             if (wonGoal || !hasMoves()) {
@@ -162,25 +176,10 @@ class Merge2048View(
     }
     override fun onDraw(canvas: Canvas) {
         viewport.beginFrame(canvas, 0xFF0F172A.toInt(), 0xFF1E1B4B.toInt())
-        canvas.translate(juice.shakeX, juice.shakeY)
-        textPaint.color = Color.WHITE; textPaint.textSize = 68f; canvas.drawText(heading, 540f, 270f, textPaint)
-        textPaint.color = 0xFF94A3B8.toInt(); textPaint.textSize = 40f; canvas.drawText("SCORE $score   ·   BEST $bestScore", 540f, 360f, textPaint)
-        paint.color = 0xFF1E293B.toInt(); tileRect.set(108f, 512f, 972f, 1376f); canvas.drawRoundRect(tileRect, 32f, 32f, paint)
-        for (r in 0 until side) for (c in 0 until side) {
-            val v = board[r][c]; val s = popScale[r][c]; val cx = 124f + (c + 0.5f) * pitch; val cy = 528f + (r + 0.5f) * pitch; val half = (pitch / 2 - 7f) * s
-            paint.color = tileColor(v); tileRect.set(cx - half, cy - half, cx + half, cy + half); canvas.drawRoundRect(tileRect, 22f, 22f, paint)
-            if (v > 0) { textPaint.color = if (v <= 4) 0xFF1F2937.toInt() else Color.WHITE; textPaint.textSize = if (v < 100) 72f else if (v < 1000) 58f else 48f; canvas.drawText("$v", cx, cy + textPaint.textSize * 0.35f, textPaint) }
-        }
-        juice.draw(canvas, 1080f, 1920f); viewport.endFrame(canvas)
-    }
-    private fun tileColor(v: Int): Int {
-        val skin = (gameContext?.progression as? ProgressionService)?.selectedSkin("tile") ?: "default"
-        if (v == 0) return 0xFF334155.toInt()
-        return when (skin) {
-            "tile_ocean" -> when (v) { 2 -> 0xFFBAE6FD.toInt(); 4 -> 0xFF7DD3FC.toInt(); 8 -> 0xFF38BDF8.toInt(); 16 -> 0xFF0EA5E9.toInt(); 32 -> 0xFF0284C7.toInt(); 64 -> 0xFF0369A1.toInt(); 128 -> 0xFF14B8A6.toInt(); 256 -> 0xFF0D9488.toInt(); else -> 0xFF0F766E.toInt() }
-            "tile_sunset" -> when (v) { 2 -> 0xFFFDE68A.toInt(); 4 -> 0xFFFCD34D.toInt(); 8 -> 0xFFFBBF24.toInt(); 16 -> 0xFFFB923C.toInt(); 32 -> 0xFFF97316.toInt(); 64 -> 0xFFEA580C.toInt(); 128 -> 0xFFFB7185.toInt(); 256 -> 0xFFF43F5E.toInt(); else -> 0xFFBE123C.toInt() }
-            else -> when (v) { 2 -> 0xFFEEE4DA.toInt(); 4 -> 0xFFEDE0C8.toInt(); 8 -> 0xFFF2B179.toInt(); 16 -> 0xFFF59563.toInt(); 32 -> 0xFFF67C5F.toInt(); 64 -> 0xFFF65E3B.toInt(); 128 -> 0xFFEDCF72.toInt(); 256 -> 0xFFEDCC61.toInt(); 512 -> 0xFFEDC850.toInt(); 1024 -> 0xFF0F766E.toInt(); else -> 0xFF6750A4.toInt() }
-        }
+        val slideProgress = if (slideSeconds <= 0f) 1f else 1f - slideSeconds / 0.14f
+        renderer.draw(canvas, heading, score, bestScore, board, side, pitch, popScale,
+            grid.sourceA, grid.sourceB, slideProgress, juice, 1080f, 1920f)
+        viewport.endFrame(canvas)
     }
     override fun start() { paused = false; loop.start() }; override fun pause() { paused = true; loop.pause() }
     override fun resume() { paused = false; loop.resume() }; override fun restart() { resetBoard(); resume() }

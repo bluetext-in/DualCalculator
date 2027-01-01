@@ -3,9 +3,6 @@ package `in`.bluetext.dualcalculator.games
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -57,11 +54,6 @@ class MinesweeperView(
             }
         }
     }
-    internal var toneGenerator: ToneGenerator? = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-    } catch (_: RuntimeException) {
-        null
-    }
     init { initView() }
     override fun pauseGame() {
         timerHandler.removeCallbacks(timerRunnable)
@@ -73,7 +65,5 @@ class MinesweeperView(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         timerHandler.removeCallbacks(timerRunnable)
-        toneGenerator?.release()
-        toneGenerator = null
     }
 }

@@ -6,8 +6,6 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -28,12 +26,6 @@ internal fun LightsOutView.initView() {
     setBackgroundColor(Color.parseColor("#0B1020"))
     val pad = dp(16)
     setPadding(pad, pad, pad, pad)
-
-    toneGenerator = try {
-        ToneGenerator(AudioManager.STREAM_MUSIC, 65)
-    } catch (_: RuntimeException) {
-        null
-    }
 
     val hudRow = LinearLayout(context).apply {
         orientation = HORIZONTAL
@@ -77,7 +69,7 @@ internal fun LightsOutView.initView() {
     }
 
     restartButton = createActionButton("Restart", "#1E2942", "#E2ECFF").apply {
-        setOnClickListener { generateLevel(level) }
+        setOnClickListener { restartLevel() }
     }
     nextLevelButton = createActionButton("Hint", "#0EA5B7", "#06131A").apply {
         setOnClickListener { this@initView.hint = remaining.countTrailingZeroBits(); boardView.invalidate() }
@@ -94,7 +86,7 @@ internal fun LightsOutView.initView() {
     addView(buttonRow)
 
     buttonRow.addView(createActionButton("Pause", "#1E2942", "#E2ECFF").apply {
-        setOnClickListener { session.pauseCard() }
+        setOnClickListener { playAction("click"); session.pauseCard() }
     }, LayoutParams(0, dp(46), 1f))
 }
 
@@ -113,10 +105,12 @@ internal fun LightsOutView.createActionButton(label: String, bgHex: String, text
         textSize = 15f
         typeface = Typeface.DEFAULT_BOLD
         setTextColor(Color.parseColor(textHex))
-        background = GradientDrawable().apply {
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
+            intArrayOf(Color.parseColor(bgHex), Color.parseColor("#101A2C"))).apply {
             cornerRadius = dp(12).toFloat()
-            setColor(Color.parseColor(bgHex))
+            setStroke(dp(1), Color.parseColor("#45627B"))
         }
+        elevation = dp(2).toFloat()
     }
 
 internal fun LightsOutView.generateLevel(targetLevel: Int) {
@@ -130,7 +124,7 @@ internal fun LightsOutView.generateLevel(targetLevel: Int) {
         }
     }
 
-    remaining = 0L; hint = -1; ripple = -1
+    remaining = 0L; hint = -1; ripple = -1; rippleMask = 0L
     val rng = Random(targetLevel)
     val scrambleMoves = session.level.target
     repeat(scrambleMoves) {
@@ -160,29 +154,20 @@ internal fun LightsOutView.restartLevel() {
     for (r in 0 until gridSize) {
         System.arraycopy(initialBoard[r], 0, board[r], 0, gridSize)
     }
-    playTone(ToneGenerator.TONE_PROP_ACK, 70)
+    playAction("click")
     updateHud()
     boardView.invalidate()
 }
 
 internal fun LightsOutView.nextLevel() {
-    playTone(ToneGenerator.TONE_PROP_BEEP2, 90)
+    playAction("level")
     generateLevel(level + 1)
 }
 
 internal fun LightsOutView.toggleCross(target: Array<BooleanArray>, row: Int, col: Int) {
-    val deltas = arrayOf(
-        intArrayOf(0, 0),
-        intArrayOf(-1, 0),
-        intArrayOf(1, 0),
-        intArrayOf(0, -1),
-        intArrayOf(0, 1)
-    )
-    for (d in deltas) {
-        val nr = row + d[0]
-        val nc = col + d[1]
-        if (nr in 0 until gridSize && nc in 0 until gridSize) {
-            target[nr][nc] = !target[nr][nc]
-        }
-    }
+    target[row][col] = !target[row][col]
+    if (row > 0) target[row - 1][col] = !target[row - 1][col]
+    if (row + 1 < gridSize) target[row + 1][col] = !target[row + 1][col]
+    if (col > 0) target[row][col - 1] = !target[row][col - 1]
+    if (col + 1 < gridSize) target[row][col + 1] = !target[row][col + 1]
 }

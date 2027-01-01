@@ -4,7 +4,6 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
 import android.util.TypedValue
@@ -66,9 +65,10 @@ internal fun MinesweeperView.onCellTapped(row: Int, col: Int, flag: Boolean = fl
     if (flag) {
         if (cell.isRevealed) return
         cell.isFlagged = !cell.isFlagged
-        playTone(ToneGenerator.TONE_PROP_BEEP, 35)
+        playAction("click")
         updateHud()
         renderCell(row, col)
+        pulseCell(row, col)
         return
     }
 
@@ -82,6 +82,8 @@ internal fun MinesweeperView.onCellTapped(row: Int, col: Int, flag: Boolean = fl
             if (grid[r][c].isMine) { handleLose(); return }
             revealFloodFill(r, c)
         }
+        playAction("stone")
+        pulseCell(row, col)
         if (checkWin()) handleWin() else renderBoard()
         return
     }
@@ -96,7 +98,8 @@ internal fun MinesweeperView.onCellTapped(row: Int, col: Int, flag: Boolean = fl
     }
 
     revealFloodFill(row, col)
-    playTone(ToneGenerator.TONE_PROP_ACK, 30)
+    playAction(if (cell.adjacentMines == 0) "pop" else "stone")
+    pulseCell(row, col)
 
     if (checkWin()) {
         handleWin()
@@ -148,9 +151,11 @@ internal fun MinesweeperView.handleWin() {
     gameWon = true
     timerHandler.removeCallbacks(timerRunnable)
     statusText.text = "You Win!"
-    statusText.setTextColor(Color.parseColor("#2E7D32"))
+    statusText.setTextColor(Color.parseColor("#55E2BB"))
     session.finish(maxOf(1, elapsedSeconds), true)
-    playTone(ToneGenerator.TONE_PROP_BEEP2, 180)
+    playAction("clear")
+    statusText.animate().scaleX(1.12f).scaleY(1.12f).setDuration(140)
+        .withEndAction { statusText.animate().scaleX(1f).scaleY(1f).setDuration(160).start() }.start()
     updateHud()
     renderBoard()
 }
@@ -159,7 +164,7 @@ internal fun MinesweeperView.handleLose() {
     gameOver = true
     timerHandler.removeCallbacks(timerRunnable)
     statusText.text = "Game Over"
-    statusText.setTextColor(Color.parseColor("#C62828"))
+    statusText.setTextColor(Color.parseColor("#FF7B79"))
     for (r in 0 until side) {
         for (c in 0 until side) {
             if (grid[r][c].isMine) {
@@ -167,7 +172,9 @@ internal fun MinesweeperView.handleLose() {
             }
         }
     }
-    playTone(ToneGenerator.TONE_SUP_ERROR, 250)
+    playAction("hit")
+    translationX = -dp(5).toFloat()
+    animate().translationX(0f).setDuration(220).start()
     session.finish(0, false)
     updateHud()
     renderBoard()
