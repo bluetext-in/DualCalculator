@@ -24,6 +24,8 @@ internal fun FallingBlocksView.hardDrop() {
     if (dropped > 0) {
         score += dropped * 2
     }
+    gameContext?.audio?.playMaterial("metal", 1f + dropped * 0.03f)
+    gameContext?.haptics?.medium()
     lockAndAdvance(piece)
 }
 
@@ -33,6 +35,7 @@ internal fun FallingBlocksView.stepDown(fromGravity: Boolean) {
         piece.row += 1
         if (!fromGravity) {
             score += 1
+            gameContext?.audio?.playSfx("click")
             updateHud()
         }
         boardView.invalidate()
@@ -53,6 +56,8 @@ internal fun FallingBlocksView.lockAndAdvance(piece: ActivePiece) {
     }
     val cleared = clearFullLines()
     if (cleared > 0) {
+        juiceFrames = 48
+        gameContext?.juice?.burst(410f, 720f, 0xFF8CF5E4.toInt(), (cleared * 12).coerceAtMost(48))
         val base = if (cleared < FallingBlocksViewConsts.LINE_SCORES.size) FallingBlocksViewConsts.LINE_SCORES[cleared] else 800
         score += base * level
         linesCleared += cleared
@@ -79,6 +84,8 @@ internal fun FallingBlocksView.lockAndAdvance(piece: ActivePiece) {
             return
         }
     } else {
+        juiceFrames = 24
+        gameContext?.juice?.burst(410f, 760f, piece.tetromino.color, 5)
         gameContext?.audio?.playMaterial("stone") ?: playTone(ToneGenerator.TONE_CDMA_PIP, 35)
         gameContext?.haptics?.light()
     }
@@ -101,10 +108,12 @@ internal fun FallingBlocksView.clearFullLines(): Int {
         }
         if (full) {
             cleared += 1
+            val clearedRow = board[r]
             for (nr in r downTo 1) {
-                board[nr] = board[nr - 1].clone()
+                board[nr] = board[nr - 1]
             }
-            board[0] = IntArray(FallingBlocksViewConsts.COLS)
+            board[0] = clearedRow
+            board[0].fill(0)
         } else {
             r -= 1
         }
@@ -126,7 +135,9 @@ internal fun FallingBlocksView.updateHud() {
         3 -> " · ${120 - elapsed / 1000}s"
         else -> ""
     }
-    scoreText.text = "Score: $score   Lines: $linesCleared   Lv: $level$status"
+    val best = maxOf(bestScore, gameContext?.progression?.getBestScore(gameKey) ?: 0)
+    val modeName = when (mode) { 2 -> "Sprint"; 3 -> "Ultra"; else -> "Marathon" }
+    scoreText.text = "$modeName · $score · $linesCleared lines · Lv $level · Best $best$status"
 }
 
 internal fun FallingBlocksView.playTone(toneType: Int, durationMs: Int) {
@@ -145,30 +156,19 @@ internal fun FallingBlocksView.boardcanvasview_drawCell(view: BoardCanvasView, c
             row: Int,
             col: Int,
             color: Int,
-            alpha: Int) = with(view) {
+            alpha: Int,
+            active: Boolean = false) = with(view) {
     val inset = 1.5f
     val x = originX + col * cellSize + inset
     val y = originY + row * cellSize + inset
     val size = cellSize - inset * 2f
     rect.set(x, y, x + size, y + size)
 
-    val skin = (gameContext?.progression as? ProgressionService)?.selectedSkin("block") ?: "default"
-    val tinted = when (skin) {
-        "block_neon" -> Color.rgb(
-            (Color.red(color) * 1.15f).toInt().coerceIn(80, 255),
-            (Color.green(color) * 0.8f + 50).toInt().coerceIn(40, 255),
-            255
-        )
-        "block_pastel" -> Color.rgb(
-            (Color.red(color) + 255) / 2,
-            (Color.green(color) + 255) / 2,
-            (Color.blue(color) + 255) / 2
-        )
-        else -> color
-    }
+    val tinted = materials.tint(color)
     fillPaint.color = tinted
     fillPaint.alpha = alpha
     canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), fillPaint)
+    materials.drawRelief(canvas, x, y, size, tinted, alpha, active)
 
     strokePaint.color = Color.argb(90, 255, 255, 255)
     strokePaint.strokeWidth = 1f
@@ -188,7 +188,7 @@ internal fun FallingBlocksView.boardcanvasview_drawGhostCell(view: BoardCanvasVi
     val size = cellSize - inset * 2f
     rect.set(x, y, x + size, y + size)
 
-    fillPaint.color = color
+    fillPaint.color = materials.tint(color)
     fillPaint.alpha = 55
     canvas.drawRoundRect(rect, dp(3).toFloat(), dp(3).toFloat(), fillPaint)
 

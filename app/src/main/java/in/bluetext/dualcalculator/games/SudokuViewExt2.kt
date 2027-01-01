@@ -37,6 +37,7 @@ internal fun SudokuView.applyHint() {
     selectedRow = r
     selectedCol = c
     hintsUsed++
+    boardView.pulseCell(r, c, 0xFF4DD0E1.toInt(), 12)
     recomputeConflicts()
     playTone(ToneGenerator.TONE_PROP_BEEP2, 80)
     updateStatus("Hint filled! • Hints: $hintsUsed • Mistakes: $mistakes")
@@ -94,17 +95,42 @@ internal fun SudokuView.checkWin() {
     solved = true
     val score = (1000 - hintsUsed * 50 - mistakes * 25).coerceAtLeast(100)
     updateStatus("Solved! Score: $score")
+    boardView.pulseCell(-1, -1, 0xFFB6F7D6.toInt(), 28)
     playTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 250)
     session.finish(maxOf(1, seconds), true, seconds + 1 + hintsUsed * 60 + mistakes * 30)
 }
 
 internal fun SudokuView.updateStatus(msg: String) {
-    statusText.text = "${seconds}s · ${if (pencil) "Notes · " else ""}$msg"
+    var remaining = 0
+    for (row in board) for (value in row) if (value == 0) remaining++
+    val best = ctx.progression.getBestScore(ctx.gameId)
+    val bestLabel = if (best > 0) "${best}s" else "—"
+    statusText.text = "${session.level.name} · ${seconds}s · $remaining left · Best $bestLabel · ${if (pencil) "Notes · " else ""}$msg"
 }
 
 internal fun SudokuView.playTone(tone: Int, durationMs: Int) {
-    ctx.audio.playMaterial(if (pencil) "pencil" else "wood")
-    if (tone == ToneGenerator.TONE_SUP_ERROR) ctx.haptics.error() else ctx.haptics.light()
+    when (tone) {
+        ToneGenerator.TONE_SUP_ERROR -> {
+            ctx.audio.playSfx("over")
+            ctx.haptics.error()
+        }
+        ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD -> {
+            ctx.audio.playSfx("win")
+            ctx.haptics.success()
+        }
+        ToneGenerator.TONE_PROP_ACK -> {
+            ctx.audio.playSfx("coin", hintsUsed)
+            ctx.haptics.medium()
+        }
+        ToneGenerator.TONE_PROP_BEEP2 -> {
+            ctx.audio.playSfx("level")
+            ctx.haptics.light()
+        }
+        else -> {
+            ctx.audio.playMaterial(if (pencil) "pencil" else "glass")
+            ctx.haptics.light()
+        }
+    }
 }
 
 internal fun SudokuView.dp(value: Int): Int {

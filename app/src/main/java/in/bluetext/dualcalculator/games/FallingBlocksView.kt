@@ -25,6 +25,7 @@ import `in`.bluetext.dualcalculator.games.core.GameViewport
 import `in`.bluetext.dualcalculator.games.core.PausableGame
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import `in`.bluetext.dualcalculator.games.core.ProgressionService
 
 class FallingBlocksView(
     context: Context,
@@ -55,6 +56,11 @@ class FallingBlocksView(
         bestScore = maxOf(bestScore, data.optInt("best"))
     }
     internal val juice = (gameContext?.juice as? GameJuice) ?: GameJuice()
+    internal val materials = FallingBlockMaterials(
+        (gameContext?.progression as? ProgressionService)?.selectedSkin("block") ?: "default"
+    )
+    internal var juiceFrames = 0
+    internal var lastFrameAt = 0L
     internal var onEndCallback: ((EndSummary) -> Unit)? = null
     internal var bestScore = gameContext?.progression?.getBestScore(gameKey) ?: 0
     data class Tetromino(
@@ -153,7 +159,10 @@ class FallingBlocksView(
         override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) { super.onSizeChanged(w, h, oldw, oldh); viewport.updateSize(w, h) }
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            juice.update(0.016f)
+            val now = android.os.SystemClock.uptimeMillis()
+            val dt = if (lastFrameAt == 0L) 0.016f else ((now - lastFrameAt).coerceAtMost(50L) / 1000f)
+            lastFrameAt = now
+            juice.update(dt)
             viewport.beginFrame(canvas, FallingBlocksViewConsts.BG_COLOR, 0xFF11192B.toInt())
             canvas.save()
             canvas.translate(juice.shakeX, juice.shakeY)
@@ -161,7 +170,8 @@ class FallingBlocksView(
             juice.draw(canvas, 1080f, 1440f)
             canvas.restore()
             viewport.endFrame(canvas)
-            if (juice.shakeX != 0f || juice.shakeY != 0f || juice.flashAlpha > 0f) postInvalidateOnAnimation()
+            if (juiceFrames > 0) juiceFrames--
+            if (juiceFrames > 0 || juice.shakeX != 0f || juice.shakeY != 0f || juice.flashAlpha > 0f) postInvalidateOnAnimation()
         }
         internal fun drawCell(canvas: Canvas,
             originX: Float,
@@ -170,7 +180,8 @@ class FallingBlocksView(
             row: Int,
             col: Int,
             color: Int,
-            alpha: Int) = this@FallingBlocksView.boardcanvasview_drawCell(this, canvas, originX, originY, cellSize, row, col, color, alpha)
+            alpha: Int,
+            active: Boolean = false) = this@FallingBlocksView.boardcanvasview_drawCell(this, canvas, originX, originY, cellSize, row, col, color, alpha, active)
         internal fun drawGhostCell(canvas: Canvas,
             originX: Float,
             originY: Float,

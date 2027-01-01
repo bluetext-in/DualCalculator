@@ -76,11 +76,12 @@ internal fun WoodBlockPuzzleView.initView() {
 }
 
 internal fun WoodBlockPuzzleView.playTone(tone: Int, durationMs: Int = 80) {
-    ctx.audio.playMaterial("wood")
-    ctx.haptics.light()
+    actionSound(tone)
 }
 
 internal fun WoodBlockPuzzleView.resetGame() {
+    juice?.clear()
+    canvasView.feedbackUntil = 0L
     for (r in 0 until gridSize) {
         for (c in 0 until gridSize) {
             board[r][c] = 0
@@ -131,6 +132,7 @@ internal fun WoodBlockPuzzleView.placePiece(trayIdx: Int, row: Int, col: Int): B
 
     val cellPoints = piece.shape.cells.size * 10
     val clearedCount = clearCompletedLinesAndBoxes()
+    emitPlacementFeedback(row, col, piece.shape.color, clearedCount)
     combo = if (clearedCount > 0) combo + 1 else 0
     val bonusPoints = clearedCount * 50 * combo
     score += cellPoints + bonusPoints

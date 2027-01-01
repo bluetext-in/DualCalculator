@@ -34,9 +34,7 @@ internal fun FallingBlocksView.boardcanvasview_onDrawImpl(view: BoardCanvasView,
     val top = (1440f - boardH) / 2f
 
     // Board background & border
-    fillPaint.color = FallingBlocksViewConsts.PANEL_COLOR
-    rect.set(left, top, left + boardW, top + boardH)
-    canvas.drawRoundRect(rect, dp(6).toFloat(), dp(6).toFloat(), fillPaint)
+    materials.drawWell(canvas, left, top, boardW, boardH, rect)
 
     strokePaint.color = FallingBlocksViewConsts.GRID_COLOR
     strokePaint.strokeWidth = 1f
@@ -89,7 +87,8 @@ internal fun FallingBlocksView.boardcanvasview_onDrawImpl(view: BoardCanvasView,
                         piece.row + r,
                         piece.col + c,
                         piece.tetromino.color,
-                        alpha = 255
+                        alpha = 255,
+                        active = true
                     )
                 }
             }

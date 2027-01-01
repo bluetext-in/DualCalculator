@@ -109,6 +109,9 @@ internal fun SudokuView.createActionButton(label: String, colorHex: String, onCl
 }
 
 internal fun SudokuView.startNewGame() {
+    boardView.juice?.clear()
+    boardView.pulseStarted = 0L
+    boardView.juiceUntil = 0L
     val base = SudokuViewConsts.BASE_GRIDS.random()
     val perm = (1..9).shuffled()
     val rowBandOrder = listOf(0, 1, 2).shuffled()
@@ -170,10 +173,12 @@ internal fun SudokuView.enterDigit(digit: Int) {
     if (digit != solution[selectedRow][selectedCol]) {
         conflicts[selectedRow][selectedCol] = true
         mistakes++
+        boardView.pulseCell(selectedRow, selectedCol, 0xFFFF5874.toInt(), 10)
         if (mistakes >= 3) { solved = true; session.finish(0, false); return }
         playTone(ToneGenerator.TONE_SUP_ERROR, 90)
         updateStatus("Conflict detected! • Mistakes: $mistakes")
     } else {
+        boardView.pulseCell(selectedRow, selectedCol, 0xFF63E6C3.toInt(), 7)
         playTone(ToneGenerator.TONE_PROP_ACK, 45)
         updateStatus("Hints: $hintsUsed • Mistakes: $mistakes")
     }

@@ -36,6 +36,9 @@ internal fun WoodBlockPuzzleView.boardcanvasview_onDrawImpl(view: BoardCanvasVie
     // Board frame
     rect.set(boardLeft - 6f, boardTop - 6f, boardLeft + boardSize + 6f, boardTop + boardSize + 6f)
     canvas.drawRoundRect(rect, 12f, 12f, bgPaint)
+    grainPaint.alpha = 30
+    canvas.drawRoundRect(rect, 12f, 12f, grainPaint)
+    grainPaint.alpha = 52
 
     // 9x9 cells
     for (r in 0 until gridSize) {
@@ -50,6 +53,9 @@ internal fun WoodBlockPuzzleView.boardcanvasview_onDrawImpl(view: BoardCanvasVie
             if (color != 0) {
                 blockPaint.color = color
                 canvas.drawRoundRect(rect, 6f, 6f, blockPaint)
+                canvas.drawRoundRect(rect, 6f, 6f, grainPaint)
+                canvas.drawRoundRect(rect, 6f, 6f, bevelShadowPaint)
+                canvas.drawLine(rect.left + 3f, rect.top + 2f, rect.right - 3f, rect.top + 2f, bevelLightPaint)
                 canvas.drawRoundRect(rect, 6f, 6f, borderPaint)
             } else {
                 val isAltBox = ((r / 3) + (c / 3)) % 2 == 0
@@ -82,6 +88,7 @@ internal fun WoodBlockPuzzleView.boardcanvasview_onDrawImpl(view: BoardCanvasVie
                         boardLeft + (c + 1) * cellSize - 3f,
                         boardTop + (r + 1) * cellSize - 3f
                     )
+                    if (valid) canvas.drawRoundRect(rect, 7f, 7f, previewGlowPaint)
                     canvas.drawRoundRect(rect, 6f, 6f, previewPaint)
                 }
             }
@@ -123,8 +130,17 @@ internal fun WoodBlockPuzzleView.boardcanvasview_onDrawImpl(view: BoardCanvasVie
                     startY + (dr + 1) * cellSize - 2f
                 )
                 canvas.drawRoundRect(rect, 6f, 6f, blockPaint)
+                canvas.drawRoundRect(rect, 6f, 6f, grainPaint)
+                canvas.drawRoundRect(rect, 6f, 6f, bevelShadowPaint)
+                canvas.drawLine(rect.left + 3f, rect.top + 2f, rect.right - 3f, rect.top + 2f, bevelLightPaint)
                 canvas.drawRoundRect(rect, 6f, 6f, borderPaint)
             }
         }
     }
+    val now = android.os.SystemClock.uptimeMillis()
+    val dt = if (lastFrameAt == 0L) 0.016f else ((now - lastFrameAt).coerceAtMost(50L) / 1000f)
+    lastFrameAt = now
+    owner.juice?.update(dt)
+    owner.juice?.draw(canvas, w, h)
+    if (now < feedbackUntil) postInvalidateOnAnimation()
 }

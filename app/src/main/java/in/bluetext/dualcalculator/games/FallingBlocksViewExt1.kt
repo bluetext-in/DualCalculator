@@ -105,6 +105,8 @@ internal fun FallingBlocksView.makeControlButton(label: String, bgHex: String, o
 internal fun FallingBlocksView.restartGame() {
     gameContext?.round?.reset()
     handler.removeCallbacksAndMessages(null)
+    juice.clear()
+    juiceFrames = 0
     for (r in 0 until FallingBlocksViewConsts.ROWS) {
         for (c in 0 until FallingBlocksViewConsts.COLS) {
             board[r][c] = 0
@@ -184,7 +186,7 @@ internal fun FallingBlocksView.rotatePiece() {
         if (canPlace(rotated, piece.row, piece.col + dx)) {
             piece.matrix = rotated
             piece.col += dx
-            gameContext?.audio?.playMaterial("wood") ?: playTone(ToneGenerator.TONE_PROP_BEEP2, 35)
+            gameContext?.audio?.playMaterial("metal") ?: playTone(ToneGenerator.TONE_PROP_BEEP2, 35)
             gameContext?.haptics?.light()
             boardView.invalidate()
             return

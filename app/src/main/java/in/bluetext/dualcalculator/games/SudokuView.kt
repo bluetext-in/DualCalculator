@@ -101,83 +101,20 @@ class SudokuView @JvmOverloads constructor(
             textAlign = Paint.Align.CENTER
         }
         internal val boardRect = RectF()
+        internal val textMetrics = Paint.FontMetrics()
+        internal val boardArt = SudokuBoardArt()
+        internal val digitBuffer = charArrayOf('0')
+        internal val game: SudokuView get() = this@SudokuView
+        internal var pulseRow = -1
+        internal var pulseCol = -1
+        internal var pulseStarted = 0L
+        internal var lastFrameAt = 0L
+        internal var juiceUntil = 0L
+        internal val juice = ctx.juice as? `in`.bluetext.dualcalculator.games.core.GameJuice
         internal var cellSize = 0f
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
-            val size = min(width, height).toFloat()
-            if (size <= 0f) return
-            val left = (width - size) / 2f
-            val top = (height - size) / 2f
-            cellSize = size / 9f
-            boardRect.set(left, top, left + size, top + size)
-
-            canvas.drawRect(boardRect, bgPaint)
-
-            val selectedValue = if (selectedRow in 0..8 && selectedCol in 0..8) {
-                board[selectedRow][selectedCol]
-            } else 0
-
-            for (r in 0 until 9) {
-                for (c in 0 until 9) {
-                    val x = left + c * cellSize
-                    val y = top + r * cellSize
-                    if (given[r][c]) {
-                        canvas.drawRect(x, y, x + cellSize, y + cellSize, givenBgPaint)
-                    }
-                    if (selectedRow in 0..8 && selectedCol in 0..8) {
-                        val sameRowOrCol = (r == selectedRow || c == selectedCol)
-                        val sameBox = (r / 3 == selectedRow / 3 && c / 3 == selectedCol / 3)
-                        val sameVal = (selectedValue != 0 && board[r][c] == selectedValue)
-                        if (r == selectedRow && c == selectedCol) {
-                            canvas.drawRect(x, y, x + cellSize, y + cellSize, selectedPaint)
-                        } else if (sameRowOrCol || sameBox || sameVal) {
-                            canvas.drawRect(x, y, x + cellSize, y + cellSize, highlightPaint)
-                        }
-                    }
-                    if (conflicts[r][c]) {
-                        canvas.drawRect(x, y, x + cellSize, y + cellSize, conflictBgPaint)
-                    }
-                }
-            }
-
-            for (i in 0..9) {
-                val p = if (i % 3 == 0) boldLinePaint else thinLinePaint
-                val x = left + i * cellSize
-                val y = top + i * cellSize
-                canvas.drawLine(x, top, x, top + size, p)
-                canvas.drawLine(left, y, left + size, y, p)
-            }
-
-            val textSize = cellSize * 0.56f
-            givenTextPaint.textSize = textSize
-            userTextPaint.textSize = textSize
-            conflictTextPaint.textSize = textSize
-            val fm = givenTextPaint.fontMetrics
-            val baselineOffset = -(fm.ascent + fm.descent) / 2f
-
-            for (r in 0 until 9) {
-                for (c in 0 until 9) {
-                    val v = board[r][c]
-                    if (v == 0) {
-                        userTextPaint.textSize = cellSize * 0.25f
-                        for (d in 1..9) if (notes[r][c] and (1 shl d) != 0) {
-                            canvas.drawText("123456789", d - 1, d,
-                                left + (c + ((d - 1) % 3 + 0.5f) / 3) * cellSize,
-                                top + (r + ((d - 1) / 3 + 0.75f) / 3) * cellSize, userTextPaint)
-                        }
-                        userTextPaint.textSize = textSize
-                        continue
-                    }
-                    val cx = left + c * cellSize + cellSize / 2f
-                    val cy = top + r * cellSize + cellSize / 2f + baselineOffset
-                    val paint = when {
-                        conflicts[r][c] -> conflictTextPaint
-                        given[r][c] -> givenTextPaint
-                        else -> userTextPaint
-                    }
-                    canvas.drawText(v.toString(), cx, cy, paint)
-                }
-            }
+            drawSudokuBoard(canvas)
         }
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (event.action == MotionEvent.ACTION_DOWN && cellSize > 0f) {
@@ -186,6 +123,7 @@ class SudokuView @JvmOverloads constructor(
                     val r = ((event.y - boardRect.top) / cellSize).toInt().coerceIn(0, 8)
                     selectedRow = r
                     selectedCol = c
+                    pulseSelection(r, c)
                     playTone(ToneGenerator.TONE_PROP_BEEP, 25)
                     invalidate()
                     return true

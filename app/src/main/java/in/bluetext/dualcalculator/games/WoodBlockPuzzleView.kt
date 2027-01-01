@@ -22,6 +22,7 @@ class WoodBlockPuzzleView(
 ) : LinearLayout(context) {
     internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
         "Clear lines and squares. Select a piece to rotate it once per round.", { resetGame() }, {}, {})
+    internal val juice = ctx.juice as? `in`.bluetext.dualcalculator.games.core.GameJuice
     internal var combo = 0
     internal var rotateAvailable = true
     data class BlockShape(val cells: List<Pair<Int, Int>>, val color: Int)
@@ -91,7 +92,29 @@ class WoodBlockPuzzleView(
             strokeWidth = 5f
         }
         internal val previewPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        internal val grainPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = WoodBlockMaterials.grainShader(context)
+            alpha = 52
+        }
+        internal val bevelLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x9FFFF2C6.toInt()
+            style = Paint.Style.STROKE
+            strokeWidth = 1.5f
+        }
+        internal val bevelShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x770F0906
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+        }
+        internal val previewGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = 0x664FFFE1
+            style = Paint.Style.STROKE
+            strokeWidth = 5f
+        }
         internal val rect = RectF()
+        internal val owner: WoodBlockPuzzleView get() = this@WoodBlockPuzzleView
+        internal var feedbackUntil = 0L
+        internal var lastFrameAt = 0L
         internal var boardLeft = 0f
         internal var boardTop = 0f
         internal var boardSize = 0f

@@ -20,19 +20,18 @@ import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.WoodBlockPuzzleView.*
 
 internal fun WoodBlockPuzzleView.clearCompletedLinesAndBoxes(): Int {
-    val fullRows = mutableListOf<Int>()
-    val fullCols = mutableListOf<Int>()
-    val fullBoxes = mutableListOf<Pair<Int, Int>>()
-
+    var fullRows = 0
+    var fullCols = 0
+    var fullBoxes = 0
     for (r in 0 until gridSize) {
-        if ((0 until gridSize).all { c -> board[r][c] != 0 }) {
-            fullRows.add(r)
-        }
+        var full = true
+        for (c in 0 until gridSize) if (board[r][c] == 0) full = false
+        if (full) fullRows = fullRows or (1 shl r)
     }
     for (c in 0 until gridSize) {
-        if ((0 until gridSize).all { r -> board[r][c] != 0 }) {
-            fullCols.add(c)
-        }
+        var full = true
+        for (r in 0 until gridSize) if (board[r][c] == 0) full = false
+        if (full) fullCols = fullCols or (1 shl c)
     }
     for (br in 0 until 3) {
         for (bc in 0 until 3) {
@@ -46,27 +45,26 @@ internal fun WoodBlockPuzzleView.clearCompletedLinesAndBoxes(): Int {
                 }
                 if (!allFilled) break
             }
-            if (allFilled) {
-                fullBoxes.add(br to bc)
-            }
+            if (allFilled) fullBoxes = fullBoxes or (1 shl (br * 3 + bc))
         }
     }
 
-    for (r in fullRows) {
+    for (r in 0 until gridSize) if (fullRows and (1 shl r) != 0) {
         for (c in 0 until gridSize) board[r][c] = 0
     }
-    for (c in fullCols) {
+    for (c in 0 until gridSize) if (fullCols and (1 shl c) != 0) {
         for (r in 0 until gridSize) board[r][c] = 0
     }
-    for ((br, bc) in fullBoxes) {
+    for (box in 0 until 9) if (fullBoxes and (1 shl box) != 0) {
+        val br = box / 3
+        val bc = box % 3
         for (r in br * 3 until br * 3 + 3) {
             for (c in bc * 3 until bc * 3 + 3) {
                 board[r][c] = 0
             }
         }
     }
-
-    return fullRows.size + fullCols.size + fullBoxes.size
+    return fullRows.countOneBits() + fullCols.countOneBits() + fullBoxes.countOneBits()
 }
 
 internal fun WoodBlockPuzzleView.anyPieceFits(): Boolean {
@@ -82,7 +80,10 @@ internal fun WoodBlockPuzzleView.anyPieceFits(): Boolean {
 }
 
 internal fun WoodBlockPuzzleView.updateScoreUi() {
-    scoreText.text = "Score: $score"
+    val target = session.level.target
+    val progress = if (target == 0) "Endless · Score $score" else "Score $score/$target"
+    val best = maxOf(score, ctx.progression.getBestScore(ctx.gameId))
+    scoreText.text = "${session.level.name} · $progress · Best $best"
 }
 
 internal fun WoodBlockPuzzleView.boardcanvasview_drawPieceInBox(view: BoardCanvasView, canvas: Canvas, shape: BlockShape, left: Float, top: Float, w: Float, h: Float) = with(view) {
@@ -103,6 +104,9 @@ internal fun WoodBlockPuzzleView.boardcanvasview_drawPieceInBox(view: BoardCanva
             oy + (dr + 1) * maxCell - 2f
         )
         canvas.drawRoundRect(rect, 4f, 4f, blockPaint)
+        canvas.drawRoundRect(rect, 4f, 4f, grainPaint)
+        canvas.drawRoundRect(rect, 4f, 4f, bevelShadowPaint)
+        canvas.drawLine(rect.left + 3f, rect.top + 2f, rect.right - 3f, rect.top + 2f, bevelLightPaint)
         canvas.drawRoundRect(rect, 4f, 4f, borderPaint)
     }
 }
