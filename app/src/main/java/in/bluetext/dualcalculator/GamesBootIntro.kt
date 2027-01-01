@@ -9,6 +9,8 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.animation.ValueAnimator
+import android.view.animation.LinearInterpolator
 
 internal fun GamesActivity.playBootIntro() {
     val d = resources.displayMetrics.density
@@ -23,7 +25,6 @@ internal fun GamesActivity.playBootIntro() {
         )
         isClickable = true
     }
-
     val ring = View(this).apply {
         background = GradientDrawable().apply {
             shape = GradientDrawable.OVAL
@@ -80,25 +81,45 @@ internal fun GamesActivity.playBootIntro() {
     content.addView(overlay)
 
     var dismissed = false
+    introVisible = true
     fun dismissIntro() {
         if (dismissed) return
         dismissed = true
+        introVisible = false
         overlay.animate().cancel()
         overlay.animate().alpha(0f).setDuration(180L)
             .withEndAction { content.removeView(overlay) }
             .start()
     }
-    overlay.setOnClickListener { dismissIntro() }
+    overlay.setOnClickListener {
+        dismissIntro()
+        if (!inGame && isMusicOn()) audioEngine.startMusic("Hub")
+    }
+    overlay.postDelayed({
+        if (!dismissed) {
+            dismissIntro()
+            if (!inGame && isMusicOn()) audioEngine.startMusic("Hub")
+        }
+    },1200L)
 
-    if (isSoundOn()) audioEngine.playSfx("level")
+    if (isSoundOn()) audioEngine.playSfx("hub_chime")
 
-    beam.animate().alpha(1f).scaleX(1f).setDuration(240L).withEndAction {
-        beam.animate().alpha(0f).setDuration(220L).start()
-    }.start()
+    ValueAnimator.ofFloat(-1.3f, 1.3f).apply {
+        duration = 820L
+        interpolator = LinearInterpolator()
+        addUpdateListener {
+            beam.translationX = (it.animatedValue as Float) * resources.displayMetrics.widthPixels
+            beam.alpha = if (it.animatedFraction < .5f) it.animatedFraction * 1.5f else (1f - it.animatedFraction) * 1.5f
+        }
+        start()
+    }
     ring.animate().alpha(0.85f).scaleX(1.35f).scaleY(1.35f).setDuration(500L).withEndAction {
         ring.animate().alpha(0f).scaleX(1.8f).scaleY(1.8f).setDuration(240L).start()
     }.start()
     logo.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(280L).withEndAction {
-        overlay.postDelayed({ dismissIntro() }, 650L)
+        overlay.postDelayed({
+            dismissIntro()
+            if (!inGame && isMusicOn()) audioEngine.startMusic("Hub")
+        }, 900L)
     }.start()
 }

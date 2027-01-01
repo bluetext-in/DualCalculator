@@ -15,7 +15,6 @@ internal object GamesHubColors {
     const val STROKE = T.Border
     const val PRIMARY = T.Cyan
 }
-
 internal fun GamesActivity.showHub() {
     if (inGame) disposeActiveSession()
     inGame = false
@@ -23,7 +22,7 @@ internal fun GamesActivity.showHub() {
     bindHeader(null)
     content.removeAllViews()
     val favs = getFavorites()
-    if (currentTab != 1) searchQuery = ""
+    if (currentTab != 2) searchQuery = ""
     val filtered = games.gamesForTab(currentTab,selectedCategory,searchQuery,favs)
     val last = games.find { it.id == prefs().getString("last_game",null) }
     atmosphere = ConsoleSky(this,T.accent(last?.category ?: "Puzzle"))
@@ -37,13 +36,13 @@ internal fun GamesActivity.showHub() {
     }
     body.addView(buildHubStatusBar(filtered.size))
     when (currentTab) {
-        0 -> populateHomeTab(body,last,favs)
-        1,2 -> populateLibraryOrFavTab(body,filtered,favs)
+        0 -> { body.addView(section("Saved games")); populateLibraryOrFavTab(body,filtered,favs) }
+        1 -> populateHomeTab(body,last,favs)
+        2 -> populateLibraryOrFavTab(body,filtered,favs)
         3 -> renderProfileTab(body)
     }
     scroll.addView(body)
     column.addView(scroll,LayoutParams(-1,0,1f))
-    column.addView(buildBottomNav(),-1,dp(62))
     column.addView(buildReservedHubBanner(::dp))
 }
 
@@ -69,36 +68,4 @@ internal fun GamesActivity.buildCategoryRow(): HorizontalScrollView {
     }
     tabs.addView(row)
     return tabs
-}
-
-private fun GamesActivity.buildBottomNav(): LinearLayout {
-    val nav = LinearLayout(this).apply {
-        setBackgroundColor(T.Deep)
-        setPadding(dp(8),dp(4),dp(8),dp(4))
-    }
-    val labels = arrayOf("Home","Library","Saved","Profile")
-    val icons = arrayOf(Glyph.HOME,Glyph.LIBRARY,Glyph.SAVED,Glyph.PROFILE)
-    for (idx in labels.indices) {
-        val active = currentTab == idx
-        val tone = if (active) T.Cyan else T.Muted
-        val tab = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            isFocusable = true
-            isSelected = active
-            if (active) background = T.surface(context,T.tint(tone,28),T.tint(tone,64))
-            addView(IconView(context,icons[idx],tone),dp(32),dp(32))
-            addView(context.gameText(labels[idx],12,tone).apply { gravity = Gravity.CENTER })
-            setOnClickListener {
-                if (currentTab != idx) {
-                    audioEngine.playSfx("click")
-                    selectedCategory = "All"
-                    currentTab = idx
-                    showHub()
-                }
-            }
-        }
-        nav.addView(tab,LayoutParams(0,-1,1f))
-    }
-    return nav
 }

@@ -65,6 +65,8 @@ internal fun GamesActivity.buildGameContext(g: GameDef): GameContext {
 
 internal fun GamesActivity.launchGame(g: GameDef) {
     disposeActiveSession()
+    audioEngine.stopMusic()
+    audioEngine.playSfx("ui_select")
     inGame = true
     activeGameId = g.id
     bindHeader(g)

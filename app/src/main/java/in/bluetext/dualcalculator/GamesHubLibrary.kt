@@ -9,7 +9,7 @@ import `in`.bluetext.dualcalculator.games.ui.*
 import `in`.bluetext.dualcalculator.games.ui.GameTheme as T
 
 internal fun GamesActivity.populateLibraryOrFavTab(body: LinearLayout, filtered: List<GameDef>, favs: Set<String>) {
-    if (currentTab == 1) {
+    if (currentTab == 2) {
         val field = EditText(this).apply {
             hint = "Search games"
             setHintTextColor(T.Muted)
@@ -34,11 +34,11 @@ internal fun GamesActivity.populateLibraryOrFavTab(body: LinearLayout, filtered:
         }
         body.addView(field,LayoutParams(-1,dp(52)).apply { setMargins(dp(16),dp(4),dp(16),dp(8)) })
         body.addView(buildCategoryRow())
-    } else body.addView(section("Saved games"))
+    }
     if (filtered.isEmpty()) {
-        val message = if (currentTab == 2) "Bookmark a cover to save it here" else "No matches. Try another title."
+        val message = if (currentTab == 0) "Bookmark a cover to save it here" else "No matches. Try another title."
         body.addView(gameText(message,15,T.Muted).apply { gravity = Gravity.CENTER },-1,dp(90))
-        if (currentTab == 1) body.addView(ConsoleButton(this,"Clear filters") {
+        if (currentTab == 2) body.addView(ConsoleButton(this,"Clear filters") {
             searchQuery = ""; selectedCategory = "All"; showHub()
         },LayoutParams(-1,dp(48)).apply { setMargins(dp(16),0,dp(16),0) })
         return

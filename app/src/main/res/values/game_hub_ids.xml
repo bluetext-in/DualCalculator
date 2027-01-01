@@ -1,0 +1,4 @@
+<resources>
+    <item name="game_hub_touch_paused" type="id" />
+    <item name="game_hub_carousel_index" type="id" />
+</resources>

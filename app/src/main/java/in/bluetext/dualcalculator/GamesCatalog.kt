@@ -28,10 +28,10 @@ internal data class GameDef(
 internal val gameCategories = listOf("All", "Board", "Puzzle", "Sort", "Word", "Card", "Arcade")
 
 internal fun List<GameDef>.gamesForTab(tab: Int, category: String, search: String, saved: Set<String>) = when (tab) {
-    2 -> filter { it.id in saved }
+    0 -> filter { it.id in saved }
     3 -> this
     else -> filter { (category == "All" || it.category == category) &&
-        (tab != 1 || it.title.contains(search.trim(), ignoreCase = true)) }
+        (tab != 2 || it.title.contains(search.trim(), ignoreCase = true)) }
 }
 
 internal fun loadCatalogGames(): List<GameDef> = listOf(

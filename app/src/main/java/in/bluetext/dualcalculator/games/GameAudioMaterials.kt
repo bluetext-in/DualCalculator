@@ -15,16 +15,34 @@ internal data class MusicTheme(
  */
 internal object GameAudioMaterials {
 
-    const val SFX_CACHE_VERSION = 3
+    const val SFX_CACHE_VERSION = 4
 
     val PRELOAD_KEYS = listOf(
         "click", "coin", "jump", "pop", "hit", "level", "win", "over",
         "wood", "stone", "felt", "glass", "water", "card", "chip", "metal",
         "laser", "explosion", "bubble", "pencil", "rolling",
-        "move", "place", "merge", "clear", "combo", "reward", "note", "sustain"
+        "move", "place", "merge", "clear", "combo", "reward", "note", "sustain",
+        "hub_chime", "ui_move", "ui_tab", "ui_select", "ui_back"
     )
 
     fun buildSfx(name: String): ShortArray = when (name) {
+        "hub_chime" -> GameAudioSynth.mix(
+            GameAudioSynth.tone(523.25,.78,"sine",.12),
+            GameAudioSynth.tone(659.25,.72,"sine",.10),
+            GameAudioSynth.tone(783.99,.84,"triangle",.09),
+            GameAudioSynth.tone(987.77,.68,"sine",.07),
+            GameAudioSynth.tone(1318.51,.52,"sine",.045)
+        )
+        "ui_move" -> GameAudioSynth.sweep(1040.0,1320.0,.04,"sine",.10)
+        "ui_tab" -> GameAudioSynth.concat(
+            GameAudioSynth.tone(660.0,.035,"sine",.10),
+            GameAudioSynth.tone(880.0,.045,"sine",.10)
+        )
+        "ui_select" -> GameAudioSynth.mix(
+            GameAudioSynth.tone(523.25,.09,"triangle",.14),
+            GameAudioSynth.tone(783.99,.07,"sine",.08)
+        )
+        "ui_back" -> GameAudioSynth.sweep(620.0,390.0,.06,"sine",.09)
         "move" -> strike(368.0, .07)
         "place" -> strike(246.0, .13)
         "merge" -> strike(523.25, .18)
@@ -143,6 +161,10 @@ internal object GameAudioMaterials {
 
     fun themeForCategory(category: String, tension: Boolean): MusicTheme {
         val base = when (category) {
+            "Hub" -> MusicTheme(
+                72, 48, listOf(0 to intArrayOf(0, 4, 7, 11), 9 to intArrayOf(0, 3, 7, 10), 5 to intArrayOf(0, 4, 7, 11), 7 to intArrayOf(0, 3, 7, 10)),
+                intArrayOf(0, 2, 1, 3, 2, 1, 3, 2), 0.018, 0.022, false
+            )
             "Puzzle", "Sort" -> MusicTheme(
                 92, 48, listOf(0 to intArrayOf(0, 4, 7), 9 to intArrayOf(0, 3, 7), 5 to intArrayOf(0, 4, 7), 7 to intArrayOf(0, 4, 7)),
                 intArrayOf(0, 2, 1, 2, 3, 2, 1, 0), 0.04, 0.055, false

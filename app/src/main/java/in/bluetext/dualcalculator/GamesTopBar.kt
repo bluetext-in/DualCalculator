@@ -2,8 +2,11 @@ package `in`.bluetext.dualcalculator
 
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.graphics.Typeface
+import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -14,6 +17,7 @@ import `in`.bluetext.dualcalculator.games.ui.*
 import `in`.bluetext.dualcalculator.games.ui.GameTheme as T
 
 internal fun GamesActivity.navigateBack() {
+    audioEngine.playSfx("ui_back")
     when {
         settingsOverlay != null -> {
             content.removeView(settingsOverlay)
@@ -45,10 +49,47 @@ internal fun GamesActivity.bindHeader(game: GameDef?) {
         })
         return control
     }
-    icon("Back",Glyph.BACK,::navigateBack)
-    header.title.text = game?.title ?: "Game Center"
-    header.heading()
     if (game == null) {
+        icon("Back",Glyph.BACK,::navigateBack)
+        val tabs = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+        }
+        val tabSpec = listOf("My" to 0,"Discover" to 1,"Find games" to 2)
+        tabSpec.forEach { (label,index) ->
+            val text = TextView(this).apply {
+                this.text = label
+                textSize = 14f
+                typeface = if (currentTab == index) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(if (currentTab == index) T.Ink else T.Muted)
+                gravity = Gravity.CENTER
+                isFocusable = true
+                setPadding(dp(7),0,dp(7),0)
+                setOnClickListener {
+                    if (currentTab != index) {
+                        audioEngine.playSfx("ui_tab")
+                        currentTab = index
+                        selectedCategory = "All"
+                        showHub()
+                    }
+                }
+            }
+            tabs.addView(text,LinearLayout.LayoutParams(-2,dp(48)))
+        }
+        header.addView(tabs,LinearLayout.LayoutParams(0,dp(48),1f).apply { marginStart = dp(4) })
+        icon(if (isMusicOn()) "Music on" else "Music off",Glyph.COIN) {
+            setMusicOn(!isMusicOn())
+            if (isMusicOn() && !introVisible) audioEngine.startMusic("Hub") else audioEngine.stopMusic()
+            showHub()
+        }
+        icon("Search games",Glyph.SEARCH) {
+            if (currentTab != 2) { audioEngine.playSfx("ui_tab"); currentTab = 2; selectedCategory = "All"; showHub() }
+        }
+        icon("Profile",Glyph.PROFILE) {
+            audioEngine.playSfx("ui_tab")
+            currentTab = 3
+            showHub()
+        }
         icon("Achievements",Glyph.TROPHY) { if (settingsOverlay == null) showAchievementsScreen() }
         icon("Settings",Glyph.SETTINGS) {
             if (settingsOverlay != null) navigateBack() else {
@@ -61,6 +102,9 @@ internal fun GamesActivity.bindHeader(game: GameDef?) {
             }
         }
     } else {
+        icon("Back",Glyph.BACK,::navigateBack)
+        header.title.text = game.title
+        header.heading()
         icon("Pause",Glyph.PAUSE) { (activeSession as? GameHostFrame)?.requestPause() }.tag = "pause"
     }
 }
@@ -83,7 +127,7 @@ internal fun ModalCard.addConsoleSettings() {
     toggle("Sound",host.isSoundOn(),host::setSoundOn)
     toggle("Music",host.isMusicOn()) { enabled ->
         host.setMusicOn(enabled)
-        if (enabled) host.audioEngine.startMusic() else host.audioEngine.stopMusic()
+        if (enabled && !host.inGame) host.audioEngine.startMusic("Hub") else if (!enabled) host.audioEngine.stopMusic()
     }
     toggle("Haptics",host.isHapticsOn(),host::setHapticsOn)
     if (host.activeContext?.gameDef?.supportsLandscape != false) {

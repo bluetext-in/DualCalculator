@@ -1,6 +1,5 @@
 package `in`.bluetext.dualcalculator
 
-import android.graphics.drawable.GradientDrawable
 import android.view.Gravity
 import android.view.View
 import android.widget.*
@@ -9,30 +8,10 @@ import `in`.bluetext.dualcalculator.games.ui.*
 import `in`.bluetext.dualcalculator.games.ui.GameTheme as T
 
 internal fun GamesActivity.populateHomeTab(body: LinearLayout, last: GameDef?, favs: Set<String>) {
-    val featured = last ?: games.first { it.engine == GameEngine.FLAPPY }
-    val hero = FrameLayout(this)
-    val color = T.accent(featured.category)
-    hero.background = T.surface(this,T.Panel,T.tint(color,90),T.LargeRadius)
-    hero.clipToOutline = true
-    hero.addView(GameCoverArt(this,featured,true))
-    val shade = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        gravity = Gravity.BOTTOM
-        setPadding(dp(20),dp(12),dp(20),dp(16))
-        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,intArrayOf(0,0x0505070d,0xff05070d.toInt()))
-        addView(context.gameText(if (last == null) "FEATURED" else "CONTINUE PLAYING",13,color))
-        addView(context.gameText(featured.title,34).apply { setPadding(0,dp(4),dp(48),0) })
-    }
-    hero.addView(shade)
-    hero.addView(ConsoleButton(this,"Play ${featured.title}",color,true,Glyph.PLAY,true) { launchGame(featured) },
-        FrameLayout.LayoutParams(dp(48),dp(48),Gravity.END or Gravity.BOTTOM).apply {
-            marginEnd = dp(12); bottomMargin = dp(14)
-        })
-    hero.setOnClickListener { launchGame(featured) }
-    hero.isFocusable = true
-    val height = (resources.displayMetrics.widthPixels * .59f).toInt().coerceIn(dp(170),dp(282))
-    body.addView(hero,LayoutParams(-1,height).apply { setMargins(dp(16),dp(8),dp(16),dp(6)) })
+    val featured = carouselGames(last)
+    body.addView(buildConsoleShowcase(featured),LayoutParams(-1,-2))
     for (category in gameCategories.drop(1)) {
+        val color = T.accent(category)
         val items = games.filter { it.category == category }
         if (items.isEmpty()) continue
         val head = LinearLayout(this).apply {
@@ -65,10 +44,19 @@ internal fun GamesActivity.populateHomeTab(body: LinearLayout, last: GameDef?, f
                 centered = index
                 atmosphere.focus(color)
                 row.getChildAt(index).focusTile(true,color)
+                playMoveSound()
             }
         }
         scroll.addView(row)
         body.addView(scroll)
+    }
+}
+
+private fun GamesActivity.playMoveSound() {
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (now - lastMoveSoundMs >= 90L) {
+        lastMoveSoundMs = now
+        audioEngine.playSfx("ui_move")
     }
 }
 
@@ -107,9 +95,9 @@ internal fun GamesActivity.poster(g: GameDef, saved: Boolean, w: Int): LinearLay
         background = T.surface(context,T.Glass)
         addView(image,w,w*10/16)
         addView(context.gameText(g.title,15).apply { setPadding(dp(10),dp(8),dp(8),dp(10)) },-1,-2)
-        setOnClickListener { audioEngine.playSfx("place");launchGame(g) }
+        setOnClickListener { launchGame(g) }
         setOnFocusChangeListener { _, focused ->
-            if (focused) atmosphere.focus(color)
+            if (focused) { atmosphere.focus(color); playMoveSound() }
             focusTile(focused,color)
         }
     }

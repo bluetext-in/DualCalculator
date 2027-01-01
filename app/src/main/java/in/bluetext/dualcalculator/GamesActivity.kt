@@ -24,7 +24,6 @@ import `in`.bluetext.dualcalculator.games.core.GameSaveStore
 import `in`.bluetext.dualcalculator.games.core.GameSession
 import `in`.bluetext.dualcalculator.games.core.ProgressionService
 import `in`.bluetext.dualcalculator.games.core.ScoreType
-import java.util.Calendar
 
 /**
  * Native 100% Kotlin Game Center with catalog hub UI, search, category filters,
@@ -44,7 +43,8 @@ class GamesActivity : AppCompatActivity() {
     internal var pausedForResume = false
     internal var suppressFocusPause = false
     internal var hubPreferredLandscape = false
-    private var bootShown = false
+    internal var introVisible = false
+    internal var lastMoveSoundMs = 0L
     internal var selectedCategory = "All"
     internal var currentTab = 0 // 0=Home, 1=Library, 2=Favorites, 3=Profile
     internal var searchQuery = ""
@@ -64,7 +64,7 @@ class GamesActivity : AppCompatActivity() {
             onFullScreenEnd = {
                 suppressFocusPause = false
                 if (inGame && !pausedForResume) activeSession?.resume()
-                if (!inGame && isMusicOn()) audioEngine.startMusic()
+                if (!inGame && !introVisible && isMusicOn()) audioEngine.startMusic("Hub")
             }
         )
     }
@@ -102,8 +102,8 @@ class GamesActivity : AppCompatActivity() {
         hubBannerView?.resume()
         if (inGame && pausedForResume) {
             showResumeOverlayIfNeeded()
-        } else if (isMusicOn()) {
-            audioEngine.startMusic()
+        } else if (isMusicOn() && !introVisible) {
+            audioEngine.startMusic("Hub")
         }
     }
 
@@ -183,12 +183,7 @@ class GamesActivity : AppCompatActivity() {
         AchievementRegistry.checkAndUnlock(prefs())
         adsService.preloadAll()
         showHub()
-        val today = Calendar.getInstance().let { "${it.get(Calendar.YEAR)}-${it.get(Calendar.DAY_OF_YEAR)}" }
-        if (!bootShown && prefs().getString("last_intro_day", null) != today) {
-            bootShown = true
-            prefs().edit().putString("last_intro_day", today).apply()
-            playBootIntro()
-        }
+        playBootIntro()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
