@@ -6,11 +6,9 @@ import android.graphics.drawable.GradientDrawable
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import kotlin.random.Random
 import android.widget.LinearLayout.HORIZONTAL
 import android.widget.LinearLayout.VERTICAL
 import android.widget.LinearLayout.LayoutParams
@@ -20,12 +18,12 @@ internal fun BlackjackView.initView() {
     orientation = VERTICAL
     gravity = Gravity.CENTER_HORIZONTAL
     setPadding(dp(16), dp(16), dp(16), dp(16))
-    background = roundedDrawable(Color.parseColor("#0F5132"), dp(16).toFloat(), Color.parseColor("#198754"), dp(2))
-
-    try {
-        toneGenerator = ToneGenerator(AudioManager.STREAM_MUSIC, 60)
-    } catch (_: Exception) {
-        toneGenerator = null
+    background = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.parseColor("#173F35"), Color.parseColor("#0B211E"), Color.parseColor("#071A19"))
+    ).apply {
+        cornerRadius = dp(20).toFloat()
+        setStroke(dp(2), Color.parseColor("#B58B50"))
     }
 
     val headerRow = LinearLayout(context).apply {
@@ -54,6 +52,15 @@ internal fun BlackjackView.initView() {
 
     headerRow.addView(titleText)
     headerRow.addView(chipsText)
+    cardBackButton = createActionButton("BACK ${cardBackStyle + 1}", "#203C39", "#F2D9A0") {
+        cardBackStyle = (cardBackStyle + 1) % 3
+        preferences.edit().putInt("card_back", cardBackStyle).apply()
+        updateUI()
+    }.apply {
+        textSize = 11f
+        layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, dp(36)).apply { marginStart = dp(6) }
+    }
+    headerRow.addView(cardBackButton)
     addView(headerRow)
 
     statusText = TextView(context).apply {
@@ -127,7 +134,7 @@ internal fun BlackjackView.initView() {
             setOnClickListener {
                 if (!inRound && amount <= chips) {
                     currentBet = amount
-                    playTone(ToneGenerator.TONE_PROP_BEEP, 40)
+                    playTone(ToneGenerator.TONE_PROP_ACK, 40)
                     updateUI()
                 }
             }
@@ -162,7 +169,13 @@ internal fun BlackjackView.createCardsRow(): LinearLayout = LinearLayout(context
     gravity = Gravity.CENTER_VERTICAL
     minimumHeight = dp(96)
     setPadding(dp(8), dp(8), dp(8), dp(8))
-    background = roundedDrawable(Color.parseColor("#0C4128"), dp(12).toFloat(), Color.parseColor("#1B6B45"), dp(1))
+    background = GradientDrawable(
+        GradientDrawable.Orientation.TL_BR,
+        intArrayOf(Color.parseColor("#124438"), Color.parseColor("#0B2A24"))
+    ).apply {
+        cornerRadius = dp(12).toFloat()
+        setStroke(dp(1), Color.parseColor("#56836B"))
+    }
     layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT)
 }
 

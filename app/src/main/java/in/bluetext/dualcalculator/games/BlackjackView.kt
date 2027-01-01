@@ -4,20 +4,17 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.view.Gravity
-import android.view.ViewGroup
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
-import kotlin.random.Random
 
 class BlackjackView(internal val ctx: `in`.bluetext.dualcalculator.games.core.GameContext) : LinearLayout(ctx.activity) {
-    internal val isSoundOn = ctx.isSoundOn
     internal val session = `in`.bluetext.dualcalculator.games.core.StageSession(ctx,
         "Practice with virtual chips. Beat the dealer without going over 21.",
         { resetHand() }, {}, {})
+    internal val preferences = ctx.activity.getSharedPreferences("dc_blackjack_prefs", Context.MODE_PRIVATE)
+    internal var cardBackStyle = preferences.getInt("card_back", 0).coerceIn(0, 2)
     internal enum class Suit(val symbol: String, val isRed: Boolean) {
         SPADES("♠", false),
         HEARTS("♥", true),
@@ -48,7 +45,6 @@ class BlackjackView(internal val ctx: `in`.bluetext.dualcalculator.games.core.Ga
     internal val deck = mutableListOf<Card>()
     internal val dealerHand = mutableListOf<Card>()
     internal val playerHand = mutableListOf<Card>()
-    internal var toneGenerator: ToneGenerator? = null
     internal lateinit var chipsText: TextView
     internal lateinit var statusText: TextView
     internal lateinit var dealerScoreText: TextView
@@ -60,14 +56,7 @@ class BlackjackView(internal val ctx: `in`.bluetext.dualcalculator.games.core.Ga
     internal lateinit var hitButton: Button
     internal lateinit var standButton: Button
     internal lateinit var doubleButton: Button
+    internal lateinit var cardBackButton: Button
     init { initView(); bindRound() }
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        try {
-            toneGenerator?.release()
-        } catch (_: Exception) {
-        }
-        toneGenerator = null
-    }
 }

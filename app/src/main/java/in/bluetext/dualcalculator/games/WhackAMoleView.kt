@@ -4,14 +4,9 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Typeface
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
@@ -32,12 +27,13 @@ data class MoleSlot(
 )
 
 data class HitPopup(
-    val text: String,
-    val x: Float,
-    val y: Float,
-    val color: Int,
+    var text: String,
+    var x: Float,
+    var y: Float,
+    var color: Int,
     var ageMs: Long = 0L,
-    val maxAgeMs: Long = 650L
+    var maxAgeMs: Long = 650L,
+    var active: Boolean = false
 )
 
 enum class MoleKind {
@@ -66,13 +62,15 @@ class WhackAMoleView(
     internal var hudScore = -1
     internal var hudCombo = -1
     internal var hudTarget = -1
+    internal var popupCursor = 0
+    internal var gameOverScoreText = ""
     internal var timeLeftMs = WhackAMoleViewConsts.GAME_DURATION_MS
     internal var isRunning = false
     internal var gameOver = false
     internal var spawnCooldownMs = 450L
     internal var lastTickMs = 0L
     internal val slots = Array(9) { MoleSlot() }
-    internal val popups = mutableListOf<HitPopup>()
+    internal val popups = Array(12) { HitPopup("", 0f, 0f, Color.WHITE) }
     internal lateinit var scoreTextView: TextView
     internal lateinit var comboTextView: TextView
     internal lateinit var timerTextView: TextView
@@ -85,8 +83,8 @@ class WhackAMoleView(
             val dt = (now - lastTickMs).coerceIn(0L, 100L)
             lastTickMs = now
 
-            updateGame(dt)
-            juice.update(dt * 0.001f)
+            val simDt = juice.update(dt * 0.001f)
+            if (simDt > 0f) updateGame((simDt * 1000f).toLong())
             swing = (swing - dt * 0.005f).coerceAtLeast(0f)
             boardView.invalidate()
 
@@ -113,50 +111,21 @@ class WhackAMoleView(
     }
     internal fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
     internal inner class MoleBoardView(context: Context) : View(context) {
-        internal val fieldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#14532D")
-        }
-        internal val holePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#1E120A")
-        }
-        internal val holeRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#3F2A1A")
-            style = Paint.Style.STROKE
-            strokeWidth = 6f
-        }
-        internal val brownMolePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#8D5524")
-        }
-        internal val goldenMolePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#EAB308")
-        }
-        internal val bombPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#1F2937")
-        }
-        internal val bombSparkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#EF4444")
-        }
-        internal val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-        }
-        internal val nosePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#FCA5A5")
-        }
-        internal val popupPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = 44f
-        }
-        internal val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(180, 0, 0, 0)
-        }
-        internal val overlayTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            textSize = 56f
-        }
+        internal val art = WhackMolePaints()
+        internal val fieldPaint get() = art.fieldPaint
+        internal val holePaint get() = art.hole
+        internal val holeRimPaint get() = art.rim
+        internal val brownMolePaint get() = art.brown
+        internal val goldenMolePaint get() = art.gold
+        internal val bombPaint get() = art.bomb
+        internal val bombSparkPaint get() = art.spark
+        internal val eyePaint get() = art.eye
+        internal val nosePaint get() = art.nose
+        internal val popupPaint get() = art.popup
+        internal val overlayPaint get() = art.overlay
+        internal val overlayTextPaint get() = art.overlayText
         internal val fieldRect = RectF()
+        internal val soilRect = RectF()
         internal val holeRect = RectF()
         internal val moleRect = RectF()
         override fun onDraw(canvas: Canvas) { super.onDraw(canvas); this@WhackAMoleView.moleboardview_onDrawImpl(this, canvas) }

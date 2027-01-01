@@ -8,11 +8,8 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.widget.Button
@@ -34,8 +31,9 @@ class ChattyCatView(
         var y: Float,
         var vy: Float,
         var life: Float,
-        var symbol: String,
-        var color: Int
+        var kind: Int,
+        var color: Int,
+        var text: String? = null
     )
     data class FallingItem(
         var x: Float,
@@ -57,13 +55,14 @@ class ChattyCatView(
     internal var funLevel = prefs.getInt("fun", 80)
     internal var energy = prefs.getInt("energy", 85)
     internal var coins = prefs.getInt("coins", 0)
+    internal var bestFishScore = prefs.getInt("fish_best", 0)
     internal var sleeping = false
     internal var animTime = 0f
     internal var blinkTimer = 0f
     internal var isBlinking = false
     internal var purrTimer = 0f
     internal var moodText = "Pip says: Mrrp! Pet me!"
-    internal val particles = ArcadePool(96) { FloatingParticle(0f, 0f, 0f, 0f, "", 0) }
+    internal val particles = ArcadePool(96) { FloatingParticle(0f, 0f, 0f, 0f, 0, 0) }
     internal var playingFishGame = false
     internal var fishTimeLeft = 60f
     internal var fishScore = 0
@@ -78,6 +77,7 @@ class ChattyCatView(
     internal lateinit var energyBar: ProgressBar
     internal lateinit var sleepBtn: Button
     internal lateinit var fishBtn: Button
+    internal lateinit var styleBtn: Button
     internal lateinit var petCanvas: PetCanvasView
     internal val decayRunnable = object : Runnable {
         override fun run() {
@@ -136,7 +136,7 @@ class ChattyCatView(
     }
     init {
         orientation = VERTICAL
-        setBackgroundColor(Color.parseColor("#FFF8EE"))
+        setBackgroundColor(Color.parseColor("#070B13"))
         setPadding(dp(12), dp(12), dp(12), dp(12))
 
         buildUi(); updateHud()
@@ -156,6 +156,7 @@ class ChattyCatView(
         handler.postDelayed(decayRunnable, 6000L)
     }
     internal inner class PetCanvasView(context: Context) : View(context) {
+        internal val game: ChattyCatView get() = this@ChattyCatView
         internal val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         internal val path = Path()
         internal val rect = RectF()
@@ -165,6 +166,7 @@ class ChattyCatView(
         internal val night = android.graphics.LinearGradient(370f, 60f, 370f, 220f,
             0xFF11172E.toInt(), 0xFF25315E.toInt(), android.graphics.Shader.TileMode.CLAMP)
         internal val digits = ArcadeDigits()
+        internal val art = ChattyCatPaints()
         override fun onTouchEvent(event: MotionEvent): Boolean = this@ChattyCatView.petcanvasview_onTouchEvent(this, event)
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)

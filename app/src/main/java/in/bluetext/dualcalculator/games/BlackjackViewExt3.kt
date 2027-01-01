@@ -1,23 +1,25 @@
 package `in`.bluetext.dualcalculator.games
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
 import android.media.ToneGenerator
-import android.view.Gravity
-import android.view.ViewGroup
-import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
-import kotlin.random.Random
 import android.widget.LinearLayout.HORIZONTAL
-import android.widget.LinearLayout.VERTICAL
 import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.BlackjackView.*
 
 internal fun BlackjackView.updateUI() {
     chipsText.text = "Chips: $$chips"
+    cardBackButton.text = "BACK ${cardBackStyle + 1}"
+    val tableTone = when ((session.level.id - 1) / 5) {
+        0 -> intArrayOf(Color.parseColor("#173F35"), Color.parseColor("#0B211E"), Color.parseColor("#071A19"))
+        1 -> intArrayOf(Color.parseColor("#402B3D"), Color.parseColor("#211B2C"), Color.parseColor("#111622"))
+        else -> intArrayOf(Color.parseColor("#263B4A"), Color.parseColor("#172B3B"), Color.parseColor("#0B1827"))
+    }
+    background = GradientDrawable(GradientDrawable.Orientation.TL_BR, tableTone).apply {
+        cornerRadius = dp(20).toFloat()
+        setStroke(dp(2), Color.parseColor("#B58B50"))
+    }
 
     val dealerLabel = if (dealerHand.isEmpty()) {
         "DEALER"
@@ -64,46 +66,31 @@ internal fun BlackjackView.updateUI() {
 }
 
 internal fun BlackjackView.renderCards(row: LinearLayout, hand: List<Card>, hideHole: Boolean) {
-    row.removeAllViews()
+    while (row.childCount < hand.size) row.addView(BlackjackCardView(context), LayoutParams(dp(58), dp(82)).apply {
+        marginEnd = dp(8)
+    })
     hand.forEachIndexed { index, card ->
         val hidden = hideHole && index == 1
-        val cardView = TextView(context).apply {
-            gravity = Gravity.CENTER
-            textSize = if (hidden) 22f else 18f
-            setTypeface(typeface, Typeface.BOLD)
-            layoutParams = LayoutParams(dp(58), dp(82)).apply {
-                marginEnd = dp(8)
-            }
-            if (hidden) {
-                text = "🂠"
-                setTextColor(Color.WHITE)
-                background = roundedDrawable(
-                    Color.parseColor("#1B4332"),
-                    dp(8).toFloat(),
-                    Color.parseColor("#FFD166"),
-                    dp(2)
-                )
-            } else {
-                text = "${card.rank.label}\n${card.suit.symbol}"
-                setTextColor(if (card.suit.isRed) Color.parseColor("#C1121F") else Color.parseColor("#1B1B1B"))
-                background = roundedDrawable(
-                    Color.WHITE,
-                    dp(8).toFloat(),
-                    Color.parseColor("#CED4DA"),
-                    dp(1)
-                )
-            }
-        }
-        row.addView(cardView)
+        (row.getChildAt(index) as BlackjackCardView).bind(card, hidden, cardBackStyle)
     }
+    for (index in hand.size until row.childCount) row.getChildAt(index).visibility = android.view.View.GONE
+    for (index in 0 until hand.size) row.getChildAt(index).visibility = android.view.View.VISIBLE
 }
 
 internal fun BlackjackView.playTone(tone: Int, durationMs: Int) {
-    if (isSoundOn()) {
-        try {
-            toneGenerator?.startTone(tone, durationMs)
-        } catch (_: Exception) {
-        }
+    if (!ctx.isSoundOn()) return
+    val material = when (tone) {
+        ToneGenerator.TONE_PROP_ACK -> "chip"
+        ToneGenerator.TONE_PROP_BEEP -> "card"
+        ToneGenerator.TONE_PROP_BEEP2 -> "win"
+        ToneGenerator.TONE_SUP_ERROR -> "over"
+        else -> "click"
+    }
+    ctx.audio.playMaterial(material, (durationMs / 120f).coerceIn(0.35f, 1f))
+    when (tone) {
+        ToneGenerator.TONE_SUP_ERROR -> ctx.haptics.error()
+        ToneGenerator.TONE_PROP_BEEP2 -> ctx.haptics.success()
+        else -> ctx.haptics.light()
     }
 }
 

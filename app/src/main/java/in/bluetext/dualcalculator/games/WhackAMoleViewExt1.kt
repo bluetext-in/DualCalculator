@@ -85,11 +85,13 @@ internal fun WhackAMoleView.startGame() {
     combo = 0
     timeLeftMs = WhackAMoleViewConsts.GAME_DURATION_MS
     gameOver = false
+    gameOverScoreText = ""
     isRunning = true
     spawnCooldownMs = 450L
     lastTickMs = System.currentTimeMillis()
-    popups.clear()
-    for (slot in slots) {
+    for (popup in popups) popup.active = false
+    for (i in slots.indices) {
+        val slot = slots[i]
         slot.kind = MoleKind.NONE
         slot.progress = 0f
         slot.elapsedMs = 0L
@@ -118,7 +120,8 @@ internal fun WhackAMoleView.updateGame(dt: Long) {
         spawnCooldownMs = Random.nextLong(minDelay, maxDelay) * (101 - session.level.id * 2) / 100
     }
 
-    for (slot in slots) {
+    for (slotIndex in slots.indices) {
+        val slot = slots[slotIndex]
         if (slot.kind == MoleKind.NONE) continue
         slot.elapsedMs += dt
         val upMs = 180L
@@ -140,11 +143,12 @@ internal fun WhackAMoleView.updateGame(dt: Long) {
         }
     }
 
-    for (i in popups.lastIndex downTo 0) {
+    for (i in popups.indices) {
         val popup = popups[i]
+        if (!popup.active) continue
         popup.ageMs += dt
         if (popup.ageMs >= popup.maxAgeMs) {
-            popups.removeAt(i)
+            popup.active = false
         }
     }
 

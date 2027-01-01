@@ -33,6 +33,8 @@ internal fun WhackAMoleView.onSlotTapped(index: Int, tapX: Float, tapY: Float) {
     hammerX = tapX
     hammerY = tapY
     swing = 1f
+    juice.hitStop(42L)
+    juice.shake(if (slot.kind == MoleKind.BOMB) 7f else 3f, 0.14f)
     juice.burst(tapX, tapY, 0xFF996633.toInt(), 12)
     if (slot.kind == MoleKind.BOMB) ctx.haptics.heavy() else ctx.haptics.light()
     when (slot.kind) {
@@ -41,7 +43,7 @@ internal fun WhackAMoleView.onSlotTapped(index: Int, tapX: Float, tapY: Float) {
             val mult = comboMultiplier(combo)
             val pts = 10 * mult
             score += pts
-            popups.add(HitPopup("+$pts", tapX, tapY, Color.parseColor("#86EFAC")))
+            showPopup("+$pts", tapX, tapY, Color.parseColor("#86EFAC"))
             playTone(ToneGenerator.TONE_PROP_BEEP, 70)
         }
         MoleKind.GOLDEN -> {
@@ -50,18 +52,19 @@ internal fun WhackAMoleView.onSlotTapped(index: Int, tapX: Float, tapY: Float) {
             val mult = comboMultiplier(combo)
             val pts = 25 * mult
             score += pts
-            popups.add(HitPopup("+$pts!", tapX, tapY, Color.parseColor("#FDE047")))
+            showPopup("+$pts!", tapX, tapY, Color.parseColor("#FDE047"))
             playTone(ToneGenerator.TONE_PROP_ACK, 95)
         }
         MoleKind.BOMB -> {
             combo = 0
             score = max(0, score - 15)
-            popups.add(HitPopup("-15", tapX, tapY, Color.parseColor("#F87171")))
+            showPopup("-15", tapX, tapY, Color.parseColor("#F87171"))
             playTone(ToneGenerator.TONE_SUP_ERROR, 140)
         }
         MoleKind.NONE -> Unit
     }
     if (combo == 10) session.event("mole_combo")
+    if (combo >= 4 && slot.kind != MoleKind.BOMB) ctx.audio.playSfx("combo", combo)
     slot.kind = MoleKind.NONE
     slot.progress = 0f
     updateHud()
@@ -92,6 +95,7 @@ internal fun WhackAMoleView.updateHud() {
 internal fun WhackAMoleView.finishGame() {
     isRunning = false
     gameOver = true
+    gameOverScoreText = "Score: $score"
     handler.removeCallbacks(tickRunnable)
     updateHud()
     playTone(ToneGenerator.TONE_PROP_NACK, 180)
@@ -102,16 +106,29 @@ internal fun WhackAMoleView.finishGame() {
 }
 
 internal fun WhackAMoleView.playTone(toneType: Int, durationMs: Int) {
-    ctx.audio.playMaterial(when (toneType) {
-        ToneGenerator.TONE_SUP_ERROR -> "explosion"
+    val cue = when (toneType) {
+        ToneGenerator.TONE_SUP_ERROR -> "over"
         ToneGenerator.TONE_PROP_ACK -> "coin"
-        else -> "wood"
-    })
+        else -> "hit"
+    }
+    ctx.audio.playSfx(cue, combo)
+}
+
+internal fun WhackAMoleView.showPopup(text: String, x: Float, y: Float, color: Int) {
+    val popup = popups[popupCursor]
+    popupCursor = (popupCursor + 1) % popups.size
+    popup.text = text
+    popup.x = x
+    popup.y = y
+    popup.color = color
+    popup.ageMs = 0L
+    popup.maxAgeMs = 650L
+    popup.active = true
 }
 
 internal fun WhackAMoleView.moleboardview_drawMoleFace(view: MoleBoardView, canvas: Canvas, cx: Float, y: Float, mw: Float) = with(view) {
     val eyeOffset = mw * 0.34f
-    canvas.drawCircle(cx - eyeOffset, y, 5f, eyePaint)
-    canvas.drawCircle(cx + eyeOffset, y, 5f, eyePaint)
-    canvas.drawCircle(cx, y + mw * 0.25f, 7f, nosePaint)
+    canvas.drawCircle(cx - eyeOffset, y, 5f, art.eye)
+    canvas.drawCircle(cx + eyeOffset, y, 5f, art.eye)
+    canvas.drawCircle(cx, y + mw * 0.25f, 7f, art.nose)
 }

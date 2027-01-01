@@ -28,12 +28,15 @@ internal fun WhackAMoleView.moleboardview_onDrawImpl(view: MoleBoardView, canvas
 
     if (viewport.viewWidth != w || viewport.viewHeight != h) viewport.updateSize(width, height)
     val boardSize = viewport.scale
+    art.configureZone((session.level.id - 1) / 5, boardSize)
     val left = (w - boardSize) / 2f
     val top = (h - boardSize) / 2f
     val cellSize = boardSize / 3f
 
     fieldRect.set(left, top, left + boardSize, top + boardSize)
     canvas.drawRoundRect(fieldRect, 28f, 28f, fieldPaint)
+    soilRect.set(left + 8f, top + boardSize * 0.83f, left + boardSize - 8f, top + boardSize - 8f)
+    canvas.drawRoundRect(soilRect, 18f, 18f, art.soil)
 
     for (row in 0 until 3) {
         for (col in 0 until 3) {
@@ -44,12 +47,20 @@ internal fun WhackAMoleView.moleboardview_onDrawImpl(view: MoleBoardView, canvas
             val ry = cellSize * 0.16f
 
             holeRect.set(cx - rx, cy - ry, cx + rx, cy + ry)
+            canvas.drawOval(cx - rx, cy - ry * 0.1f, cx + rx, cy + ry * 1.25f, art.holeShadow)
             canvas.drawOval(holeRect, holePaint)
             canvas.drawOval(holeRect, holeRimPaint)
+            canvas.drawArc(cx - rx, cy - ry, cx + rx, cy + ry, 190f, 155f, false, art.rimLight)
 
             val slot = slots[idx]
             if (slot.kind != MoleKind.NONE && slot.progress > 0f) {
-                val popHeight = cellSize * 0.42f * slot.progress
+                if (slot.progress < 0.4f) {
+                    val indicator = if (slot.kind == MoleKind.GOLDEN) art.goldGlow else art.spark
+                    canvas.drawOval(cx - rx * 0.72f, cy - ry * 0.42f, cx + rx * 0.72f,
+                        cy + ry * 0.42f, indicator)
+                }
+                val easedPop = 1f - (1f - slot.progress) * (1f - slot.progress)
+                val popHeight = cellSize * 0.42f * easedPop
                 val mw = cellSize * 0.24f
                 val mTop = cy - popHeight
                 moleRect.set(cx - mw, mTop, cx + mw, cy + ry * 0.25f)
@@ -60,17 +71,29 @@ internal fun WhackAMoleView.moleboardview_onDrawImpl(view: MoleBoardView, canvas
                 canvas.clipRect(cx - cellSize * 0.4f, top + row * cellSize, cx + cellSize * 0.4f, cy + ry * 0.35f)
                 when (slot.kind) {
                     MoleKind.BROWN -> {
+                        canvas.drawOval(moleRect, art.holeShadow)
                         canvas.drawRoundRect(moleRect, mw, mw, brownMolePaint)
+                        canvas.drawOval(cx - mw * 0.5f, mTop + mw * 0.18f, cx - mw * 0.12f,
+                            mTop + mw * 0.42f, art.furLight)
                         drawMoleFace(canvas, cx, mTop + mw * 0.65f, mw)
                     }
                     MoleKind.GOLDEN -> {
+                        canvas.drawOval(cx - mw * 1.35f, mTop - mw * 0.2f, cx + mw * 1.35f,
+                            cy + ry * 0.45f, art.goldGlow)
                         canvas.drawRoundRect(moleRect, mw, mw, goldenMolePaint)
+                        canvas.drawOval(cx - mw * 0.5f, mTop + mw * 0.18f, cx - mw * 0.12f,
+                            mTop + mw * 0.42f, art.furLight)
                         drawMoleFace(canvas, cx, mTop + mw * 0.65f, mw)
                     }
                     MoleKind.BOMB -> {
                         val r = mw * 0.92f
                         val by = mTop + r
                         canvas.drawCircle(cx, by, r, bombPaint)
+                        art.fusePath.reset()
+                        art.fusePath.moveTo(cx + r * 0.15f, by - r * 0.8f)
+                        art.fusePath.cubicTo(cx + r * 0.5f, by - r * 1.6f, cx + r * 0.9f,
+                            by - r * 1.4f, cx + r * 0.9f, by - r * 1.9f)
+                        canvas.drawPath(art.fusePath, art.fuse)
                         canvas.drawCircle(cx + r * 0.25f, by - r - 6f, 8f, bombSparkPaint)
                     }
                     MoleKind.NONE -> Unit
@@ -93,6 +116,7 @@ internal fun WhackAMoleView.moleboardview_onDrawImpl(view: MoleBoardView, canvas
     }
     for (i in popups.indices) {
         val popup = popups[i]
+        if (!popup.active) continue
         val frac = (popup.ageMs.toFloat() / popup.maxAgeMs.toFloat()).coerceIn(0f, 1f)
         popupPaint.color = popup.color
         popupPaint.alpha = ((1f - frac) * 255f).toInt()
@@ -104,6 +128,6 @@ internal fun WhackAMoleView.moleboardview_onDrawImpl(view: MoleBoardView, canvas
         overlayTextPaint.textSize = cellSize * 0.22f
         canvas.drawText("Time's Up!", fieldRect.centerX(), fieldRect.centerY() - 24f, overlayTextPaint)
         overlayTextPaint.textSize = cellSize * 0.16f
-        canvas.drawText("Score: $score", fieldRect.centerX(), fieldRect.centerY() + 36f, overlayTextPaint)
+        canvas.drawText(gameOverScoreText, fieldRect.centerX(), fieldRect.centerY() + 36f, overlayTextPaint)
     }
 }

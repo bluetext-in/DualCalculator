@@ -1,15 +1,5 @@
 package `in`.bluetext.dualcalculator.games
-import android.content.Context
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.media.AudioManager
 import android.media.ToneGenerator
-import android.view.Gravity
-import android.view.ViewGroup
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
 import kotlin.random.Random
 import android.widget.LinearLayout.HORIZONTAL
 import android.widget.LinearLayout.VERTICAL
@@ -68,7 +58,7 @@ internal fun BlackjackView.startRound() {
     playerHand.add(drawCard())
     dealerHand.add(drawCard())
 
-    playTone(ToneGenerator.TONE_PROP_ACK, 60)
+    playTone(ToneGenerator.TONE_PROP_BEEP, 60)
 
     val playerTotal = handValue(playerHand)
     val dealerTotal = handValue(dealerHand)
@@ -95,6 +85,7 @@ internal fun BlackjackView.startRound() {
     } else {
         statusText.text = "Your turn: Hit, Stand, or Double."
     }
+    ctx.haptics.light()
     updateUI()
     if (!inRound) settleHand(playerTotal > dealerTotal)
 }
@@ -129,6 +120,7 @@ internal fun BlackjackView.doubleDown() {
         checkBankrupt()
         updateUI()
     } else {
+        ctx.haptics.medium()
         finishDealerAndScore()
     }
 }
