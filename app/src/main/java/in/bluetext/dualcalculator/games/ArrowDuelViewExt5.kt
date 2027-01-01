@@ -45,6 +45,9 @@ internal fun ArrowDuelView.duelcanvasview_onDrawImpl(view: DuelCanvasView, canva
     canvas.drawColor(Color.parseColor("#0f172a"))
     canvas.save()
     canvas.translate(offsetX, offsetY)
+    if (shakeTimer > 0f) {
+        canvas.translate(kotlin.math.sin(shakePhase) * shakeTimer * 18f, kotlin.math.cos(shakePhase * 0.81f) * shakeTimer * 12f)
+    }
     canvas.scale(scaleFactor, scaleFactor)
     canvas.clipRect(0f, 0f, worldW, worldH)
 
@@ -59,6 +62,16 @@ internal fun ArrowDuelView.duelcanvasview_onDrawImpl(view: DuelCanvasView, canva
     }
     drawFloatingTexts(canvas)
     drawHud(canvas)
+    if (!started) {
+        hudBgPaint.alpha = 210
+        canvas.drawRoundRect(worldW / 2f - 225f, worldH / 2f - 62f, worldW / 2f + 225f, worldH / 2f + 62f, 20f, 20f, hudBgPaint)
+        textPaint.color = Color.WHITE
+        textPaint.textSize = 28f
+        canvas.drawText("ARROW DUEL", worldW / 2f, worldH / 2f - 12f, textPaint)
+        textPaint.textSize = 16f
+        canvas.drawText("10-opponent ridgeline ladder · tap to draw", worldW / 2f, worldH / 2f + 18f, textPaint)
+        hudBgPaint.alpha = 175
+    }
 
     canvas.restore()
     if (!pausedByHost) postInvalidateOnAnimation()

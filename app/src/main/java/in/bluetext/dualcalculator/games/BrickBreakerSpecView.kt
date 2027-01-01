@@ -10,12 +10,13 @@ import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
 import `in`.bluetext.dualcalculator.games.core.PausableGame
+import `in`.bluetext.dualcalculator.games.core.GameContext
+import `in`.bluetext.dualcalculator.games.core.GameHostFrame
+import `in`.bluetext.dualcalculator.games.core.StageSession
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -27,13 +28,15 @@ import kotlin.random.Random
 @SuppressLint("ViewConstructor")
 class BrickBreakerSpecView(
     context: Context,
-    internal val gameKey: String = "brick_breaker",
+    internal val gameKey: String = "brickbreaker",
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
 ) : LinearLayout(context), PausableGame {
     data class Brick(
         val rect: RectF,
         val color: Int,
+        val kind: Int = 0,
+        var hp: Int = 1,
         var alive: Boolean = true
     )
     data class Particle(
@@ -42,9 +45,10 @@ class BrickBreakerSpecView(
         var vx: Float,
         var vy: Float,
         var life: Float,
-        val maxLife: Float,
-        val color: Int,
-        val radius: Float
+        var maxLife: Float,
+        var color: Int,
+        var radius: Float,
+        var active: Boolean = false
     )
     data class FloatingText(
         val text: String,
@@ -76,12 +80,28 @@ class BrickBreakerSpecView(
     internal var hitstopTimer = 0f
     internal var shakeTimer = 0f
     internal var shakeMagnitude = 0f
+    internal var shakePhase = 0f
+    internal var combo = 0
+    internal var comboTimer = 0f
+    internal var aliveBricks = 0
+    internal var resultSubmitted = false
+    internal var runComplete = false
+    internal var bestRun = 0
+    internal var shownScore = Int.MIN_VALUE
+    internal var shownLevel = Int.MIN_VALUE
+    internal var shownLives = Int.MIN_VALUE
+    internal var scoreLabel = ""
+    internal var livesLabel = ""
+    internal var wideLabel = ""
+    internal var lifeLabel = ""
+    internal var comboLabel = ""
+    internal var resultLabel = ""
+    internal var session: StageSession? = null
+    internal val ballRect = RectF()
     internal val bricks = mutableListOf<Brick>()
-    internal val particles = mutableListOf<Particle>()
+    internal val particles = Array(80) { Particle(0f, 0f, 0f, 0f, 0f, 1f, Color.WHITE, 1f) }
     internal val floatingTexts = mutableListOf<FloatingText>()
     internal lateinit var fieldView: GameFieldView
-    internal lateinit var widePaddleBtn: Button
-    internal lateinit var extraLifeBtn: Button
     internal val loopRunnable = object : Runnable {
         override fun run() {
             update(BrickBreakerSpecViewConsts.DT)
@@ -92,14 +112,17 @@ class BrickBreakerSpecView(
         }
     }
     init { initView() }
+    fun host(gameContext: GameContext, home: () -> Unit): GameHostFrame =
+        BrickBreakerStageHost(this, gameContext).host(home)
     internal fun brickPoints(): Int = 10 * level
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        if (toneGenerator == null) initToneGenerator()
         handler.removeCallbacks(loopRunnable)
         handler.post(loopRunnable)
     }
     override fun onDetachedFromWindow() {
-        pauseGame()
+        release()
         super.onDetachedFromWindow()
     }
     override fun pauseGame() {
@@ -126,28 +149,28 @@ class BrickBreakerSpecView(
             textAlign = Paint.Align.CENTER
             isFakeBoldText = true
         }
+        internal val backgroundPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(
+                0f, 0f, 0f, BrickBreakerSpecViewConsts.FIELD_H,
+                Color.parseColor("#101a31"), Color.parseColor("#05070d"),
+                android.graphics.Shader.TileMode.CLAMP
+            )
+        }
+        internal val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 70 }
+        internal val shinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; alpha = 105 }
         internal var scale = 1f
         internal var offsetX = 0f
         internal var offsetY = 0f
+        internal var arenaBottom = 0f
+        internal var controlsTop = 0f
+        internal val wideButton = RectF()
+        internal val lifeButton = RectF()
+        internal val leftButton = RectF()
+        internal val launchButton = RectF()
+        internal val rightButton = RectF()
+        internal var heldControl = 0
         override fun onDraw(canvas: Canvas) { super.onDraw(canvas); this@BrickBreakerSpecView.gamefieldview_onDrawImpl(this, canvas) }
         @SuppressLint("ClickableViewAccessibility")
-        override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (scale <= 0f) return false
-            val logicalX = (event.x - offsetX) / scale
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
-                    paddleX = (logicalX - paddleW / 2f).coerceIn(0f, BrickBreakerSpecViewConsts.FIELD_W - paddleW)
-                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-                        if (gameOver) {
-                            buildLevel(resetAll = true)
-                        } else if (ballGlued) {
-                            launchBall()
-                        }
-                    }
-                    return true
-                }
-                else -> return super.onTouchEvent(event)
-            }
-        }
+        override fun onTouchEvent(event: MotionEvent): Boolean = this@BrickBreakerSpecView.handleFieldTouch(this, event)
     }
 }

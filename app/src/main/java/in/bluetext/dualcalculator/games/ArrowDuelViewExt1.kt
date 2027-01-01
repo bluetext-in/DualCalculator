@@ -49,11 +49,11 @@ internal fun ArrowDuelView.duelcanvasview_playTone(view: DuelCanvasView, tone: I
 
 internal fun ArrowDuelView.duelcanvasview_initClouds(view: DuelCanvasView) = with(view) {
     clouds.clear()
-    clouds.add(ArrowDuelView.Cloud(110f, 80f, 1.0f, 14f))
-    clouds.add(ArrowDuelView.Cloud(320f, 60f, 0.85f, 10f))
-    clouds.add(ArrowDuelView.Cloud(540f, 95f, 1.2f, 18f))
-    clouds.add(ArrowDuelView.Cloud(740f, 70f, 0.9f, 12f))
-    clouds.add(ArrowDuelView.Cloud(880f, 110f, 0.75f, 16f))
+    clouds.add(DuelCloud(110f, 80f, 1.0f, 14f))
+    clouds.add(DuelCloud(320f, 60f, 0.85f, 10f))
+    clouds.add(DuelCloud(540f, 95f, 1.2f, 18f))
+    clouds.add(DuelCloud(740f, 70f, 0.9f, 12f))
+    clouds.add(DuelCloud(880f, 110f, 0.75f, 16f))
 }
 
 internal fun ArrowDuelView.duelcanvasview_generateTerrain(view: DuelCanvasView) = with(view) {
@@ -114,7 +114,8 @@ internal fun ArrowDuelView.duelcanvasview_startNewRound(view: DuelCanvasView) = 
     rightArcher.aimAngle = (PI + 0.55).toFloat()
     rightArcher.aimPower = 0f
     arrow.active = false
-    arrow.trail.clear()
+    arrow.trailCount = 0
+    arrow.trailNext = 0
     floatingTexts.clear()
     generateTerrain()
     shiftWind()
@@ -128,11 +129,23 @@ internal fun ArrowDuelView.duelcanvasview_startNewRound(view: DuelCanvasView) = 
 }
 
 internal fun ArrowDuelView.duelcanvasview_restartMatch(view: DuelCanvasView) = with(view) {
+    if (opponent > 10 || runComplete) {
+        opponent = 1
+        ladderWins = 0
+        matchScore = 0
+        resultSubmitted = false
+        runComplete = false
+    }
+    if (phase == Phase.MATCH_OVER && opponent <= 10 && !runComplete && resultLabel.startsWith("DEFEATED")) {
+        resultSubmitted = false
+        matchScore = 0
+    }
     leftArcher.roundsWon = 0
     rightArcher.roundsWon = 0
     roundNumber = 1
     shotCount = 0
-    matchScore = 0
+    resultLabel = ""
+    roundBanner = "OPPONENT $opponent / 10"
     startNewRound()
 }
 
@@ -145,10 +158,12 @@ internal fun ArrowDuelView.duelcanvasview_fireArrow(view: DuelCanvasView, fromLe
     arrow.vy = sin(angle) * speed
     arrow.ownerLeft = fromLeft
     arrow.active = true
-    arrow.trail.clear()
+    arrow.trailCount = 0
+    arrow.trailNext = 0
     phase = Phase.ARROW_FLYING
     shotCount++
     playTone(ToneGenerator.TONE_PROP_BEEP, 80)
+    gameCanvas.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
 }
 
 internal fun ArrowDuelView.duelcanvasview_beginAiTurn(view: DuelCanvasView) = with(view) {
@@ -162,7 +177,8 @@ internal fun ArrowDuelView.duelcanvasview_computeAiShot(view: DuelCanvasView) = 
     val dx = leftArcher.x - rightArcher.bowX // negative
     val dy = (leftArcher.groundY - 40f) - rightArcher.bowY
     val dist = abs(dx)
-    val elev = (36f + Random.nextFloat() * 14f) * (PI / 180.0).toFloat()
+    val accuracy = (opponent - 1) / 9f
+    val elev = (36f + Random.nextFloat() * (14f - accuracy * 7f)) * (PI / 180.0).toFloat()
     // Approximate ballistic speed ignoring wind slightly, then small wind nudge
     val sin2 = max(0.35f, sin(2f * elev))
     var speed = sqrt((gravity * dist) / sin2)
@@ -170,8 +186,8 @@ internal fun ArrowDuelView.duelcanvasview_computeAiShot(view: DuelCanvasView) = 
     speed += dy * 0.25f
     speed += wind * 0.35f // wind pushes right when positive, so shooting left needs more speed
     // Human-like inaccuracy
-    val angleErr = (Random.nextFloat() - 0.5f) * 0.09f
-    val powerErr = (Random.nextFloat() - 0.5f) * 0.12f
+    val angleErr = (Random.nextFloat() - 0.5f) * (0.12f - accuracy * 0.07f)
+    val powerErr = (Random.nextFloat() - 0.5f) * (0.16f - accuracy * 0.1f)
 
     aiTargetAngle = (PI.toFloat() + elev) + angleErr
     aiTargetPower = (speed / maxArrowSpeed + powerErr).coerceIn(0.4f, 0.96f)

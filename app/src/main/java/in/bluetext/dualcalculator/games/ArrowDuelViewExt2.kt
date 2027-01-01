@@ -43,21 +43,39 @@ internal fun ArrowDuelView.duelcanvasview_onTurnFinished(view: DuelCanvasView) =
             matchScore += 100 + leftArcher.hp
             roundBanner = "YOU WIN ROUND $roundNumber"
             playTone(ToneGenerator.TONE_PROP_ACK, 260)
+            gameCanvas.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
         } else {
             rightArcher.roundsWon++
             roundBanner = "CPU WINS ROUND $roundNumber"
             playTone(ToneGenerator.TONE_PROP_NACK, 260)
+            gameCanvas.performHapticFeedback(android.view.HapticFeedbackConstants.REJECT)
         }
 
         if (leftArcher.roundsWon >= 2 || rightArcher.roundsWon >= 2) {
             phase = Phase.MATCH_OVER
             phaseTimer = 0f
             if (leftArcher.roundsWon >= 2) {
-                roundBanner = "VICTORY! TAP TO REPLAY"
-                onScore(gameKey, matchScore)
+                ladderWins++
+                bestOpponent = max(bestOpponent, opponent)
+                if (session != null) {
+                    roundBanner = "OPPONENT $opponent DOWN"
+                    resultLabel = "Score $matchScore"
+                    session?.finish(matchScore, true, metric = matchScore, title = "Opponent defeated")
+                } else if (opponent >= 10) {
+                    runComplete = true
+                    roundBanner = "LADDER COMPLETE"
+                    resultLabel = "10 opponents · score $matchScore · tap to replay"
+                    if (!resultSubmitted) { resultSubmitted = true; onScore(gameKey, matchScore) }
+                } else {
+                    opponent++
+                    roundBanner = "OPPONENT DOWN"
+                    resultLabel = "Tap to challenge opponent $opponent / 10"
+                }
             } else {
-                roundBanner = "DEFEAT! TAP TO REPLAY"
-                onScore(gameKey, matchScore)
+                roundBanner = "DEFEATED"
+                resultLabel = "Opponent $opponent · tap to retry"
+                if (session != null) session?.finish(matchScore, false, metric = matchScore, title = "Duel lost")
+                else if (!resultSubmitted) { resultSubmitted = true; onScore(gameKey, matchScore) }
             }
         } else {
             phase = Phase.ROUND_OVER
@@ -73,10 +91,22 @@ internal fun ArrowDuelView.duelcanvasview_onTurnFinished(view: DuelCanvasView) =
         beginAiTurn()
     }
 }
-
 internal fun ArrowDuelView.duelcanvasview_update(view: DuelCanvasView, dt: Float) = with(view) {
+    if (pausedByHost) return@with
+    animTime += dt
+    if (!started) return@with
+    if (shakeTimer > 0f) {
+        shakeTimer = (shakeTimer - dt).coerceAtLeast(0f)
+        shakePhase += dt * 46f
+    }
+    if (feedbackTimer > 0f) feedbackTimer = (feedbackTimer - dt).coerceAtLeast(0f)
+    if (hitstopTimer > 0f) {
+        hitstopTimer = (hitstopTimer - dt).coerceAtLeast(0f)
+        return@with
+    }
     // Clouds drift
-    for (c in clouds) {
+    for (i in clouds.indices) {
+        val c = clouds[i]
         c.x += (c.speed + wind * 0.18f) * dt
         if (c.x > worldW + 90f) c.x = -90f
         if (c.x < -90f) c.x = worldW + 90f
@@ -87,12 +117,13 @@ internal fun ArrowDuelView.duelcanvasview_update(view: DuelCanvasView, dt: Float
     if (rightArcher.hitFlash > 0f) rightArcher.hitFlash = max(0f, rightArcher.hitFlash - dt * 3f)
 
     // Floating texts
-    val iter = floatingTexts.iterator()
-    while (iter.hasNext()) {
-        val ft = iter.next()
+    var textIndex = floatingTexts.lastIndex
+    while (textIndex >= 0) {
+        val ft = floatingTexts[textIndex]
         ft.life -= dt
         ft.y -= 28f * dt
-        if (ft.life <= 0f) iter.remove()
+        if (ft.life <= 0f) floatingTexts.removeAt(textIndex)
+        textIndex--
     }
 
     when (phase) {
@@ -123,53 +154,5 @@ internal fun ArrowDuelView.duelcanvasview_update(view: DuelCanvasView, dt: Float
             }
         }
         else -> {}
-    }
-}
-
-internal fun ArrowDuelView.duelcanvasview_updateArrow(view: DuelCanvasView, dt: Float) = with(view) {
-    if (!arrow.active) return@with
-    arrow.vx += wind * dt
-    arrow.vy += gravity * dt
-    arrow.x += arrow.vx * dt
-    arrow.y += arrow.vy * dt
-
-    arrow.trail.add(Pair(arrow.x, arrow.y))
-    if (arrow.trail.size > 18) arrow.trail.removeAt(0)
-
-    // Check hit against target archer
-    val target = if (arrow.ownerLeft) rightArcher else leftArcher
-    val headHit = target.headRect().contains(arrow.x, arrow.y)
-    val bodyHit = target.bodyRect().contains(arrow.x, arrow.y)
-    val legHit = target.legRect().contains(arrow.x, arrow.y)
-
-    if (headHit || bodyHit || legHit) {
-        val (dmg, label, color) = when {
-            headHit -> Triple(50, "HEADSHOT -50", Color.parseColor("#facc15"))
-            bodyHit -> Triple(30, "-30", Color.parseColor("#fb923c"))
-            else -> Triple(15, "LEG -15", Color.parseColor("#f87171"))
         }
-        target.hp = max(0, target.hp - dmg)
-        target.hitFlash = 1f
-        if (arrow.ownerLeft) matchScore += dmg * (if (headHit) 2 else 1)
-        spawnText(label, target.x, target.groundY - 82f, color, 1.15f)
-        playTone(
-            if (headHit) ToneGenerator.TONE_SUP_PIP else ToneGenerator.TONE_PROP_BEEP2,
-            if (headHit) 180 else 110
-        )
-        arrow.active = false
-        onTurnFinished()
-        return@with
-    }
-
-    // Out of bounds or ground hit
-    if (arrow.x < -30f || arrow.x > worldW + 30f || arrow.y > worldH + 30f) {
-        arrow.active = false
-        onTurnFinished()
-        return@with
-    }
-    if (arrow.x in 0f..worldW && arrow.y >= getGroundY(arrow.x)) {
-        arrow.active = false
-        spawnText("MISS", arrow.x, arrow.y - 18f, Color.WHITE, 0.8f)
-        onTurnFinished()
-    }
 }

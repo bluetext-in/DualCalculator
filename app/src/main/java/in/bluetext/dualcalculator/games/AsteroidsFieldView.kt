@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.media.AudioManager
 import android.media.ToneGenerator
@@ -14,17 +15,14 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.min
-import kotlin.math.sin
 import kotlin.random.Random
 
 import `in`.bluetext.dualcalculator.games.core.PausableGame
+import `in`.bluetext.dualcalculator.games.core.GameContext
+import `in`.bluetext.dualcalculator.games.core.GameHostFrame
+import `in`.bluetext.dualcalculator.games.core.StageSession
 
 class AsteroidsFieldView(
     context: Context,
@@ -32,55 +30,45 @@ class AsteroidsFieldView(
     internal val isSoundOn: () -> Boolean = { true },
     internal val onScore: (String, Int) -> Unit = { _, _ -> }
 ) : LinearLayout(context), PausableGame {
-    data class Ship(
-        var x: Float = AsteroidsFieldViewConsts.WORLD_W / 2f,
-        var y: Float = AsteroidsFieldViewConsts.WORLD_H / 2f,
-        var vx: Float = 0f,
-        var vy: Float = 0f,
-        var angle: Float = (-PI / 2.0).toFloat(),
-        var shieldTimer: Float = 2f
-    )
-    data class Bullet(
-        var x: Float,
-        var y: Float,
-        var vx: Float,
-        var vy: Float,
-        var life: Float = 1.1f
-    )
-    data class Rock(
-        var x: Float,
-        var y: Float,
-        var vx: Float,
-        var vy: Float,
-        var r: Float
-    )
-    data class Particle(
-        var x: Float,
-        var y: Float,
-        var vx: Float,
-        var vy: Float,
-        var life: Float,
-        var maxLife: Float,
-        val color: Int
-    )
     internal val handler = Handler(Looper.getMainLooper())
-    internal val toneGenerator: ToneGenerator? = try {
+    internal var toneGenerator: ToneGenerator? = newToneGenerator()
+    internal fun newToneGenerator(): ToneGenerator? = try {
         ToneGenerator(AudioManager.STREAM_MUSIC, 65)
     } catch (_: Exception) {
         null
     }
     internal var running = false
     internal var gameOver = false
+    internal var started = false
+    internal var resultSubmitted = false
+    internal var runComplete = false
+    internal var bestRun = 0
+    internal var combo = 0
+    internal var comboTimer = 0f
+    internal var shownScore = Int.MIN_VALUE
+    internal var shownLevel = Int.MIN_VALUE
+    internal var shownLives = Int.MIN_VALUE
+    internal var shownShields = Int.MIN_VALUE
+    internal var shownBlasts = Int.MIN_VALUE
+    internal var hudLabel = ""
+    internal var resultLabel = ""
+    internal var buttonMode = ""
+    internal var shieldLabel = ""
+    internal var blastLabel = ""
+    internal var startLabel = ""
+    internal var tacticalLabel = ""
+    internal var session: StageSession? = null
     internal var lastFrameMs = 0L
     internal var score = 0
     internal var lives = 3
     internal var level = 1
     internal var shieldsLeft = 2
     internal var blastsLeft = 1
-    internal var ship = Ship()
-    internal val bullets = mutableListOf<Bullet>()
-    internal val rocks = mutableListOf<Rock>()
-    internal val particles = mutableListOf<Particle>()
+    internal var ship = AsteroidShip()
+    internal val bullets = Array(48) { AsteroidBullet() }
+    internal val rocks = Array(64) { AsteroidRock() }
+    internal val particles = Array(180) { AsteroidParticle(0f, 0f, 0f, 0f, 0f, 1f, Color.WHITE) }
+    internal val ufo = AsteroidUfo()
     internal var rotLeftHeld = false
     internal var rotRightHeld = false
     internal var thrustHeld = false
@@ -93,11 +81,10 @@ class AsteroidsFieldView(
     internal var blastWaveX = 0f
     internal var blastWaveY = 0f
     internal var animTime = 0f
-    internal val hudText = TextView(context)
+    internal val starX = FloatArray(100)
+    internal val starY = FloatArray(100)
+    internal val starDepth = FloatArray(100)
     internal val arenaView = ArenaView(context)
-    internal val shieldBtn = Button(context)
-    internal val blastBtn = Button(context)
-    internal val restartBtn = Button(context)
     internal val frameRunnable = object : Runnable {
         override fun run() {
             if (!running) return
@@ -110,9 +97,12 @@ class AsteroidsFieldView(
         }
     }
     init { initView() }
+    fun host(gameContext: GameContext, home: () -> Unit): GameHostFrame =
+        AsteroidsStageHost(this, gameContext).host(home)
     internal fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        if (toneGenerator == null) toneGenerator = newToneGenerator()
         running = true
         lastFrameMs = System.currentTimeMillis()
         handler.post(frameRunnable)
@@ -120,6 +110,7 @@ class AsteroidsFieldView(
     override fun onDetachedFromWindow() {
         pauseGame()
         toneGenerator?.release()
+        toneGenerator = null
         super.onDetachedFromWindow()
     }
     override fun pauseGame() {
@@ -169,6 +160,31 @@ class AsteroidsFieldView(
             textAlign = Paint.Align.CENTER
         }
         internal val path = Path()
+        internal val rockFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#37445d") }
+        internal val rockHighlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(115, 206, 227, 255) }
+        internal val starPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        internal val ufoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#e879f9") }
+        internal val overlayPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE; textSize = 28f; textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD
+        }
+        internal var playScale = 1f
+        internal var playOffsetX = 0f
+        internal var playOffsetY = 0f
+        internal var arenaBottom = 0f
+        internal var controlTop = 0f
+        internal var heldControl = 0
+        internal val pointerControl = IntArray(10)
+        internal val shieldRect = RectF()
+        internal val blastRect = RectF()
+        internal val startRect = RectF()
+        internal val leftRect = RectF()
+        internal val thrustRect = RectF()
+        internal val rightRect = RectF()
+        internal val fireRect = RectF()
+        internal val uiPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+        internal val panelPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         override fun onDraw(canvas: Canvas) { super.onDraw(canvas); this@AsteroidsFieldView.arenaview_onDrawImpl(this, canvas) }
+        @SuppressLint("ClickableViewAccessibility")
+        override fun onTouchEvent(event: MotionEvent): Boolean = this@AsteroidsFieldView.handleArenaTouch(this, event)
     }
 }

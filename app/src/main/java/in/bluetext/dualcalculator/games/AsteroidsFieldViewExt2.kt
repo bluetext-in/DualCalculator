@@ -13,9 +13,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
-import android.widget.Button
 import android.widget.LinearLayout
-import android.widget.TextView
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -28,6 +26,7 @@ import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.AsteroidsFieldView.*
 
 internal fun AsteroidsFieldView.activateBlast() {
+    if (!started) startRun()
     if (gameOver || blastsLeft <= 0) return
     blastsLeft--
     blastWaveX = ship.x
@@ -38,39 +37,42 @@ internal fun AsteroidsFieldView.activateBlast() {
     hitstopTimer = 0.05f
     playTone(ToneGenerator.TONE_CDMA_EMERGENCY_RINGBACK, 160)
 
-    val it = rocks.iterator()
-    while (it.hasNext()) {
-        val rock = it.next()
+    for (i in rocks.indices) {
+        val rock = rocks[i]
+        if (!rock.active) continue
         val d = hypot(rock.x - ship.x, rock.y - ship.y)
         if (d <= 150f + rock.r) {
             scoreRock(rock)
             spawnBurst(rock.x, rock.y, Color.parseColor("#ffb86c"), 10)
-            it.remove()
+            rock.active = false
         }
     }
-    if (rocks.isEmpty()) {
-        level++
-        spawnWave()
-    }
+    if (ufo.active && hypot(ufo.x - ship.x, ufo.y - ship.y) < 150f) { score += 250; ufo.active = false }
+    if (!hasRocks()) advanceStage()
     updateHud()
 }
 
-internal fun AsteroidsFieldView.scoreRock(rock: Rock) {
-    val pts = when {
+internal fun AsteroidsFieldView.scoreRock(rock: AsteroidRock) {
+    combo = if (comboTimer > 0f) combo + 1 else 1
+    comboTimer = 1.1f
+    val base = when {
         rock.r > 30f -> 20
         rock.r > 15f -> 50
         else -> 100
     }
-    score += pts
-    onScore(gameKey, score)
+    score += base * combo.coerceAtMost(6)
 }
 
 internal fun AsteroidsFieldView.spawnBurst(x: Float, y: Float, color: Int, count: Int) {
-    repeat(count) {
+    for (n in 0 until count) {
+        var particle: AsteroidParticle? = null
+        for (i in particles.indices) if (!particles[i].active) { particle = particles[i]; break }
+        val p = particle ?: return
         val ang = Random.nextFloat() * (2f * PI.toFloat())
         val spd = 35f + Random.nextFloat() * 140f
         val life = 0.25f + Random.nextFloat() * 0.45f
-        particles.add(Particle(x, y, cos(ang) * spd, sin(ang) * spd, life, life, color))
+        p.x = x; p.y = y; p.vx = cos(ang) * spd; p.vy = sin(ang) * spd
+        p.life = life; p.maxLife = life; p.color = color; p.active = true
     }
 }
 
@@ -89,9 +91,68 @@ internal fun AsteroidsFieldView.wrap(v: Float, max: Float): Float {
 }
 
 internal fun AsteroidsFieldView.updateHud() {
-    hudText.text = "SCORE $score   LIVES $lives   LVL $level" + if (gameOver) "   GAME OVER" else ""
-    shieldBtn.text = "SHIELD ($shieldsLeft)"
-    shieldBtn.isEnabled = !gameOver && shieldsLeft > 0
-    blastBtn.text = "BLAST ($blastsLeft)"
-    blastBtn.isEnabled = !gameOver && blastsLeft > 0
+    if (shownScore != score || shownLives != lives || shownLevel != level) {
+        shownScore = score; shownLives = lives; shownLevel = level
+        hudLabel = "SCORE $score     LIVES $lives     STAGE $level / 30"
+        tacticalLabel = "SHIELDS $shieldsLeft     BLASTS $blastsLeft     COMBO ${combo.coerceAtMost(6)}"
+    }
+    if (shownShields != shieldsLeft) {
+        shownShields = shieldsLeft
+        shieldLabel = "SHIELD  $shieldsLeft"
+    }
+    if (shownBlasts != blastsLeft) {
+        shownBlasts = blastsLeft
+        blastLabel = "BLAST  $blastsLeft"
+        tacticalLabel = "SHIELDS $shieldsLeft     BLASTS $blastsLeft     COMBO ${combo.coerceAtMost(6)}"
+    }
+    val mode = if (gameOver) "REPLAY" else if (started) "RESTART" else "START"
+    if (buttonMode != mode) { buttonMode = mode; startLabel = mode }
+    arenaView.invalidate()
+}
+
+internal fun AsteroidsFieldView.hasRocks(): Boolean {
+    for (rock in rocks) if (rock.active) return true
+    return false
+}
+
+internal fun AsteroidsFieldView.advanceStage() {
+    if (session != null && level < 30) {
+        session?.finish(score, true, metric = score, title = "Sector $level cleared")
+        return
+    }
+    if (level >= 30) {
+        gameOver = true
+        runComplete = true
+        bestRun = maxOf(bestRun, score)
+        resultLabel = "30 stages · best $bestRun · tap Replay"
+        if (!resultSubmitted) { resultSubmitted = true; settleAsteroidsStage(true) }
+        playTone(ToneGenerator.TONE_CDMA_CONFIRM, 250)
+        updateHud()
+        return
+    }
+    level++
+    shieldsLeft = minOf(2, shieldsLeft + 1)
+    playTone(ToneGenerator.TONE_SUP_CONFIRM, 180)
+    arenaView.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM)
+    spawnWave()
+}
+
+internal fun AsteroidsFieldView.spawnBullet(x: Float, y: Float, vx: Float, vy: Float, hostile: Boolean) {
+    for (bullet in bullets) {
+        if (bullet.active) continue
+        bullet.x = x; bullet.y = y; bullet.vx = vx; bullet.vy = vy
+        bullet.life = if (hostile) 2.5f else 1.1f
+        bullet.hostile = hostile
+        bullet.active = true
+        return
+    }
+}
+
+internal fun AsteroidsFieldView.spawnRock(x: Float, y: Float, vx: Float, vy: Float, radius: Float) {
+    for (rock in rocks) {
+        if (rock.active) continue
+        rock.x = x; rock.y = y; rock.vx = vx; rock.vy = vy
+        rock.r = radius; rock.seed = Random.nextFloat() * 6f; rock.active = true
+        return
+    }
 }

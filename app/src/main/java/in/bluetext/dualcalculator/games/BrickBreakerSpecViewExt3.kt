@@ -1,54 +1,41 @@
 package `in`.bluetext.dualcalculator.games
-import android.annotation.SuppressLint
-import android.content.Context
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.RectF
-import android.media.AudioManager
 import android.media.ToneGenerator
-import android.os.Handler
-import android.os.Looper
-import android.view.Gravity
-import android.view.MotionEvent
-import android.view.View
-import android.widget.Button
-import android.widget.LinearLayout
-import kotlin.math.PI
 import kotlin.math.abs
-import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
-import kotlin.math.sin
-import kotlin.random.Random
-import android.widget.LinearLayout.HORIZONTAL
-import android.widget.LinearLayout.VERTICAL
-import android.widget.LinearLayout.LayoutParams
 import `in`.bluetext.dualcalculator.games.BrickBreakerSpecView.*
 
 internal fun BrickBreakerSpecView.update(dt: Float) {
+    if (comboTimer > 0f) {
+        comboTimer -= dt
+        resetCombo()
+    }
     if (shakeTimer > 0f) {
         shakeTimer = max(0f, shakeTimer - dt)
         if (shakeTimer == 0f) shakeMagnitude = 0f
+        shakePhase += dt * 54f
     }
 
     // Update particles & floating texts even during hitstop
-    val pIt = particles.iterator()
-    while (pIt.hasNext()) {
-        val p = pIt.next()
+    for (i in particles.indices) {
+        val p = particles[i]
+        if (!p.active) continue
         p.x += p.vx * dt
         p.y += p.vy * dt
         p.vy += 260f * dt
         p.life -= dt
-        if (p.life <= 0f) pIt.remove()
+        if (p.life <= 0f) p.active = false
     }
 
-    val tIt = floatingTexts.iterator()
-    while (tIt.hasNext()) {
-        val ft = tIt.next()
+    var textIndex = floatingTexts.lastIndex
+    while (textIndex >= 0) {
+        val ft = floatingTexts[textIndex]
         ft.y -= 36f * dt
         ft.life -= dt
-        if (ft.life <= 0f) tIt.remove()
+        if (ft.life <= 0f) floatingTexts.removeAt(textIndex)
+        textIndex--
     }
 
     if (gameOver) return
@@ -116,21 +103,16 @@ internal fun BrickBreakerSpecView.update(dt: Float) {
     }
 
     // Brick collisions
-    val ballRect = RectF(
+    ballRect.set(
         ballX - BrickBreakerSpecViewConsts.BALL_RADIUS,
         ballY - BrickBreakerSpecViewConsts.BALL_RADIUS,
         ballX + BrickBreakerSpecViewConsts.BALL_RADIUS,
         ballY + BrickBreakerSpecViewConsts.BALL_RADIUS
     )
-    for (brick in bricks) {
+    for (i in bricks.indices) {
+        val brick = bricks[i]
         if (!brick.alive) continue
         if (RectF.intersects(ballRect, brick.rect)) {
-            brick.alive = false
-            hits++
-            val pts = brickPoints()
-            score += pts
-            onScore(gameKey, score)
-
             // Reflect along smallest penetration axis
             val overlapLeft = ballRect.right - brick.rect.left
             val overlapRight = brick.rect.right - ballRect.left
@@ -152,19 +134,36 @@ internal fun BrickBreakerSpecView.update(dt: Float) {
                 ballVy = ballVy / curMag * speed
             }
 
-            hitstopTimer = 0.03f
-            triggerShake(4.5f, 0.12f)
-            spawnParticles(brick.rect.centerX(), brick.rect.centerY(), brick.color, 12)
-            spawnFloatingText("+$pts", brick.rect.centerX(), brick.rect.centerY(), brick.color)
-            playTone(ToneGenerator.TONE_SUP_PIP, 40)
+            hitBrick(brick)
             break
         }
     }
 
     // Level clear check
-    if (bricks.none { it.alive }) {
+    if (aliveBricks == 0) {
+        if (session != null) {
+            gameOver = true
+            runComplete = level >= 30
+            settleStage(true)
+            return
+        }
+        if (level >= 30) {
+            gameOver = true
+            runComplete = true
+            bestRun = max(bestRun, score)
+            resultLabel = "30 stages · best $bestRun · tap Launch to replay"
+            if (!resultSubmitted) {
+                resultSubmitted = true
+                settleStage(true)
+            }
+            playTone(ToneGenerator.TONE_CDMA_CONFIRM, 240)
+            updateBoosterButtons()
+            return
+        }
         level++
         hits = 0
+        combo = 0
+        comboTimer = 0f
         playTone(ToneGenerator.TONE_CDMA_CONFIRM, 140)
         spawnFloatingText("LEVEL $level", BrickBreakerSpecViewConsts.FIELD_W / 2f, BrickBreakerSpecViewConsts.FIELD_H / 2f, Color.parseColor("#8be9fd"))
         buildLevel(resetAll = false)
@@ -179,7 +178,12 @@ internal fun BrickBreakerSpecView.update(dt: Float) {
         updateBoosterButtons()
         if (lives <= 0) {
             gameOver = true
-            onScore(gameKey, score)
+            bestRun = max(bestRun, score)
+            resultLabel = "Best $bestRun · tap Launch to replay"
+            if (!resultSubmitted) {
+                resultSubmitted = true
+                settleStage(false)
+            }
         } else {
             resetBallOnPaddle()
         }

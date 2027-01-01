@@ -39,7 +39,8 @@ internal fun ArrowDuelView.duelcanvasview_drawBackground(view: DuelCanvasView, c
     canvas.drawCircle(780f, 92f, 32f, sunPaint)
 
     // Drifting clouds
-    for (c in clouds) {
+    for (i in clouds.indices) {
+        val c = clouds[i]
         val r = 20f * c.scale
         canvas.drawCircle(c.x, c.y, r, cloudPaint)
         canvas.drawCircle(c.x - r * 0.9f, c.y + r * 0.2f, r * 0.78f, cloudPaint)
@@ -58,9 +59,18 @@ internal fun ArrowDuelView.duelcanvasview_drawBackground(view: DuelCanvasView, c
             grassTopPaint
         )
     }
+    // Low-contrast horizon fog and wind motes add depth without crossing the aim silhouette.
+    canvas.drawRect(0f, 278f, worldW, 360f, fogPaint)
+    for (i in windMotesX.indices) {
+        val drift = wind * 0.015f + 13f
+        var x = windMotesX[i] + animTime * drift
+        x %= worldW
+        if (x < 0f) x += worldW
+        canvas.drawLine(x, windMotesY[i], x + 7f + kotlin.math.abs(wind) * 0.02f, windMotesY[i], windPaint)
+    }
 }
 
-internal fun ArrowDuelView.duelcanvasview_drawArcher(view: DuelCanvasView, canvas: Canvas, a: Archer) = with(view) {
+internal fun ArrowDuelView.duelcanvasview_drawArcher(view: DuelCanvasView, canvas: Canvas, a: DuelArcher) = with(view) {
     val baseColor = if (a.hitFlash > 0.2f) Color.WHITE else a.color
     val x = a.x
     val gy = a.groundY
@@ -78,6 +88,7 @@ internal fun ArrowDuelView.duelcanvasview_drawArcher(view: DuelCanvasView, canva
     // Body
     fillPaint.color = baseColor
     canvas.drawRoundRect(x - 11f, gy - 50f, x + 11f, gy - 22f, 6f, 6f, fillPaint)
+    canvas.drawRoundRect(x - 9f, gy - 47f, x - 4f, gy - 26f, 3f, 3f, highlightPaint)
 
     // Head
     fillPaint.color = if (a.hitFlash > 0.2f) Color.WHITE else Color.parseColor("#fde2c4")
@@ -114,10 +125,10 @@ internal fun ArrowDuelView.duelcanvasview_drawAimPreview(view: DuelCanvasView, c
     val startX = leftArcher.bowX
     val startY = leftArcher.bowY
 
-    // Dotted aim preview (intentionally ignores wind)
+    // Preview uses the same horizontal wind acceleration as the actual flight.
     for (i in 1..14) {
         val t = i * 0.085f
-        val px = startX + vx * t
+        val px = startX + vx * t + 0.5f * wind * t * t
         val py = startY + vy * t + 0.5f * gravity * t * t
         if (px > worldW || py > worldH) break
         val alpha = (230 - i * 13).coerceAtLeast(45)
@@ -127,31 +138,35 @@ internal fun ArrowDuelView.duelcanvasview_drawAimPreview(view: DuelCanvasView, c
 }
 
 internal fun ArrowDuelView.duelcanvasview_drawArrow(view: DuelCanvasView, canvas: Canvas) = with(view) {
-    // Trail
-    strokePaint.color = Color.argb(120, 255, 255, 255)
+    // Cached fixed-size trail ring; a soft pass keeps the trajectory readable.
+    strokePaint.color = Color.argb(45, 126, 230, 255)
+    strokePaint.strokeWidth = 7f
+    for (i in 1 until arrow.trailCount) {
+        val prev = (arrow.trailNext - arrow.trailCount + i - 1 + arrow.trailX.size * 2) % arrow.trailX.size
+        val cur = (prev + 1) % arrow.trailX.size
+        canvas.drawLine(arrow.trailX[prev], arrow.trailY[prev], arrow.trailX[cur], arrow.trailY[cur], strokePaint)
+    }
+    strokePaint.color = Color.argb(165, 255, 255, 255)
     strokePaint.strokeWidth = 2f
-    for (i in 1 until arrow.trail.size) {
-        val p1 = arrow.trail[i - 1]
-        val p2 = arrow.trail[i]
-        canvas.drawLine(p1.first, p1.second, p2.first, p2.second, strokePaint)
+    for (i in 1 until arrow.trailCount) {
+        val prev = (arrow.trailNext - arrow.trailCount + i - 1 + arrow.trailX.size * 2) % arrow.trailX.size
+        val cur = (prev + 1) % arrow.trailX.size
+        canvas.drawLine(arrow.trailX[prev], arrow.trailY[prev], arrow.trailX[cur], arrow.trailY[cur], strokePaint)
     }
 
     val angle = atan2(arrow.vy, arrow.vx)
     canvas.save()
     canvas.translate(arrow.x, arrow.y)
     canvas.rotate(Math.toDegrees(angle.toDouble()).toFloat())
+    glowPaint.color = Color.argb(100, 112, 222, 255)
+    glowPaint.strokeWidth = 9f
+    canvas.drawLine(-16f, 0f, 12f, 0f, glowPaint)
     strokePaint.color = Color.parseColor("#3f2e1d")
     strokePaint.strokeWidth = 3f
     canvas.drawLine(-16f, 0f, 10f, 0f, strokePaint)
     // Tip
     fillPaint.color = Color.parseColor("#e2e8f0")
-    val tip = Path().apply {
-        moveTo(14f, 0f)
-        lineTo(6f, -4f)
-        lineTo(6f, 4f)
-        close()
-    }
-    canvas.drawPath(tip, fillPaint)
+    canvas.drawPath(arrowTip, fillPaint)
     // Fletching
     fillPaint.color = if (arrow.ownerLeft) leftArcher.color else rightArcher.color
     canvas.drawRect(-18f, -3f, -12f, 3f, fillPaint)
@@ -160,11 +175,17 @@ internal fun ArrowDuelView.duelcanvasview_drawArrow(view: DuelCanvasView, canvas
 
 internal fun ArrowDuelView.duelcanvasview_drawFloatingTexts(view: DuelCanvasView, canvas: Canvas) = with(view) {
     textPaint.textSize = 20f
-    for (ft in floatingTexts) {
+    for (i in floatingTexts.indices) {
+        val ft = floatingTexts[i]
         val alpha = ((ft.life / ft.maxLife) * 255).toInt().coerceIn(0, 255)
         textPaint.color = ft.color
         textPaint.alpha = alpha
         canvas.drawText(ft.text, ft.x, ft.y, textPaint)
     }
     textPaint.alpha = 255
+    if (feedbackTimer > 0f) {
+        textPaint.color = Color.argb((feedbackTimer / 0.42f * 220f).toInt().coerceIn(0, 220), 255, 248, 180)
+        textPaint.textSize = 18f
+        canvas.drawText(feedbackLabel, worldW / 2f, 150f, textPaint)
+    }
 }

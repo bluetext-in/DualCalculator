@@ -28,4 +28,8 @@ internal class ArrowDuelPaints {
         pathEffect = DashPathEffect(floatArrayOf(8f, 6f), 0f)
     }
     val hudBgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(175, 15, 23, 42) }
+    val fogPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(42, 223, 242, 255) }
+    val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(70, 126, 230, 255); style = Paint.Style.STROKE }
+    val highlightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(110, 255, 255, 255) }
+    val windPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(115, 225, 248, 255); strokeWidth = 1.5f }
 }

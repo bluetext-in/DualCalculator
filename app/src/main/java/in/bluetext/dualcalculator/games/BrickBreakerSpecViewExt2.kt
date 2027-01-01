@@ -48,10 +48,9 @@ internal fun BrickBreakerSpecView.activateExtraLife() {
 }
 
 internal fun BrickBreakerSpecView.updateBoosterButtons() {
-    widePaddleBtn.text = "Wide Paddle ($widePaddleRemaining)"
-    widePaddleBtn.isEnabled = !gameOver && widePaddleRemaining > 0
-    extraLifeBtn.text = "Extra Life ($extraLifeRemaining)"
-    extraLifeBtn.isEnabled = !gameOver && extraLifeRemaining > 0 && lives < BrickBreakerSpecViewConsts.MAX_LIVES
+    wideLabel = "WIDE PADDLE  ·  $widePaddleRemaining"
+    lifeLabel = "EXTRA LIFE  ·  $extraLifeRemaining"
+    fieldView.invalidate()
 }
 
 internal fun BrickBreakerSpecView.paddleBounce() {
@@ -64,26 +63,6 @@ internal fun BrickBreakerSpecView.paddleBounce() {
     ballY = BrickBreakerSpecViewConsts.PADDLE_Y - BrickBreakerSpecViewConsts.BALL_RADIUS - 0.5f
     playTone(ToneGenerator.TONE_PROP_BEEP2, 35)
     spawnParticles(ballX, BrickBreakerSpecViewConsts.PADDLE_Y, Color.parseColor("#50fa7b"), 6)
-}
-
-internal fun BrickBreakerSpecView.spawnParticles(x: Float, y: Float, color: Int, count: Int) {
-    repeat(count) {
-        val angle = Random.nextDouble(0.0, 2.0 * PI)
-        val speed = Random.nextFloat() * 140f + 40f
-        val maxLife = Random.nextFloat() * 0.35f + 0.2f
-        particles.add(
-            Particle(
-                x = x,
-                y = y,
-                vx = (cos(angle) * speed).toFloat(),
-                vy = (sin(angle) * speed).toFloat(),
-                life = maxLife,
-                maxLife = maxLife,
-                color = color,
-                radius = Random.nextFloat() * 2.5f + 1.5f
-            )
-        )
-    }
 }
 
 internal fun BrickBreakerSpecView.spawnFloatingText(text: String, x: Float, y: Float, color: Int) {

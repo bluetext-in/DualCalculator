@@ -37,18 +37,20 @@ internal fun ArrowDuelView.duelcanvasview_drawHud(view: DuelCanvasView, canvas: 
     // Right health bar
     drawHealthBar(canvas, worldW - 288f, 22f, 260f, 22f, rightArcher, false)
 
+    if (shownOpponent != opponent) {
+        shownOpponent = opponent
+        opponentLabel = "OPPONENT $opponent / 10"
+    }
+    textPaint.color = Color.argb(190, 232, 243, 255)
+    textPaint.textSize = 13f
+    canvas.drawText(opponentLabel, worldW / 2f, 76f, textPaint)
+
     // Wind panel in center
     val wx = worldW / 2f - 78f
     canvas.drawRoundRect(wx, 18f, wx + 156f, 56f, 12f, 12f, hudBgPaint)
     textPaint.color = Color.WHITE
     textPaint.textSize = 14f
-    val windStrength = abs(wind / 10f).toInt()
-    val windArrow = when {
-        wind > 8f -> "WIND  →  $windStrength"
-        wind < -8f -> "WIND  ←  $windStrength"
-        else -> "WIND  CALM"
-    }
-    canvas.drawText(windArrow, worldW / 2f, 42f, textPaint)
+    canvas.drawText(windLabel, worldW / 2f, 42f, textPaint)
 
     // Round pips
     drawRoundPips(canvas, 28f, 56f, leftArcher.roundsWon, leftArcher.color, true)
@@ -64,10 +66,12 @@ internal fun ArrowDuelView.duelcanvasview_drawHud(view: DuelCanvasView, canvas: 
         textPaint.color = Color.WHITE
         textPaint.textSize = 26f
         canvas.drawText(roundBanner, worldW / 2f, worldH / 2f + 9f, textPaint)
+        textPaint.textSize = 15f
+        canvas.drawText(resultLabel, worldW / 2f, worldH / 2f + 33f, textPaint)
     }
 }
 
-internal fun ArrowDuelView.duelcanvasview_drawHealthBar(view: DuelCanvasView, canvas: Canvas, x: Float, y: Float, w: Float, h: Float, a: Archer, alignLeft: Boolean) = with(view) {
+internal fun ArrowDuelView.duelcanvasview_drawHealthBar(view: DuelCanvasView, canvas: Canvas, x: Float, y: Float, w: Float, h: Float, a: DuelArcher, alignLeft: Boolean) = with(view) {
     canvas.drawRoundRect(x, y, x + w, y + h, 10f, 10f, hudBgPaint)
     val pct = (a.hp / 100f).coerceIn(0f, 1f)
     val fw = (w - 6f) * pct
@@ -79,7 +83,9 @@ internal fun ArrowDuelView.duelcanvasview_drawHealthBar(view: DuelCanvasView, ca
     }
     textPaint.color = Color.WHITE
     textPaint.textSize = 13f
-    val label = if (alignLeft) "YOU  ${a.hp}" else "${a.hp}  CPU"
+    if (alignLeft && shownLeftHp != a.hp) { shownLeftHp = a.hp; leftHpLabel = "YOU  ${a.hp}" }
+    if (!alignLeft && shownRightHp != a.hp) { shownRightHp = a.hp; rightHpLabel = "${a.hp}  CPU" }
+    val label = if (alignLeft) leftHpLabel else rightHpLabel
     canvas.drawText(label, x + w / 2f, y + 16f, textPaint)
 }
 
