@@ -14,8 +14,8 @@ Running list of items deferred to their target batches. Updated after every batc
 ## Batch 8 (Word & Card)
 - Word Guess, Hangman, Word Scramble, Trivia Quiz, Blackjack (card back cosmetics appear when migrated).
 
-## Batch 9 (6 Hidden Engines)
-- Enable & upgrade Brick Breaker, Asteroids Field, Arrow Duel, Snake, Swat, and Memory in `GamesCatalog.kt` (33 total games).
+## Batch 9 (6 Hidden Engines) — integrated
+- Added Brick Breaker, Asteroids Field, Arrow Duel, Snake, Swat, and Memory to `GamesCatalog.kt`, routed all six through StageSession hosts, and registered level packs (30/30/10/12/30/3). Emulator route smoke launched all 33; process-recreation and full round-result flows remain unverified.
 
 ## Phase C — G8 (Tower Stacker & Ball Run)
 - Implemented the six game-owned tickets for both games. Existing rules, GameSession save/restore, result settlement, stars/rewards, continuation, and AdsService integration remain unchanged.
