@@ -29,6 +29,7 @@ Running list of items deferred to their target batches. Updated after every batc
 - 5A: reserve short gestures for lane swipes; longer drags steer continuously. Use the metal sample for steel. Keep the existing non-test main banner ID.
 
 ## Pending device checks
+- Flappy Sky: verify flight audio and haptic strength, rewarded continuation with/without a ready ad, stage-clear rewards exactly once, zone changes, shield/boost/slow-time pickups, and sustained 60 fps on a physical device.
 - All boards: switch Easy/Medium/Hard and local play, check wood/stone/felt rendering and sounds, haptics, free/rewarded hints with and without ads, stars, achievements, portrait/landscape insets, pause during AI, save/reopen, undo and retry.
 - Tic Tac Toe: 3×3 and 4×4 wins and draws, Hard draw stars, last mark and win pulse.
 - Connect Four: tap high and low in a column, full columns, gravity and bounce, diagonal wins.

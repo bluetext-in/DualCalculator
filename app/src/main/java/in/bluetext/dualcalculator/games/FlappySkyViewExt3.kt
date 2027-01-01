@@ -24,9 +24,6 @@ internal fun FlappySkyView.flappycanvasview_onSizeChangedImpl(view: FlappyCanvas
     viewport.updateSize(w, h)
     val lw = 1080f
     val lh = 1920f
-    val world = FlappyWorlds.forLevel(currentLevelId)
-    FlappyWorlds.applyTheme(this, world)
-    appliedWorldId = currentLevelId
     groundHeight = max(140f, lh * 0.11f)
     birdRadius = (min(lw, lh) * 0.036f).coerceIn(32f, 48f)
     birdX = lw * 0.28f
@@ -36,7 +33,10 @@ internal fun FlappySkyView.flappycanvasview_onSizeChangedImpl(view: FlappyCanvas
     gravity = (lh * 1.45f).coerceIn(1800f, 2900f)
     flapImpulse = -(lh * 0.44f).coerceIn(680f, 960f)
     scorePaint.textSize = 96f; titlePaint.textSize = 72f; subtitlePaint.textSize = 38f; ctaPaint.textSize = 44f
-    if (clouds.isEmpty()) initClouds(lw.toInt(), lh.toInt())
+    if (clouds.size == 0) initClouds(lw.toInt(), lh.toInt())
+    val world=FlappyWorlds.forLevel(activeWorldId)
+    FlappyWorlds.applyTheme(this,world)
+    appliedWorldId=activeWorldId
     if (state == GameState.READY) resetWorld()
 }
 
@@ -45,24 +45,31 @@ internal fun FlappySkyView.flappycanvasview_onDrawImpl(view: FlappyCanvasView, c
     val h = 1920f
     if (width <= 0 || height <= 0) return@with
     val playableH = h - groundHeight
-    val world = FlappyWorlds.forLevel(currentLevelId)
-    if (appliedWorldId != currentLevelId) { FlappyWorlds.applyTheme(this, world); appliedWorldId = currentLevelId }
+    val world = FlappyWorlds.forLevel(activeWorldId)
+    if (appliedWorldId != activeWorldId) { FlappyWorlds.applyTheme(this, world); appliedWorldId = activeWorldId }
     viewport.beginFrame(canvas, world.skyTop, world.dirt)
     canvas.save()
     canvas.translate(juice.shakeX, juice.shakeY)
     canvas.drawRect(0f, 0f, w, h, skyPaint)
-    FlappyWorlds.drawParallax(canvas, world, w, playableH, worldScroll, timeSeconds)
+    FlappyAtmosphere.drawParallax(canvas, world, w, playableH, worldScroll, timeSeconds)
+    FlappyAtmosphere.drawGodRays(canvas, world, timeSeconds)
 
     // Drifting clouds
-    for (cloud in clouds) {
-        drawCloud(canvas, cloud)
+    var ci=0
+    while (ci<clouds.size) {
+        drawCloud(canvas,clouds[ci++])
     }
 
     // Pipes
-    for (pipe in pipes) {
-        drawPipe(canvas, pipe, playableH)
+    val alpha=renderInterpolation()
+    var pi=0
+    while (pi<pipes.size) {
+        val pipe=pipes[pi++]
+        pipe.renderX=pipe.previousX+(pipe.x-pipe.previousX)*alpha
+        pipe.renderGap=pipe.previousGap+(pipe.gapTop-pipe.previousGap)*alpha
+        drawPipe(canvas,pipe,playableH)
     }
-    FlappyWorlds.drawWeather(canvas, world, w, playableH, timeSeconds)
+    FlappyAtmosphere.drawWeather(canvas, world, w, playableH, timeSeconds)
 
     // Ground
     canvas.drawRect(0f, playableH, w, playableH + groundHeight * 0.28f, groundPaint)
@@ -72,13 +79,16 @@ internal fun FlappySkyView.flappycanvasview_onDrawImpl(view: FlappyCanvasView, c
         sx += 48f
     }
     canvas.drawRect(0f, playableH + groundHeight * 0.28f, w, h, dirtPaint)
+    canvas.drawRect(0f,playableH,w,playableH+32f,paints.groundSheen)
 
     // Bird
+    renderBirdY=previousBirdY+(birdY-previousBirdY)*alpha
     drawBird(canvas)
 
     // Score HUD during active play
     if (state == GameState.PLAYING) {
-        canvas.drawText(score.toString(), w * 0.5f, h * 0.14f, scorePaint)
+        paints.digits.draw(canvas,score,w*.5f,h*.14f,scorePaint)
+        drawFlightStatus(canvas,scorePaint)
     }
 
     juice.draw(canvas, w, h)

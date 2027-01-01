@@ -47,7 +47,11 @@ internal fun GamesActivity.wrapFlappyShowcase(g: GameDef, ctx: GameContext): Vie
                                 view.gameCanvas.apply {
                                     birdY = (1920f - groundHeight) * 0.45f
                                     birdVelocity = 0f
-                                    pipes.removeAll { it.x < birdX + 360f }
+                                    var index = pipes.lastIndex
+                                    while (index >= 0) {
+                                        if (pipes[index].x < birdX + 360f) pipes.removeAt(index)
+                                        index--
+                                    }
                                     state = FlappySkyView.GameState.PLAYING
                                     scoreReported = false
                                     startLoop()

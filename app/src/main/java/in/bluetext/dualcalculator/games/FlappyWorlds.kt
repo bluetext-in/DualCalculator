@@ -3,11 +3,8 @@ package `in`.bluetext.dualcalculator.games
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
-import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Shader
 import org.json.JSONObject
-import kotlin.math.sin
 
 internal data class FlappyWorld(
     val id: Int,
@@ -54,16 +51,6 @@ internal object FlappyWorlds {
         else -> null
     }
 
-    // Precomputed star & rain coordinates (zero allocation in onDraw)
-    val starX = FloatArray(32) { i -> ((i * 197 + 43) % 1080).toFloat() }
-    val starY = FloatArray(32) { i -> ((i * 131 + 29) % 1150).toFloat() }
-    val starR = FloatArray(32) { i -> 2f + (i % 3) * 1.3f }
-    val rainX = FloatArray(28) { i -> ((i * 151 + 17) % 1080).toFloat() }
-    val rainY = FloatArray(28) { i -> ((i * 223 + 31) % 1920).toFloat() }
-
-    private val hillPath = Path()
-    private val fxPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-
     fun applyTheme(view: FlappySkyView.FlappyCanvasView, world: FlappyWorld) = with(view) {
         skyPaint.shader = LinearGradient(0f, 0f, 0f, 1920f, world.skyTop, world.skyBottom, Shader.TileMode.CLAMP)
         groundPaint.color = world.groundTop
@@ -73,59 +60,7 @@ internal object FlappyWorlds {
         pipeDarkPaint.color = world.pipeDark
         pipeLightPaint.color = world.pipeLight
         cloudPaint.color = if (world.hasStars || world.hasRain) Color.argb(120, 203, 213, 225) else Color.argb(225, 255, 255, 255)
-    }
-
-    fun drawParallax(canvas: Canvas, world: FlappyWorld, w: Float, playableH: Float, scroll: Float, timeSec: Float) {
-        if (world.hasStars) {
-            fxPaint.color = Color.WHITE
-            for (i in starX.indices) {
-                fxPaint.alpha = (140 + (sin(timeSec * 3f + i) * 95f).toInt()).coerceIn(60, 255)
-                canvas.drawCircle(starX[i], starY[i], starR[i], fxPaint)
-            }
-            fxPaint.alpha = 255
-        }
-        if (world.hasMoon) {
-            fxPaint.color = if (world.id == 5) 0xFFE9D5FF.toInt() else 0xFFFEF3C7.toInt()
-            canvas.drawCircle(w * 0.78f, 290f, 68f, fxPaint)
-            fxPaint.color = world.skyTop
-            canvas.drawCircle(w * 0.78f + 24f, 276f, 58f, fxPaint)
-        }
-        // Layer 1: far hills (0.2x scroll)
-        drawHillLayer(canvas, w, playableH, playableH - 360f, 120f, 360f, scroll * 0.2f, world.farHill)
-        // Layer 2: mid hills (0.45x scroll)
-        drawHillLayer(canvas, w, playableH, playableH - 180f, 75f, 240f, scroll * 0.45f, world.midHill)
-    }
-
-    fun drawWeather(canvas: Canvas, world: FlappyWorld, w: Float, playableH: Float, timeSec: Float) {
-        if (!world.hasRain) return
-        fxPaint.color = Color.argb(120, 186, 230, 253)
-        fxPaint.strokeWidth = 3f
-        for (i in rainX.indices) {
-            val rx = (rainX[i] - timeSec * 180f) % w
-            val x = if (rx < 0f) rx + w else rx
-            val y = (rainY[i] + timeSec * 920f) % playableH
-            canvas.drawLine(x, y, x - 14f, y + 36f, fxPaint)
-        }
-    }
-
-    private fun drawHillLayer(
-        canvas: Canvas, w: Float, baseH: Float, topY: Float, amp: Float, segW: Float, offset: Float, color: Int
-    ) {
-        fxPaint.color = color
-        hillPath.reset()
-        hillPath.moveTo(0f, baseH)
-        val shift = offset % segW
-        var x = -segW - shift
-        var idx = 0
-        while (x <= w + segW) {
-            val hOffset = if (idx % 2 == 0) amp else amp * 0.45f
-            hillPath.quadTo(x + segW * 0.5f, topY - hOffset, x + segW, topY + 40f)
-            x += segW
-            idx++
-        }
-        hillPath.lineTo(w, baseH)
-        hillPath.close()
-        canvas.drawPath(hillPath, fxPaint)
+        view.paints.applyWorld(world)
     }
 
     fun saveJson(view: FlappySkyView): String = JSONObject()

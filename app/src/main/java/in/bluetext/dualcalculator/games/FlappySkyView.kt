@@ -1,5 +1,4 @@
 package `in`.bluetext.dualcalculator.games
-
 import android.content.Context
 import android.graphics.*
 import android.media.AudioManager
@@ -11,25 +10,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import `in`.bluetext.dualcalculator.games.core.*
 import kotlin.math.*
-import kotlin.random.Random
-
-data class Pipe(
-    var x: Float,
-    var gapTop: Float,
-    val gapHeight: Float,
-    var scored: Boolean = false,
-    val baseGapTop: Float = gapTop,
-    val moveAmp: Float = 0f,
-    val movePhase: Float = 0f
-)
-
-data class Cloud(
-    var x: Float,
-    val y: Float,
-    val radius: Float,
-    val speed: Float
-)
-
 class FlappySkyView(
     context: Context,
     internal val gameKey: String = "flappy_sky",
@@ -86,32 +66,27 @@ class FlappySkyView(
         internal val groundPaint get() = paints.groundPaint
         internal val groundStripePaint get() = paints.groundStripePaint
         internal val dirtPaint get() = paints.dirtPaint
-        internal val cloudPaint get() = paints.cloudPaint
-        internal val pipePaint get() = paints.pipePaint
-        internal val pipeDarkPaint get() = paints.pipeDarkPaint
-        internal val pipeLightPaint get() = paints.pipeLightPaint
-        internal val pipeBorderPaint get() = paints.pipeBorderPaint
-        internal val birdBodyPaint get() = paints.birdBodyPaint
-        internal val birdBellyPaint get() = paints.birdBellyPaint
-        internal val birdWingPaint get() = paints.birdWingPaint
-        internal val birdOutlinePaint get() = paints.birdOutlinePaint
-        internal val birdBeakPaint get() = paints.birdBeakPaint
-        internal val eyeWhitePaint get() = paints.eyeWhitePaint
-        internal val eyePupilPaint get() = paints.eyePupilPaint
         internal val scorePaint get() = paints.scorePaint
-        internal val overlayBgPaint get() = paints.overlayBgPaint
-        internal val cardBgPaint get() = paints.cardBgPaint
         internal val titlePaint get() = paints.titlePaint
         internal val subtitlePaint get() = paints.subtitlePaint
         internal val ctaPaint get() = paints.ctaPaint
-        internal val pipes = mutableListOf<Pipe>()
-        internal val clouds = mutableListOf<Cloud>()
+        internal val pipePaint get() = paints.pipePaint
+        internal val pipeDarkPaint get() = paints.pipeDarkPaint
+        internal val pipeLightPaint get() = paints.pipeLightPaint
+        internal val cloudPaint get() = paints.cloudPaint
+        internal val pipes = ArcadePool(6) { Pipe() }
+        internal val clouds = ArcadePool(5) { Cloud() }
         internal val tempRect = RectF()
         internal var state = GameState.READY
         internal var score = 0
+        internal var runScore = 0
         internal var bestScore = 0
         internal var birdX = 0f
         internal var birdY = 0f
+        internal var previousBirdY = 0f
+        internal var previousWingPhase = 0f
+        internal var flapSquash = 0f
+        internal var blinkTimer = 2f
         internal var birdVelocity = 0f
         internal var birdRadius = 24f
         internal var wingPhase = 0f
@@ -122,10 +97,34 @@ class FlappySkyView(
         internal var pipeWidth = 100f
         internal var pipeSpacing = 420f
         internal var pipeSpeed = 5.5f
+        internal var basePipeSpeed = 410f
+        internal var speedTier = 0
+        internal var activeWorldId = 1
+        internal var activePower = 0
+        internal var shieldCharges = 0
+        internal var boostTimer = 0f
+        internal var slowTimer = 0f
+        internal var nearMissCooldown = 0f
+        internal var powerupsCollected = 0
+        internal var recoveryInputs = 0
         internal var gravity = 0.62f
         internal var flapImpulse = -12.5f
         internal var timeSeconds = 0f
         internal var lastFrameNanos = 0L
+        internal val fixedClock = FixedStepClock()
+        internal var renderBirdY = 0f
+        internal val fixedStep = FrameStep { step ->
+            previousBirdY = birdY
+            previousWingPhase = wingPhase
+            for (i in 0 until pipes.size) {
+                pipes[i].previousX = pipes[i].x
+                pipes[i].previousGap = pipes[i].gapTop
+            }
+            update(step)
+        }
+        internal fun drawFlightStatus(canvas: Canvas,p: Paint) =
+            this.flappycanvasview_drawFlightStatus(canvas, p)
+        internal fun flap() = this@FlappySkyView.flappycanvasview_flap(this)
         internal var isRunning = false
         internal var scoreReported = false
         internal val frameRunnable = object : Runnable {
@@ -138,7 +137,7 @@ class FlappySkyView(
                     ((now - lastFrameNanos) / 1_000_000_000f).coerceIn(0.005f, 0.05f)
                 }
                 lastFrameNanos = now
-                update(dt)
+                fixedClock.advance(dt,fixedStep)
                 invalidate()
                 if (isRunning) postOnAnimation(this)
             }
@@ -160,15 +159,17 @@ class FlappySkyView(
         internal fun stopLoop() = this@FlappySkyView.flappycanvasview_stopLoop(this)
         internal fun update(dt: Float) = this@FlappySkyView.flappycanvasview_update(this, dt)
         internal fun collidesWithPipe(pipe: Pipe): Boolean = this@FlappySkyView.flappycanvasview_collidesWithPipe(this, pipe)
-        internal fun triggerGameOver() = this@FlappySkyView.flappycanvasview_triggerGameOver(this)
+        internal fun triggerGameOver(cleared: Boolean = false) =
+            this@FlappySkyView.flappycanvasview_triggerGameOver(this, cleared)
+        internal fun renderInterpolation() = fixedClock.interpolation
+        internal fun collect(type: Int, x: Float, y: Float) = this@FlappySkyView.flappycanvasview_collect(this,type,x,y)
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (event.action == MotionEvent.ACTION_DOWN) {
                 performClick()
                 when (state) {
                     GameState.READY -> startGame()
                     GameState.PLAYING -> {
-                        birdVelocity = flapImpulse
-                        playTone(ToneGenerator.TONE_PROP_BEEP, 45)
+                        flap()
                     }
                     GameState.GAME_OVER -> startGame()
                 }
